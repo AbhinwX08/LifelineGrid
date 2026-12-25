@@ -1,0 +1,80 @@
+import { apiGet, apiPost } from './http-client';
+
+export type TrustnetPassportStatus =
+  | 'VERIFIED_CURRENT'
+  | 'REPORTED'
+  | 'STALE'
+  | 'UNKNOWN'
+  | 'SUSPENDED';
+
+export interface TrustnetResourceItem {
+  passport_id: string;
+  resource_id: string;
+  resource_code: string;
+  resource_type: string;
+  organization_name: string;
+  verification_status: TrustnetPassportStatus;
+  verification_category: string;
+  evidence_type: string | null;
+  evidence_reference: string | null;
+  verification_timestamp: string | null;
+  expiry_timestamp: string | null;
+  next_check_timestamp: string | null;
+  verification_method: string | null;
+  suspension_reason: string | null;
+  status_reason: string;
+}
+
+export interface ActiveShiftItem {
+  shift_id: string;
+  ambulance_id: string;
+  vehicle_code: string;
+  checkin_status: string;
+  last_checkin_at: string | null;
+  next_checkin_due: string | null;
+  shift_status: string;
+  passport_status: TrustnetPassportStatus | null;
+  suspension_reason: string | null;
+}
+
+export async function fetchTrustnetResourcesApi(signal?: AbortSignal): Promise<TrustnetResourceItem[]> {
+  const res = await apiGet<{ resources: TrustnetResourceItem[] }>('/trustnet/resources', signal);
+  return res.data.resources;
+}
+
+export async function fetchMyActiveShiftsApi(signal?: AbortSignal): Promise<ActiveShiftItem[]> {
+  const res = await apiGet<{ shifts: ActiveShiftItem[] }>('/trustnet/shifts/my-active', signal);
+  return res.data.shifts;
+}
+
+export async function submitOneTapCheckInApi(shiftId: string, idempotencyKey: string) {
+  const res = await apiPost<{
+    deduplicated: boolean;
+    vehicleCode: string;
+    readinessStatus?: string;
+    checkIn: { acknowledged_at: string; valid_until: string; disclaimer: string };
+  }>(`/trustnet/shifts/${shiftId}/check-in`, { idempotencyKey, validityMinutes: 120 });
+  return res.data;
+}
+
+export async function reportShiftIssueApi(
+  shiftId: string,
+  payload: {
+    issueCategory:
+      | 'OXYGEN_READINESS'
+      | 'STRETCHER_ISSUE'
+      | 'EQUIPMENT_ISSUE'
+      | 'VEHICLE_ISSUE'
+      | 'CREW_AVAILABILITY'
+      | 'OTHER';
+    severity: 'MINOR' | 'MODERATE' | 'CRITICAL_SAFETY';
+    explanation?: string;
+  }
+) {
+  const res = await apiPost<{
+    vehicleCode: string;
+    resultingPassportStatus: string;
+    triggeredRestriction: boolean;
+  }>(`/trustnet/shifts/${shiftId}/report-issue`, payload);
+  return res.data;
+}

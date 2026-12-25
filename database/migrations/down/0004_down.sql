@@ -1,0 +1,27 @@
+-- Reversible rollback for Migration 0004 (development/test only)
+DROP TABLE IF EXISTS provider_decline_reviews CASCADE;
+DROP TABLE IF EXISTS provider_decline_policy_thresholds CASCADE;
+DROP TABLE IF EXISTS synchronization_conflicts CASCADE;
+DROP TABLE IF EXISTS offline_sync_events CASCADE;
+DROP TABLE IF EXISTS offline_sync_batches CASCADE;
+DROP TABLE IF EXISTS event_idempotency_records CASCADE;
+DROP TABLE IF EXISTS event_delivery_records CASCADE;
+DROP TABLE IF EXISTS notification_preferences CASCADE;
+DROP TABLE IF EXISTS notification_records CASCADE;
+DROP TABLE IF EXISTS audit_events CASCADE;
+DROP TABLE IF EXISTS referral_handover_records CASCADE;
+DROP TABLE IF EXISTS referral_notifications CASCADE;
+DROP TABLE IF EXISTS referral_expiry_records CASCADE;
+DROP TABLE IF EXISTS referral_clarifications CASCADE;
+DROP TABLE IF EXISTS referral_decisions CASCADE;
+DROP TABLE IF EXISTS referral_recipients CASCADE;
+DROP TABLE IF EXISTS referral_tokens CASCADE;
+DROP TABLE IF EXISTS referral_review_records CASCADE;
+DROP TABLE IF EXISTS referral_authorship_records CASCADE;
+DROP TABLE IF EXISTS referral_packet_versions CASCADE;
+DROP TABLE IF EXISTS referral_packets CASCADE;
+DROP TABLE IF EXISTS referral_requests CASCADE;
+DROP TABLE IF EXISTS referral_rejection_reasons CASCADE;
+DROP TABLE IF EXISTS clinical_authorizations CASCADE;
+DROP TABLE IF EXISTS professional_credentials CASCADE;
+DROP TABLE IF EXISTS clinician_profiles CASCADE;

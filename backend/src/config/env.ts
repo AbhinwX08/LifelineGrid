@@ -1,0 +1,121 @@
+import path from 'node:path';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+// Load backend/.env first if present, then fallback to root .env without overwriting existing process.env.
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(process.cwd(), '..', '.env') });
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('info'),
+  API_PREFIX: z
+    .string()
+    .startsWith('/')
+    .refine((val) => !val.endsWith('/'), 'API_PREFIX must not end with a trailing slash')
+    .default('/api/v1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  HOST: z.string().min(1).default('127.0.0.1'),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:5173,http://127.0.0.1:5173')
+    .transform((raw) =>
+      raw
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    ),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(100),
+  DATABASE_ENGINE: z.enum(['none', 'postgres', 'pglite']).optional(),
+  DATABASE_URL: z.string().optional().default(''),
+  DATABASE_TEST_URL: z.string().optional().default(''),
+  PGLITE_DATA_DIR: z.string().default('../infrastructure/pglite-data'),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5000),
+  SIMULATION_CLOCK_ISO: z.string().default('2026-12-24T10:00:00.000Z'),
+  AUTH_JWT_SECRET: z.string().min(16).optional(),
+  AUTH_JWT_ISSUER: z.string().default('lifeline-grid-api'),
+  AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  AUTH_REFRESH_TOKEN_TTL_SECONDS: z.coerce.number().int().min(300).max(2_592_000).default(604_800),
+  AUTH_COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  AUTH_MAX_FAILED_LOGINS: z.coerce.number().int().min(3).max(20).default(5),
+  AUTH_LOGIN_LOCK_WINDOW_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+  MAP_PROVIDER_MODE: z.enum(['unconfigured', 'osm_openfreemap', 'custom']).default('unconfigured'),
+  ROUTING_PROVIDER_MODE: z.enum(['unconfigured', 'osrm', 'valhalla', 'custom']).default('unconfigured'),
+  TRAFFIC_PROVIDER_MODE: z.enum(['unconfigured', 'simulated', 'external']).default('unconfigured'),
+  TELEMETRY_MODE: z.enum(['simulation', 'live']).default('simulation'),
+}).superRefine((data, ctx) => {
+  if (data.NODE_ENV !== 'production') {
+    return;
+  }
+
+  const effectiveEngine = data.DATABASE_ENGINE ?? (data.DATABASE_URL.trim() ? 'postgres' : 'none');
+  if (effectiveEngine !== 'postgres') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DATABASE_ENGINE'],
+      message: 'Production must use DATABASE_ENGINE=postgres (pglite and none are disallowed).',
+    });
+  }
+
+  if (!/^postgres(ql)?:\/\//i.test(data.DATABASE_URL.trim())) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['DATABASE_URL'],
+      message: 'Production requires a valid postgres:// or postgresql:// DATABASE_URL.',
+    });
+  }
+
+  const secret = data.AUTH_JWT_SECRET?.trim() ?? '';
+  if (secret.length < 32) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['AUTH_JWT_SECRET'],
+      message: 'Production requires AUTH_JWT_SECRET with at least 32 characters.',
+    });
+  } else if (/change[_-]?me|placeholder|dev[_-]?only|example|secret123/i.test(secret)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['AUTH_JWT_SECRET'],
+      message: 'Production AUTH_JWT_SECRET must not use a placeholder or example value.',
+    });
+  }
+
+  if (data.CORS_ORIGINS.length === 0 || data.CORS_ORIGINS.includes('*')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['CORS_ORIGINS'],
+      message: 'Production requires explicit non-wildcard CORS_ORIGINS.',
+    });
+  }
+
+  if (data.AUTH_COOKIE_SECURE === false) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['AUTH_COOKIE_SECURE'],
+      message: 'Production must not disable AUTH_COOKIE_SECURE.',
+    });
+  }
+});
+
+export type AppEnv = z.infer<typeof EnvSchema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
+  const parsed = EnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+  return parsed.data;
+}
+
+export const env: AppEnv = loadEnv();

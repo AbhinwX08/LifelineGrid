@@ -1,0 +1,159 @@
+import type { DatabaseClient } from '../config/database.js';
+import { addMinutes, deterministicUuid, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
+
+/**
+ * Populates Prompt 05 TRUSTNET Evidence Passports covering all 5 canonical truth states:
+ *   VERIFIED_CURRENT | REPORTED | STALE | UNKNOWN | SUSPENDED
+ * plus 2-hour CREW_DUTY policy, active shifts, operational issue sample, and
+ * factual hospital handover / re-referral records (with an INSUFFICIENT_HISTORY facility!).
+ */
+export async function seedTrustnetPassports(tx: DatabaseClient): Promise<void> {
+  // Set Crew Duty freshness policy to 120 minutes (2 hours default)
+  await tx.query(
+    `UPDATE verification_policies
+     SET max_verified_age_minutes = 120,
+         stale_after_minutes = 150,
+         policy_name = 'Crew Duty 2h Policy'
+     WHERE id = $1`,
+    [deterministicUuid('vpol:CREW_DUTY')]
+  );
+
+  // Sync shift check-in metadata for active seeded shifts
+  await tx.query(
+    `UPDATE crew_shift_records
+     SET assigned_supervisor_id = $1,
+         checkin_status = 'ACKNOWLEDGED',
+         last_checkin_at = $2,
+         next_checkin_due = $3,
+         shift_status = 'ACTIVE'
+     WHERE id IN ($4, $5)`,
+    [
+      SEED_IDS.userDispatcher,
+      addMinutes(SIM_CLOCK, -20),
+      addMinutes(SIM_CLOCK, 100),
+      deterministicUuid('shift:CREW-C3'),
+      deterministicUuid('shift:CREW-C4'),
+    ]
+  );
+
+  await tx.query(
+    `UPDATE crew_shift_records
+     SET assigned_supervisor_id = $1,
+         checkin_status = 'EXPIRED',
+         last_checkin_at = $2,
+         next_checkin_due = $3,
+         shift_status = 'ACTIVE'
+     WHERE id = $4`,
+    [
+      SEED_IDS.userDispatcher,
+      addMinutes(SIM_CLOCK, -240),
+      addMinutes(SIM_CLOCK, -120),
+      deterministicUuid('shift:CREW-B2'),
+    ]
+  );
+
+  // Canonical Evidence Passports for ambulances (realistic mix of all 5 states!)
+  const ambulancePassports = [
+    [SEED_IDS.ambA1, 'AMB-A1', SEED_IDS.orgOpMetro, 'SUSPENDED', 'EQUIPMENT_CHECKLIST', 'ev:a1:equip', SEED_IDS.userCrewA1, SEED_IDS.userAdmin, -30, 90, 'Defibrillator battery test failed; safety suspension applied.', 'Failed mandatory equipment check.'],
+    [SEED_IDS.ambB2, 'AMB-B2', SEED_IDS.orgOpMetro, 'STALE', 'CREW_DUTY', 'ev:b2:crew', SEED_IDS.userCrewB2, SEED_IDS.userCrewB2, -180, -60, null, 'Previous crew shift check expired (>2h validity).'],
+    [SEED_IDS.ambC3, 'AMB-C3', SEED_IDS.orgOpMetro, 'VERIFIED_CURRENT', 'CREW_DUTY', 'ev:c3:crew', SEED_IDS.userCrewC3, SEED_IDS.userCrewC3, -20, 100, null, 'Shift readiness acknowledged by assigned crew (synthetic).'],
+    [SEED_IDS.ambC4, 'AMB-C4', SEED_IDS.orgOpMetro, 'VERIFIED_CURRENT', 'CREW_DUTY', 'ev:c4:crew', SEED_IDS.userCrewC4, SEED_IDS.userCrewC4, -25, 95, null, 'Critical care shift readiness acknowledged (synthetic).'],
+    [SEED_IDS.ambH1, 'AMB-H1', SEED_IDS.orgOpHorizon, 'REPORTED', 'VEHICLE_READINESS', 'ev:h1:ready', SEED_IDS.userOpHorizonMgr, null, -50, 70, null, 'Self-reported ready by operator; awaiting independent verification.'],
+    [SEED_IDS.ambH2, 'AMB-H2', SEED_IDS.orgOpHorizon, 'SUSPENDED', 'VEHICLE_DOCUMENT', 'ev:h2:doc', SEED_IDS.userOpHorizonMgr, SEED_IDS.userAdmin, -720, -10, 'Compliance permit review pending; dispatch blocked.', 'Authorized suspension under compliance review.'],
+    [SEED_IDS.ambH3, 'AMB-H3', SEED_IDS.orgOpHorizon, 'UNKNOWN', 'EQUIPMENT_CHECKLIST', 'ev:h3:equip', null, null, null, null, null, 'No equipment checklist submitted for current shift.'],
+    [SEED_IDS.ambM4, 'AMB-M4', SEED_IDS.orgOpMetro, 'VERIFIED_CURRENT', 'VEHICLE_READINESS', null, SEED_IDS.userDispatcher, SEED_IDS.userDispatcher, -15, 105, null, 'Neonatal unit readiness checked by supervisor.'],
+    [SEED_IDS.ambM5, 'AMB-M5', SEED_IDS.orgOpMetro, 'STALE', 'VEHICLE_READINESS', null, SEED_IDS.userDispatcher, SEED_IDS.userDispatcher, -360, -120, null, 'Rural responder readiness exceeded validity window.'],
+  ] as const;
+
+  for (const [resId, resCode, orgId, status, evType, evKey, submittedBy, verifiedBy, vOff, eOff, suspReason, statusReason] of ambulancePassports) {
+    await tx.query(
+      `INSERT INTO trustnet_passports (
+         tenant_id, organization_id, resource_id, resource_code, resource_type,
+         verification_status, verification_category, evidence_reference, evidence_type,
+         submitted_by_user_id, verified_by_user_id,
+         verification_timestamp, expiry_timestamp, next_check_timestamp, last_reported_timestamp,
+         source_channel, verification_method, suspension_reason, status_reason, created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,'AMBULANCE',$5,$6,$7,$6,$8,$9,$10,$11,$11,$10,'SIMULATION','CREW_SHIFT_OR_SUPERVISOR',$12,$13,$14,$14)
+       ON CONFLICT (tenant_id, resource_type, resource_id) DO NOTHING`,
+      [
+        SEED_IDS.tenantDemo,
+        orgId,
+        resId,
+        resCode,
+        status,
+        evType,
+        evKey ? `EVIDENCE:${evKey.toUpperCase()}` : null,
+        submittedBy,
+        verifiedBy,
+        vOff === null ? null : addMinutes(SIM_CLOCK, vOff),
+        eOff === null ? null : addMinutes(SIM_CLOCK, eOff),
+        suspReason,
+        statusReason,
+        SIM_CLOCK,
+      ]
+    );
+  }
+
+  // Canonical Evidence Passports for Hospitals
+  const hospitalPassports = [
+    [SEED_IDS.hospCity, 'HOSP-CITY-01', SEED_IDS.orgHospCity, 'VERIFIED_CURRENT', 'HOSPITAL_CAPABILITY', 'Facility capability confirmed by demo registry review.'],
+    [SEED_IDS.hospNorthgate, 'HOSP-NORTH-02', SEED_IDS.orgHospNorthgate, 'VERIFIED_CURRENT', 'FACILITY_AVAILABILITY', '0 critical care beds observed (honest constrained status).'],
+    [SEED_IDS.hospRiverview, 'HOSP-RIVER-03', SEED_IDS.orgHospRiverview, 'VERIFIED_CURRENT', 'FACILITY_AVAILABILITY', '5 critical care beds observed open.'],
+    [SEED_IDS.hospEastvale, 'HOSP-EAST-04', SEED_IDS.orgHospEastvale, 'REPORTED', 'FACILITY_AVAILABILITY', 'Self-reported slots awaiting verification.'],
+    [SEED_IDS.hospGreenfield, 'HOSP-GREEN-05', SEED_IDS.orgHospGreenfield, 'REPORTED', 'FACILITY_AVAILABILITY', 'Rural CHC status self-reported.'],
+    [SEED_IDS.hospOakridge, 'HOSP-OAK-06', SEED_IDS.orgHospOakridge, 'STALE', 'FACILITY_AVAILABILITY', 'Availability update expired (>30m policy).'],
+  ] as const;
+
+  for (const [resId, resCode, orgId, status, evType, reason] of hospitalPassports) {
+    await tx.query(
+      `INSERT INTO trustnet_passports (
+         tenant_id, organization_id, resource_id, resource_code, resource_type,
+         verification_status, verification_category, evidence_type,
+         verified_by_user_id, verification_timestamp, expiry_timestamp, next_check_timestamp,
+         source_channel, verification_method, status_reason, created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,'HOSPITAL',$5,$6,$6,$7,$8,$9,$9,'HOSPITAL_PORTAL','FACILITY_DESK_REPORT',$10,$11,$11)
+       ON CONFLICT (tenant_id, resource_type, resource_id) DO NOTHING`,
+      [
+        SEED_IDS.tenantDemo,
+        orgId,
+        resId,
+        resCode,
+        status,
+        evType,
+        SEED_IDS.userAdmin,
+        addMinutes(SIM_CLOCK, status === 'STALE' ? -120 : -15),
+        addMinutes(SIM_CLOCK, status === 'STALE' ? -90 : 15),
+        reason,
+        SIM_CLOCK,
+      ]
+    );
+  }
+
+  // Sample historical operational issue on AMB-A1
+  await tx.query(
+    `INSERT INTO operational_issues (
+       id, tenant_id, organization_id, ambulance_id, shift_id, reported_by_user_id,
+       issue_category, severity, explanation, triggered_restriction, resolution_status, reported_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,'EQUIPMENT_ISSUE','CRITICAL_SAFETY','Defibrillator battery failed pre-shift readiness check.',TRUE,'OPEN',$7)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      deterministicUuid('issue:amb-a1:defib'),
+      SEED_IDS.tenantDemo,
+      SEED_IDS.orgOpMetro,
+      SEED_IDS.ambA1,
+      deterministicUuid('shift:CREW-A1'),
+      SEED_IDS.userCrewA1,
+      addMinutes(SIM_CLOCK, -30),
+    ]
+  );
+
+  // Additional factual handover & re-referral history so Hospital Trust History is non-trivial:
+  // Riverview: 1 matched handover (MSN-DEMO-002), 0 unexplained re-referrals -> 100% (1/1)
+  // Northgate: 1 explained decline, 0 completed handovers -> INSUFFICIENT_HISTORY honestly!
+  await tx.query(
+    `UPDATE referral_requests
+     SET is_re_referral = TRUE, re_referral_reason_explained = TRUE
+     WHERE id = $1`,
+    [deterministicUuid('refreq:m2:2')]
+  );
+}

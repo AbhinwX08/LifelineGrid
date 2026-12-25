@@ -1,0 +1,142 @@
+/* ============================================================================
+ * Lifeline Grid — Authoritative Visual Identity Tokens (Prompt 13A)
+ * Brand Palette + WCAG 2.2 AA Contrast-Verified Semantics
+ * ============================================================================ */
+
+:root {
+  /* --- Master Brand Surfaces (Dark) --- */
+  --brand-midnight: #101c2c;
+  --brand-navy: #172a40;
+  --brand-deep-blue: #203c56;
+
+  /* --- Master Brand Accents --- */
+  --brand-teal: #00a99d;
+  --brand-bright-teal: #23c7b7;
+  --brand-pale-teal: #ddf5f1;
+  --brand-deep-teal: #077d73;
+
+  /* --- Master Light Surfaces --- */
+  --brand-ivory: #f7f8f5;
+  --brand-white: #ffffff;
+  --surface-subtle: #eef2f3;
+  --surface-elevated: #ffffff;
+
+  /* --- Supporting Text (WCAG 2.2 AA Verified) --- */
+  --text-primary: #172332;   /* 14.89:1 on #F7F8F5 */
+  --text-secondary: #526273; /*  6.26:1 on #FFFFFF */
+  --text-muted: #5a6a7b;     /*  5.21:1 on #F7F8F5 (refined from #738293 for AA >= 4.5:1) */
+
+  /* --- Borders --- */
+  --border-default: #dce3e8;
+  --border-strong: #b9c6cf;
+
+  /* --- Operational Status Semantics (Icon + Text + Colour) --- */
+  --status-verified-fg: #066c5f;     /* Refined from #087F70 (4.29:1) to AA+ >= 5.2:1 */
+  --status-verified-bg: #ddf5ef;
+
+  --status-available-fg: #066c5f;
+  --status-available-bg: #ddf5ef;
+
+  --status-warning-fg: #8a5104;      /* Refined from #A96608 (4.10:1) to AA+ 5.77:1 */
+  --status-warning-bg: #fff1d6;
+
+  --status-critical-fg: #b42332;     /* 5.53:1 on #FCE8E9 */
+  --status-critical-bg: #fce8e9;
+
+  --status-info-fg: #245d9b;         /* 5.91:1 on #E8F1FC */
+  --status-info-bg: #e8f1fc;
+
+  --status-pending-fg: #7158a5;      /* 4.93:1 on #F0EBFA */
+  --status-pending-bg: #f0ebfa;
+
+  --status-unavailable-fg: #596674;  /* 4.99:1 on #E9EDF0 */
+  --status-unavailable-bg: #e9edf0;
+
+  --status-stale-fg: #9a5700;        /* 5.00:1 on #FFF0D5 */
+  --status-stale-bg: #fff0d5;
+
+  /* --- Legacy / Shared Component Token Aliases (Zero Regressions) --- */
+  --color-navy: var(--brand-midnight);
+  --color-navy-elevated: var(--brand-navy);
+  --color-slate: var(--brand-navy);
+  --color-slate-hover: var(--brand-deep-blue);
+  --color-border-dark: #274059;
+
+  --color-bg: var(--brand-ivory);
+  --color-offwhite: var(--brand-ivory);
+  --color-surface: var(--brand-white);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border-default);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-secondary);
+  --color-ink-subtle: var(--text-muted);
+  --color-ink-inverse: #f4f7f8;
+  --color-ink-inverse-muted: #b8c8d6;
+
+  --color-primary: var(--brand-teal);
+  --color-primary-ink: var(--brand-midnight); /* 5.85:1 on #00A99D */
+  --color-primary-hover: var(--brand-bright-teal);
+  --color-focus-ring: var(--brand-bright-teal);
+
+  --color-coral: #c8323f;
+  --color-coral-hover: #a72531;
+  --color-coral-soft: var(--status-critical-bg);
+  --color-coral-ink: var(--status-critical-fg);
+  --color-critical: var(--status-critical-fg);
+  --color-critical-soft: var(--status-critical-bg);
+  --color-critical-ink: var(--status-critical-fg);
+
+  --color-teal: var(--brand-teal);
+  --color-teal-soft: var(--status-verified-bg);
+  --color-teal-ink: var(--status-verified-fg);
+  --color-success: var(--status-verified-fg);
+  --color-success-soft: var(--status-verified-bg);
+  --color-success-ink: var(--status-verified-fg);
+
+  --color-amber: #d98d1a;
+  --color-amber-soft: var(--status-warning-bg);
+  --color-amber-ink: var(--status-warning-fg);
+  --color-warning: var(--status-warning-fg);
+  --color-warning-soft: var(--status-warning-bg);
+  --color-warning-ink: var(--status-warning-fg);
+
+  --color-info: var(--status-info-fg);
+  --color-info-soft: var(--status-info-bg);
+  --color-info-ink: var(--status-info-fg);
+
+  --color-disabled-bg: #e9edf0;
+  --color-disabled-ink: #596674;
+
+  /* --- Distinctive Typography Pairing --- */
+  --font-display: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* --- Shape Language (No excessive pills or boxy corners) --- */
+  --radius-sm: 8px;     /* Small controls */
+  --radius-input: 9px;  /* Inputs */
+  --radius-md: 12px;    /* Cards */
+  --radius-lg: 16px;    /* Larger panels & modals */
+
+  /* --- Restrained Elevation --- */
+  --shadow-xs: 0 1px 2px rgba(16, 28, 44, 0.04);
+  --shadow-sm: 0 2px 8px rgba(16, 28, 44, 0.06);
+  --shadow-md: 0 10px 26px rgba(16, 28, 44, 0.10);
+
+  /* --- Spacing Scale (4px base) --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+}

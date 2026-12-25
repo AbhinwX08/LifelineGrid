@@ -1,0 +1,34 @@
+{
+  "name": "lifeline-grid",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Emergency response, ambulance allocation, tracking, and hospital coordination platform (Phase 1 foundation).",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "check:env": "node scripts/check-env.mjs",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "build:backend": "npm --workspace=backend run build",
+    "build:frontend": "npm --workspace=frontend run build",
+    "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "test": "npm --workspace=backend run test",
+    "test:backend": "npm --workspace=backend run test",
+    "db:migrate": "npm --workspace=backend run db:migrate",
+    "db:seed": "npm --workspace=backend run db:seed",
+    "db:reset": "npm --workspace=backend run db:reset",
+    "db:reset:tricity": "DEMO_DATASET_PROFILE=tricity DEMO_CLOCK_MODE=now npm --workspace=backend run db:reset",
+    "db:status": "npm --workspace=backend run db:status"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

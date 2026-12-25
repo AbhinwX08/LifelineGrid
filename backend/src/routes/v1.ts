@@ -1,0 +1,73 @@
+import { Router } from 'express';
+import {
+  adminAuthRouter,
+  authRouter,
+  organizationsRouter,
+  usersRouter,
+  workspacesRouter,
+} from '../modules/auth/auth.routes.js';
+import {
+  coverageRouter,
+  missionRecommendationsRouter,
+} from '../modules/allocation/allocation.routes.js';
+import {
+  hospitalReferralsRouter,
+  missionHospitalsRouter,
+  missionReferralsRouter,
+  missionReferralTimelineRouter,
+  referralsRouter,
+} from '../modules/referrals/referral.routes.js';
+import {
+  familyReferralRouter,
+  publicFamilyRouter,
+} from '../modules/family/family-referral.routes.js';
+import { adminGovernanceRouter } from '../modules/admin/admin-governance.routes.js';
+import { commandCentreRouter } from '../modules/command-centre/command-centre.routes.js';
+import { healthRouter } from '../modules/health/health.routes.js';
+import { missionsRouter, publicIntakeRouter } from '../modules/missions/mission.routes.js';
+import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
+import {
+  createPlannedModuleRouter,
+  moduleCatalogRouter,
+  PLATFORM_MODULES,
+} from '../modules/index.js';
+
+export const v1Router = Router();
+
+v1Router.use('/health', healthRouter);
+v1Router.use('/modules', moduleCatalogRouter);
+v1Router.use('/auth', authRouter);
+v1Router.use('/organizations', organizationsRouter);
+v1Router.use('/workspaces', workspacesRouter);
+v1Router.use('/users', usersRouter);
+v1Router.use('/admin', adminAuthRouter);
+v1Router.use('/admin', adminGovernanceRouter);
+v1Router.use('/command-centre', commandCentreRouter);
+v1Router.use('/missions/:missionId/recommendations', missionRecommendationsRouter);
+v1Router.use('/missions/:missionId/hospitals', missionHospitalsRouter);
+v1Router.use('/missions/:missionId/referrals', missionReferralsRouter);
+v1Router.use('/missions/:missionId/referral-timeline', missionReferralTimelineRouter);
+v1Router.use('/missions', missionsRouter);
+v1Router.use('/public/family', publicFamilyRouter);
+v1Router.use('/public', publicIntakeRouter);
+v1Router.use('/family-referrals', familyReferralRouter);
+v1Router.use('/trustnet', trustnetRouter);
+v1Router.use('/coverage', coverageRouter);
+v1Router.use('/hospitals', hospitalReferralsRouter);
+v1Router.use('/referrals', referralsRouter);
+
+for (const mod of PLATFORM_MODULES) {
+  if (
+    mod.key === 'health' ||
+    mod.key === 'auth' ||
+    mod.key === 'admin' ||
+    mod.key === 'missions' ||
+    mod.key === 'trustnet' ||
+    mod.key === 'allocation' ||
+    mod.key === 'referrals' ||
+    mod.key === 'hospitals'
+  ) {
+    continue;
+  }
+  v1Router.use(mod.basePath, createPlannedModuleRouter(mod));
+}

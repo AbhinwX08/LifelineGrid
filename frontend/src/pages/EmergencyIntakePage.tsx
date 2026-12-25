@@ -1,0 +1,254 @@
+import { Phone, ShieldAlert, Send } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { apiGet, apiPost } from '../services/http-client';
+
+const CATEGORIES = [
+  { code: 'MEDICAL_EMERGENCY', label: 'Medical emergency' },
+  { code: 'ROAD_INCIDENT', label: 'Road accident' },
+  { code: 'INJURY', label: 'Injury' },
+  { code: 'OTHER_EMERGENCY', label: 'Other emergency' },
+] as const;
+
+type IntakeState = 'DRAFT' | 'SUBMITTED' | 'MISSION_CREATED' | 'UNABLE_TO_SUBMIT';
+
+export function EmergencyIntakePage() {
+  const [contacts, setContacts] = useState<Array<{ service_number: string; service_label: string }>>([
+    { service_number: '112', service_label: 'National Emergency Helpline (India)' },
+    { service_number: '108', service_label: 'Ambulance Service (where available)' },
+  ]);
+  const [categoryCode, setCategoryCode] = useState<string>('MEDICAL_EMERGENCY');
+  const [locationLabel, setLocationLabel] = useState('');
+  const [landmarkDescription, setLandmarkDescription] = useState('');
+  const [callbackReference, setCallbackReference] = useState('');
+  const [operationalNotes, setOperationalNotes] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(true);
+  const [intakeState, setIntakeState] = useState<IntakeState>('DRAFT');
+  const [idempotencyKey] = useState(() => `intake-${crypto.randomUUID()}`);
+  const [result, setResult] = useState<{
+    missionCode: string;
+    publicStatusToken?: string;
+    disclaimer: string;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    apiGet<{ contacts: Array<{ service_number: string; service_label: string }> }>(
+      '/public/emergency-contacts?jurisdiction=IN-DEMO-01'
+    )
+      .then((res) => {
+        if (res.data.contacts.length > 0) setContacts(res.data.contacts);
+      })
+      .catch(() => {
+        // Keep safe built-in 112/108 defaults if API temporarily unreachable
+      });
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (locationLabel.trim().length < 2 || landmarkDescription.trim().length < 2) {
+      setError('Please enter both a location/area and a recognizable landmark.');
+      return;
+    }
+    setSubmitting(true);
+    setIntakeState('SUBMITTED');
+    setError(null);
+    try {
+      const res = await apiPost<{
+        missionCode: string;
+        status: string;
+        publicStatusToken?: string;
+        disclaimer: string;
+      }>('/public/intake', {
+        categoryCode,
+        location: {
+          locationLabel: locationLabel.trim(),
+          landmarkDescription: landmarkDescription.trim(),
+          locationConfidence: 'LOW',
+          locationSource: 'LANDMARK_ONLY',
+          isRuralArea: true,
+        },
+        callbackReference: callbackReference.trim() || undefined,
+        operationalNotes: operationalNotes.trim() || undefined,
+        idempotencyKey,
+      });
+      setResult(res.data);
+      setIntakeState('MISSION_CREATED');
+    } catch (err) {
+      setIntakeState('UNABLE_TO_SUBMIT');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit request. Call 112 directly for immediate emergency assistance.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+      <div className="rounded-[var(--radius-lg)] border border-[var(--color-coral)]/50 bg-[var(--color-coral-soft)] p-4">
+        <div className="flex items-start gap-2 text-sm font-bold text-[var(--color-coral-ink)]">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>In a real emergency, call official services immediately (do not wait for this form).</span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {contacts.map((c) => (
+            <a
+              key={c.service_number}
+              href={`tel:${c.service_number}`}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-coral)] px-3.5 py-2 text-xs font-bold text-white no-underline"
+            >
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              Call {c.service_number} — {c.service_label}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-xl font-bold text-[var(--color-navy)]">
+              Rapid Emergency Coordination Intake (Synthetic Demo)
+            </h1>
+            <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+              Minimum information only. User-entered landmark location is never presented as verified GPS.
+            </p>
+          </div>
+          <span className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-offwhite)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-navy)]">
+            {intakeState}
+          </span>
+        </div>
+
+        {result ? (
+          <div className="mt-5 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-teal)]/45 bg-[var(--color-teal-soft)] p-4 text-xs text-[var(--color-teal-ink)]">
+            <p className="text-sm font-bold">Mission Created: {result.missionCode}</p>
+            <p>{result.disclaimer}</p>
+            {result.publicStatusToken ? (
+              <div className="pt-1">
+                <Link
+                  to={`/family-status?token=${encodeURIComponent(result.publicStatusToken)}`}
+                  className="inline-block rounded-[var(--radius-md)] bg-[var(--color-navy)] px-3.5 py-2 font-bold text-white no-underline"
+                >
+                  Open Limited Status &amp; Family Coordination Link
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
+            <div>
+              <span className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+                Emergency Category (One Tap)
+              </span>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.code}
+                    type="button"
+                    onClick={() => setCategoryCode(cat.code)}
+                    className={`cursor-pointer rounded-[var(--radius-md)] border px-3 py-2 text-left text-xs font-bold ${
+                      categoryCode === cat.code
+                        ? 'border-[var(--color-navy)] bg-[var(--color-navy)] text-white'
+                        : 'border-[var(--color-border)] bg-[var(--color-offwhite)] text-[var(--color-ink)]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="intake-location" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+                Location / Village / Area *
+              </label>
+              <input
+                id="intake-location"
+                type="text"
+                required
+                value={locationLabel}
+                onChange={(e) => setLocationLabel(e.target.value)}
+                placeholder="e.g. Rampur Village Main Road"
+                className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="intake-landmark" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+                Nearest Landmark *
+              </label>
+              <input
+                id="intake-landmark"
+                type="text"
+                required
+                value={landmarkDescription}
+                onChange={(e) => setLandmarkDescription(e.target.value)}
+                placeholder="e.g. Beside Main Bus Stand Water Tank"
+                className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="intake-callback" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+                Callback Number (Optional)
+              </label>
+              <input
+                id="intake-callback"
+                type="tel"
+                value={callbackReference}
+                onChange={(e) => setCallbackReference(e.target.value)}
+                placeholder="Optional phone reference"
+                className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="intake-notes" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+                Short Description (Optional)
+              </label>
+              <textarea
+                id="intake-notes"
+                rows={2}
+                value={operationalNotes}
+                onChange={(e) => setOperationalNotes(e.target.value)}
+                placeholder="No detailed medical history required."
+                className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <label className="flex items-start gap-2 text-xs text-[var(--color-ink-muted)]">
+              <input
+                type="checkbox"
+                checked={privacyAccepted}
+                onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I understand this is a synthetic prototype intake and only minimal coordination data is recorded.
+              </span>
+            </label>
+
+            {error ? (
+              <div role="alert" className="rounded-[var(--radius-md)] border border-[var(--color-coral)]/45 bg-[var(--color-coral-soft)] p-3 text-xs text-[var(--color-coral-ink)]">
+                {error}
+              </div>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={submitting || !privacyAccepted}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-navy)] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {submitting ? 'Submitting Request...' : 'Submit Coordination Request'}
+            </button>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}

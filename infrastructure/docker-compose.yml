@@ -1,0 +1,26 @@
+# Optional local development database (PostgreSQL 16 + PostGIS 3.4).
+# Requires Docker Desktop / Docker Engine installed locally.
+# Credentials below are strictly for isolated local development — override via .env in shared environments.
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: lifeline-grid-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lifeline_grid}
+      POSTGRES_USER: ${POSTGRES_USER:-lifeline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lifeline_local_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database/migrations/0000_init_extensions.sql:/docker-entrypoint-initdb.d/0000_init_extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lifeline} -d ${POSTGRES_DB:-lifeline_grid}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

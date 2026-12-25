@@ -1,0 +1,194 @@
+import { Router } from 'express';
+import { Errors } from '../common/errors/app-error.js';
+import { sendSuccess } from '../common/http/api-response.js';
+import { requireAuth } from '../common/middleware/authenticate.js';
+import { requireRoles } from '../common/middleware/authorize.js';
+import type { UserRole } from '../common/types/roles.js';
+
+export interface ModuleDefinition {
+  key: string;
+  basePath: string;
+  plannedPrompt: string;
+  status: 'implemented' | 'planned';
+  summary: string;
+  allowedRoles: readonly UserRole[] | 'public';
+}
+
+export const PLATFORM_MODULES: readonly ModuleDefinition[] = [
+  {
+    key: 'health',
+    basePath: '/health',
+    plannedPrompt: 'Prompt 01',
+    status: 'implemented',
+    summary: 'Liveness, readiness, database engine, PostGIS, and integration status checks.',
+    allowedRoles: 'public',
+  },
+  {
+    key: 'auth',
+    basePath: '/auth',
+    plannedPrompt: 'Prompt 03',
+    status: 'implemented',
+    summary: 'Login, logout, refresh rotation, sessions, CSRF, password reset/change, and RBAC.',
+    allowedRoles: 'public',
+  },
+  {
+    key: 'missions',
+    basePath: '/missions',
+    plannedPrompt: 'Prompt 04',
+    status: 'implemented',
+    summary: 'Central Care Mission lifecycle, state machine, append-only events, exceptions, duplicate signals, and SSE stream.',
+    allowedRoles: ['PATIENT', 'DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'],
+  },
+  {
+    key: 'emergencies',
+    basePath: '/emergencies',
+    plannedPrompt: 'Prompt 04',
+    status: 'planned',
+    summary: 'Emergency request intake, landmark/GPS location records, and assessments.',
+    allowedRoles: ['PATIENT', 'DISPATCHER', 'ADMIN'],
+  },
+  {
+    key: 'patients',
+    basePath: '/patients',
+    plannedPrompt: 'Prompt 04',
+    status: 'planned',
+    summary: 'Minimal consent-gated patient profile and emergency contact management.',
+    allowedRoles: ['PATIENT', 'CLINICIAN', 'ADMIN'],
+  },
+  {
+    key: 'fleet',
+    basePath: '/fleet',
+    plannedPrompt: 'Prompt 04',
+    status: 'planned',
+    summary: 'Ambulance operators, vehicles, equipment checks, crews, shifts, and zones.',
+    allowedRoles: ['DISPATCHER', 'AMBULANCE_CREW', 'ADMIN'],
+  },
+  {
+    key: 'trustnet',
+    basePath: '/trustnet',
+    plannedPrompt: 'Prompt 05',
+    status: 'implemented',
+    summary: 'TRUSTNET Evidence Passports, provenance, 5 truth states, one-tap shift check-in, issues, freshness sweep, and factual Hospital Trust History.',
+    allowedRoles: ['DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'],
+  },
+  {
+    key: 'allocation',
+    basePath: '/allocation',
+    plannedPrompt: 'Prompt 06',
+    status: 'implemented',
+    summary: 'Eligibility-first 8-gate ambulance recommendation engine, District Coverage Guard, live revalidation, and explicit coverage overrides.',
+    allowedRoles: ['DISPATCHER', 'ADMIN'],
+  },
+  {
+    key: 'tracking',
+    basePath: '/tracking',
+    plannedPrompt: 'Prompt 07',
+    status: 'planned',
+    summary: 'GPS location history (simulated or live) and movement streams.',
+    allowedRoles: ['DISPATCHER', 'AMBULANCE_CREW', 'ADMIN'],
+  },
+  {
+    key: 'routing',
+    basePath: '/routing',
+    plannedPrompt: 'Prompt 07',
+    status: 'planned',
+    summary: 'Versioned 2-leg route plans, alternatives, traffic observations, and priority requests.',
+    allowedRoles: ['DISPATCHER', 'AMBULANCE_CREW', 'ADMIN'],
+  },
+  {
+    key: 'hospitals',
+    basePath: '/hospitals',
+    plannedPrompt: 'Prompt 04',
+    status: 'planned',
+    summary: 'Facilities, departments, static capabilities vs time-sensitive capacity observations.',
+    allowedRoles: ['DISPATCHER', 'HOSPITAL', 'CLINICIAN', 'ADMIN'],
+  },
+  {
+    key: 'referrals',
+    basePath: '/referrals',
+    plannedPrompt: 'Prompt 07',
+    status: 'implemented',
+    summary: 'Closed-loop hospital referral orchestration, explicit accept/decline/clarify workflows, hashed tokens, separate capacity confirmation, and arrival coordination.',
+    allowedRoles: ['DISPATCHER', 'HOSPITAL', 'CLINICIAN', 'AMBULANCE_CREW', 'ADMIN'],
+  },
+  {
+    key: 'clinicians',
+    basePath: '/clinicians',
+    plannedPrompt: 'Prompt 06',
+    status: 'planned',
+    summary: 'Clinician profiles, credentials, referral authorship, and clinical review records.',
+    allowedRoles: ['CLINICIAN', 'HOSPITAL', 'ADMIN'],
+  },
+  {
+    key: 'sync',
+    basePath: '/sync',
+    plannedPrompt: 'Prompt 07',
+    status: 'planned',
+    summary: 'Offline synchronization batches, idempotency checks, and conflict reconciliation.',
+    allowedRoles: ['AMBULANCE_CREW', 'DISPATCHER', 'ADMIN'],
+  },
+  {
+    key: 'notifications',
+    basePath: '/notifications',
+    plannedPrompt: 'Prompt 08',
+    status: 'planned',
+    summary: 'Durable notification records, preferences, and delivery tracking.',
+    allowedRoles: ['PATIENT', 'DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'],
+  },
+  {
+    key: 'admin',
+    basePath: '/admin',
+    plannedPrompt: 'Prompt 10',
+    status: 'implemented',
+    summary: 'Admin governance overview, organization verification lifecycle, TRUSTNET oversight, audit investigation & redacted CSV export, factual analytics, service health, and incident tracking.',
+    allowedRoles: ['ADMIN'],
+  },
+  {
+    key: 'analytics',
+    basePath: '/analytics',
+    plannedPrompt: 'Prompt 08',
+    status: 'planned',
+    summary: 'Response times, fleet utilization, decline patterns, and coordination reports.',
+    allowedRoles: ['DISPATCHER', 'ADMIN'],
+  },
+];
+
+export function createPlannedModuleRouter(mod: ModuleDefinition): Router {
+  const router = Router();
+
+  if (mod.allowedRoles !== 'public') {
+    router.use(requireAuth, requireRoles(...mod.allowedRoles));
+  }
+
+  router.all('/{*splat}', (_req, _res, next) => {
+    next(
+      Errors.notImplemented(
+        `Module "${mod.key}" is architected and scheduled for ${mod.plannedPrompt}.`
+      )
+    );
+  });
+
+  router.all('/', (_req, _res, next) => {
+    next(
+      Errors.notImplemented(
+        `Module "${mod.key}" is architected and scheduled for ${mod.plannedPrompt}.`
+      )
+    );
+  });
+
+  return router;
+}
+
+export const moduleCatalogRouter = Router();
+
+moduleCatalogRouter.get('/', (_req, res) => {
+  sendSuccess(res, 200, {
+    modules: PLATFORM_MODULES.map(({ key, basePath, plannedPrompt, status, summary }) => ({
+      key,
+      basePath,
+      plannedPrompt,
+      status,
+      summary,
+    })),
+  });
+});

@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: Lifeline Grid — Care Mission Orchestrator API
+  version: 0.4.0
+  description: >
+    Central Care Mission lifecycle, zero-friction synthetic emergency intake,
+    append-only event engine, exceptions, duplicate signals, role-scoped SSE,
+    and revocable public status endpoint. Not a live emergency dispatch service.
+servers:
+  - url: /api/v1
+paths:
+  /public/emergency-contacts:
+    get:
+      summary: Configurable fallback emergency contacts (112 / 108)
+      parameters:
+        - name: jurisdiction
+          in: query
+          schema: { type: string, default: IN-DEMO-01 }
+      responses:
+        '200': { description: Configured official contact numbers with non-integration disclaimer }
+  /public/intake:
+    post:
+      summary: Zero-friction synthetic emergency intake (rate-limited, landmark required)
+      responses:
+        '201': { description: Mission created with revocable publicStatusToken }
+        '200': { description: Deduplicated via idempotencyKey }
+        '400': { description: Validation error }
+  /public/missions/status:
+    get:
+      summary: Scoped public status lookup via hashed token (no clinical notes or precise GPS)
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Limited PUBLIC_STATUS mission updates }
+        '401': { description: Invalid, expired, or revoked token }
+  /missions:
+    post:
+      summary: Create authenticated Care Mission
+      responses:
+        '201': { description: Care Mission created with duplicate signals if any }
+        '200': { description: Deduplicated }
+    get:
+      summary: List role- and jurisdiction-scoped Care Missions (paginated)
+      responses:
+        '200': { description: Accessible missions }
+  /missions/{missionId}:
+    get:
+      summary: Role-scoped Care Mission detail
+      responses:
+        '200': { description: Mission detail }
+        '403': { description: Forbidden }
+        '404': { description: Not found }
+  /missions/{missionId}/transitions:
+    post:
+      summary: Validated state transition with optimistic concurrency (expectedVersion)
+      responses:
+        '200': { description: Transitioned }
+        '400': { description: Invalid transition or missing reason/evidence }
+        '403': { description: Role not allowed }
+        '409': { description: Version conflict or terminal state }
+  /missions/{missionId}/timeline:
+    get:
+      summary: Reconstruct chronological timeline filtered by actor visibility scope
+      responses:
+        '200': { description: Ordered mission events }
+  /missions/{missionId}/events:
+    post:
+      summary: Append immutable mission event (supports idempotencyKey & correctsEventId)
+      responses:
+        '201': { description: Event recorded }
+        '200': { description: Deduplicated }
+  /missions/{missionId}/participants:
+    get:
+      summary: List mission participants
+      responses: { '200': { description: Participants } }
+    post:
+      summary: Add authorized organization/user participant (Dispatcher/Admin)
+      responses: { '201': { description: Participant added } }
+  /missions/{missionId}/location:
+    patch:
+      summary: Update mission location with explicit confidence/source
+      responses: { '200': { description: Location updated } }
+  /missions/{missionId}/exceptions:
+    get:
+      summary: List mission exceptions
+      responses: { '200': { description: Exceptions } }
+    post:
+      summary: Record operational exception
+      responses: { '201': { description: Exception recorded } }
+  /missions/{missionId}/stream:
+    get:
+      summary: Role-scoped Server-Sent Events (SSE) mission stream
+      responses: { '200': { description: text/event-stream } }

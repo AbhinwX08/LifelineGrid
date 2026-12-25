@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets (keep safe templates)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
+
+# Local database / docker volumes / backups
+infrastructure/data/
+infrastructure/pglite-data/
+infrastructure/pglite-test-data/
+backups/
+*.dump
+*.dump.sha256
+
+# Browser & E2E generated artifacts
+test-results/
+playwright-report/
+blob-report/
+
+# Temporary files
+tmp/
+*.tmp
