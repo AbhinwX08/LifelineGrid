@@ -32,6 +32,7 @@ Thumbs.db
 # Local database / docker volumes / backups
 infrastructure/data/
 infrastructure/pglite-data/
+infrastructure/pglite-data-corrupted-*/
 infrastructure/pglite-test-data/
 .pglite-*/
 backend/.pglite-*/

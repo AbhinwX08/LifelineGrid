@@ -6,7 +6,7 @@ import { AppError, Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   assertNoClientTenantOverride,
   resolvePublicTenant,
@@ -53,6 +53,7 @@ async function requireDb() {
 // -----------------------------------------------------------------------------
 export const missionsRouter = Router();
 missionsRouter.use(requireAuth);
+missionsRouter.param('missionId', validateUuidParam('missionId'));
 
 missionsRouter.post('/', requireCsrf, validateRequest({ body: CreateMissionSchema }), async (req, res) => {
   const db = await requireDb();

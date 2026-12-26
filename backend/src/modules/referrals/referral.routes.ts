@@ -5,7 +5,7 @@ import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { requireUuidParam, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getHospitalRecommendationsForMission } from './hospital-matching.service.js';
 import {
   acceptReferral,
@@ -95,7 +95,11 @@ const UpdateArrivalSchema = z.object({
 
 // Mounted at /api/v1/missions/:missionId/hospitals
 export const missionHospitalsRouter = Router({ mergeParams: true });
-missionHospitalsRouter.use(requireAuth, requireRoles('DISPATCHER', 'ADMIN'));
+missionHospitalsRouter.use(
+  requireAuth,
+  requireRoles('DISPATCHER', 'ADMIN'),
+  requireUuidParam('missionId')
+);
 
 missionHospitalsRouter.get('/recommendations', async (req, res) => {
   const db = await requireDb();
@@ -116,7 +120,11 @@ missionHospitalsRouter.get('/recommendations', async (req, res) => {
 
 // Mounted at /api/v1/missions/:missionId/referrals
 export const missionReferralsRouter = Router({ mergeParams: true });
-missionReferralsRouter.use(requireAuth, requireRoles('DISPATCHER', 'ADMIN'));
+missionReferralsRouter.use(
+  requireAuth,
+  requireRoles('DISPATCHER', 'ADMIN'),
+  requireUuidParam('missionId')
+);
 
 missionReferralsRouter.get('/', async (req, res) => {
   const db = await requireDb();
@@ -142,7 +150,7 @@ missionReferralsRouter.post(
 
 // Mounted at /api/v1/missions/:missionId/referral-timeline
 export const missionReferralTimelineRouter = Router({ mergeParams: true });
-missionReferralTimelineRouter.use(requireAuth);
+missionReferralTimelineRouter.use(requireAuth, requireUuidParam('missionId'));
 
 missionReferralTimelineRouter.get('/', async (req, res) => {
   const db = await requireDb();
@@ -154,6 +162,7 @@ missionReferralTimelineRouter.get('/', async (req, res) => {
 // Mounted at /api/v1/hospitals
 export const hospitalReferralsRouter = Router();
 hospitalReferralsRouter.use(requireAuth);
+hospitalReferralsRouter.param('hospitalId', validateUuidParam('hospitalId'));
 
 hospitalReferralsRouter.get('/:hospitalId/incoming-referrals', async (req, res) => {
   const db = await requireDb();
@@ -173,6 +182,7 @@ hospitalReferralsRouter.get('/:hospitalId/incoming-referrals', async (req, res) 
 // Mounted at /api/v1/referrals
 export const referralsRouter = Router();
 referralsRouter.use(requireAuth);
+referralsRouter.param('referralId', validateUuidParam('referralId'));
 
 referralsRouter.get('/meta/my-hospital', requireRoles('HOSPITAL'), async (_req, res) => {
   const db = await requireDb();

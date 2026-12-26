@@ -5,7 +5,7 @@ import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { requireUuidParam, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   acceptOrOverrideRecommendation,
   evaluateMissionRecommendations,
@@ -46,7 +46,12 @@ async function requireDb() {
 }
 
 export const missionRecommendationsRouter = Router({ mergeParams: true });
-missionRecommendationsRouter.use(requireAuth, requireRoles('DISPATCHER', 'ADMIN'));
+missionRecommendationsRouter.use(
+  requireAuth,
+  requireRoles('DISPATCHER', 'ADMIN'),
+  requireUuidParam('missionId')
+);
+missionRecommendationsRouter.param('recommendationId', validateUuidParam('recommendationId'));
 
 function param(req: { params: Record<string, unknown> }, key: string): string {
   return String(req.params[key] ?? '');

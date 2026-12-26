@@ -4,7 +4,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 
 /**
@@ -233,13 +233,14 @@ function buildDeterministicRecordSummary(input: {
 
 export const cliniciansRouter = Router();
 cliniciansRouter.use(requireAuth, requireRoles('CLINICIAN'));
+cliniciansRouter.param('referralId', validateUuidParam('referralId'));
 
 // GET /api/v1/clinicians/me/overview
 cliniciansRouter.get('/me/overview', async (_req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
   const fallbackOrgIds = principal.memberships
-    .filter((m) => m.organizationId)
+    .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
     .map((m) => m.organizationId as string);
 
   const ctx = await resolveClinicianContext(
@@ -615,7 +616,7 @@ cliniciansRouter.get('/packets', async (_req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
   const fallbackOrgIds = principal.memberships
-    .filter((m) => m.organizationId)
+    .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
     .map((m) => m.organizationId as string);
   const ctx = await resolveClinicianContext(
     db,
@@ -661,7 +662,7 @@ cliniciansRouter.get('/packets/:referralId', async (req, res) => {
   const principal = getPrincipal(res)!;
   const referralId = String(req.params['referralId'] ?? '');
   const fallbackOrgIds = principal.memberships
-    .filter((m) => m.organizationId)
+    .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
     .map((m) => m.organizationId as string);
   const ctx = await resolveClinicianContext(
     db,
@@ -888,7 +889,7 @@ cliniciansRouter.post(
     const principal = getPrincipal(res)!;
     const referralId = String(req.params['referralId'] ?? '');
     const fallbackOrgIds = principal.memberships
-      .filter((m) => m.organizationId)
+      .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
       .map((m) => m.organizationId as string);
     const ctx = await resolveClinicianContext(
       db,
@@ -964,7 +965,7 @@ cliniciansRouter.post(
 
     const referralId = String(req.params['referralId'] ?? '');
     const fallbackOrgIds = principal.memberships
-      .filter((m) => m.organizationId)
+      .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
       .map((m) => m.organizationId as string);
     const ctx = await resolveClinicianContext(
       db,
@@ -1053,7 +1054,7 @@ cliniciansRouter.post(
 
     const referralId = String(req.params['referralId'] ?? '');
     const fallbackOrgIds = principal.memberships
-      .filter((m) => m.organizationId)
+      .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
       .map((m) => m.organizationId as string);
     const ctx = await resolveClinicianContext(
       db,

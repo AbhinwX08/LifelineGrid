@@ -1,20 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { clientEnv } from '../config/env';
+import { useOptionalAuth } from '../context/AuthContext';
+import {
+  subscribeMissionSse,
+  type SseConnectionState,
+  type SseMissionEvent,
+} from './missionSseManager';
 
-export type SseConnectionState =
-  | 'LIVE CONNECTION'
-  | 'RECONNECTING'
-  | 'POLLING FALLBACK'
-  | 'CONNECTION UNAVAILABLE';
-
-export interface SseMissionEvent {
-  tenantId: string;
-  missionId: string;
-  eventId: string;
-  eventType: string;
-  visibilityScope: string;
-  occurredAt: string;
-}
+export type { SseConnectionState, SseMissionEvent };
 
 function resolveSseUrl(missionId: string): string {
   const path = `/missions/${encodeURIComponent(missionId)}/stream`;
@@ -24,116 +17,67 @@ function resolveSseUrl(missionId: string): string {
   return `${clientEnv.apiBaseUrl}${path}`;
 }
 
-const MAX_SEEN_IDS = 500;
-
 /**
- * Authenticated SSE subscriber with bounded backoff, bounded deduplication set,
- * offline detection (CONNECTION UNAVAILABLE), strict cleanup, and honest status.
+ * Authenticated SSE subscriber scoped to the current user session.
+ * Delegates connection pooling, bounded retry backoff, offline detection,
+ * and immediate auth-boundary cleanup to `missionSseManager`.
  */
 export function useMissionSse(
   missionId: string | null,
   onEvent: (event: SseMissionEvent) => void
 ): { state: SseConnectionState; lastEventAt: string | null } {
+  const auth = useOptionalAuth();
+  const hasAuthProvider = auth !== null;
+  const userId = auth?.user?.id ?? null;
+
   const [state, setState] = useState<SseConnectionState>('POLLING FALLBACK');
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
-  const seenIdsRef = useRef<Set<string>>(new Set());
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
 
   useEffect(() => {
-    if (!missionId || typeof EventSource === 'undefined') {
-      setState(typeof navigator !== 'undefined' && !navigator.onLine ? 'CONNECTION UNAVAILABLE' : 'POLLING FALLBACK');
+    setLastEventAt(null);
+
+    // If inside AuthProvider without an authenticated user, never open a stream.
+    if (!missionId || (hasAuthProvider && !userId) || typeof EventSource === 'undefined') {
+      setState(
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'CONNECTION UNAVAILABLE'
+          : 'POLLING FALLBACK'
+      );
       return;
     }
 
-    let cancelled = false;
-    let source: EventSource | null = null;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let attempts = 0;
-    const maxAttempts = 5;
+    const effectiveUserId = userId ?? '__anonymous_hook__';
+    let active = true;
 
-    function rememberEventId(eventId: string) {
-      if (seenIdsRef.current.size >= MAX_SEEN_IDS) {
-        const oldest = seenIdsRef.current.values().next().value;
-        if (oldest) seenIdsRef.current.delete(oldest);
+    const unsubscribe = subscribeMissionSse(
+      {
+        userId: effectiveUserId,
+        missionId,
+        url: resolveSseUrl(missionId),
+      },
+      {
+        onEvent: (event) => {
+          if (!active) return;
+          onEventRef.current(event);
+        },
+        onStateChange: (nextState) => {
+          if (!active) return;
+          setState(nextState);
+        },
+        onEventTimestamp: (occurredAt) => {
+          if (!active) return;
+          setLastEventAt(occurredAt);
+        },
       }
-      seenIdsRef.current.add(eventId);
-    }
-
-    function connect() {
-      if (cancelled) return;
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setState('CONNECTION UNAVAILABLE');
-        return;
-      }
-      setState('RECONNECTING');
-
-      source = new EventSource(resolveSseUrl(missionId!), { withCredentials: true });
-
-      source.onopen = () => {
-        if (cancelled) return;
-        attempts = 0;
-        setState('LIVE CONNECTION');
-      };
-
-      source.addEventListener('mission_event', (evt) => {
-        if (cancelled) return;
-        try {
-          const parsed = JSON.parse((evt as MessageEvent<string>).data) as SseMissionEvent;
-          if (!parsed.eventId || seenIdsRef.current.has(parsed.eventId)) return;
-          rememberEventId(parsed.eventId);
-          setLastEventAt(parsed.occurredAt || new Date().toISOString());
-          onEventRef.current(parsed);
-        } catch {
-          // Ignore malformed event payloads safely
-        }
-      });
-
-      source.onerror = () => {
-        if (cancelled) return;
-        source?.close();
-        source = null;
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          setState('CONNECTION UNAVAILABLE');
-          return;
-        }
-        attempts += 1;
-        if (attempts >= maxAttempts) {
-          setState('POLLING FALLBACK');
-          return;
-        }
-        setState('RECONNECTING');
-        const delayMs = Math.min(2000 * 2 ** (attempts - 1), 16_000);
-        retryTimer = setTimeout(connect, delayMs);
-      };
-    }
-
-    const handleOffline = () => {
-      if (cancelled) return;
-      if (retryTimer) clearTimeout(retryTimer);
-      source?.close();
-      source = null;
-      setState('CONNECTION UNAVAILABLE');
-    };
-
-    const handleOnline = () => {
-      if (cancelled) return;
-      attempts = 0;
-      connect();
-    };
-
-    window.addEventListener('offline', handleOffline);
-    window.addEventListener('online', handleOnline);
-    connect();
+    );
 
     return () => {
-      cancelled = true;
-      window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('online', handleOnline);
-      if (retryTimer) clearTimeout(retryTimer);
-      source?.close();
+      active = false;
+      unsubscribe();
     };
-  }, [missionId]);
+  }, [hasAuthProvider, userId, missionId]);
 
   return { state, lastEventAt };
 }

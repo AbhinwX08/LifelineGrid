@@ -454,7 +454,7 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
     await tx.query(
       `INSERT INTO facility_capacity_records (id, hospital_id, department_id, total_beds, available_beds, critical_care_beds_available, capacity_status, verification_state, source, observed_at, expires_at)
        VALUES ($1, $2, $3, 30, $4, $5, $6, $7, 'DEMO_HOSPITAL_PORTAL', $8, $9)
-       ON CONFLICT (hospital_id, department_id, observed_at) DO NOTHING`,
+       ON CONFLICT DO NOTHING`,
       [
         deterministicUuid(`caprec:${code}`),
         id,

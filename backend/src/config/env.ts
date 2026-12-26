@@ -44,7 +44,7 @@ const EnvSchema = z.object({
   PGLITE_DATA_DIR: z.string().default('../infrastructure/pglite-data'),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5000),
-  SIMULATION_CLOCK_ISO: z.string().default('2026-12-24T10:00:00.000Z'),
+  SIMULATION_CLOCK_ISO: z.string().trim().optional().default(''),
   AUTH_JWT_SECRET: z.string().min(16).optional(),
   AUTH_JWT_ISSUER: z.string().default('lifeline-grid-api'),
   AUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),

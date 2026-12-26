@@ -15,6 +15,46 @@ function formatIssues(error: z.ZodError) {
   }));
 }
 
+const UuidSchema = z.string().uuid();
+
+/**
+ * Reusable Express param middleware validating that a path parameter is a well-formed UUID
+ * before any database query or SQL `::uuid` cast runs.
+ */
+export function validateUuidParam(paramName: string) {
+  return (_req: Request, _res: Response, next: NextFunction, value: unknown): void => {
+    const parsed = UuidSchema.safeParse(value);
+    if (!parsed.success) {
+      next(
+        Errors.badRequest('Invalid route parameters.', [
+          { field: paramName, message: `${paramName} must be a valid UUID.` },
+        ])
+      );
+      return;
+    }
+    next();
+  };
+}
+
+/**
+ * Standard Express middleware variant for `mergeParams` child routers whose
+ * path parameter comes from a parent mount (e.g. `/missions/:missionId/...`).
+ */
+export function requireUuidParam(paramName: string) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const parsed = UuidSchema.safeParse(req.params[paramName]);
+    if (!parsed.success) {
+      next(
+        Errors.badRequest('Invalid route parameters.', [
+          { field: paramName, message: `${paramName} must be a valid UUID.` },
+        ])
+      );
+      return;
+    }
+    next();
+  };
+}
+
 export function validateRequest(schema: RequestValidationSchema) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (schema.body) {

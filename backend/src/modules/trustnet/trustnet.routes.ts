@@ -5,7 +5,7 @@ import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   decideTrustnetEvidence,
   getHospitalTrustHistory,
@@ -65,6 +65,10 @@ async function requireDb() {
 
 export const trustnetRouter = Router();
 trustnetRouter.use(requireAuth);
+trustnetRouter.param('resourceId', validateUuidParam('resourceId'));
+trustnetRouter.param('evidenceId', validateUuidParam('evidenceId'));
+trustnetRouter.param('shiftId', validateUuidParam('shiftId'));
+trustnetRouter.param('hospitalId', validateUuidParam('hospitalId'));
 
 trustnetRouter.get(
   '/resources',

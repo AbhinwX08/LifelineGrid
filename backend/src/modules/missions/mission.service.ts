@@ -36,7 +36,11 @@ export interface MissionRow {
 
 function assertMissionReadAccess(
   principal: AuthenticatedPrincipal,
-  mission: MissionRow & { requester_user_id?: string | null; has_participant?: boolean }
+  mission: MissionRow & {
+    requester_user_id?: string | null;
+    has_participant?: boolean;
+    has_clinician_referral_access?: boolean;
+  }
 ): void {
   if (mission.tenant_id !== principal.tenantId) {
     throw Errors.forbidden('Mission belongs to a different tenant.');
@@ -64,6 +68,13 @@ function assertMissionReadAccess(
     return;
   }
 
+  if (
+    principal.role === 'CLINICIAN' &&
+    (mission.has_participant || mission.has_clinician_referral_access)
+  ) {
+    return;
+  }
+
   if (!mission.has_participant) {
     throw Errors.forbidden('You are not an authorized participant on this Care Mission.');
   }
@@ -73,9 +84,33 @@ async function loadMissionWithAccess(
   db: DatabaseClient,
   principal: AuthenticatedPrincipal,
   missionId: string
-): Promise<MissionRow & { requester_user_id: string | null; has_participant: boolean }> {
+): Promise<
+  MissionRow & {
+    requester_user_id: string | null;
+    has_participant: boolean;
+    has_clinician_referral_access: boolean;
+  }
+> {
+  const clinicianOrgIds =
+    principal.role === 'CLINICIAN'
+      ? Array.from(
+          new Set(
+            [
+              principal.organizationId ?? null,
+              ...principal.memberships
+                .filter((m) => m.workspaceType === 'CLINICIAN')
+                .map((m) => m.organizationId),
+            ].filter((id): id is string => Boolean(id))
+          )
+        )
+      : [];
+
   const res = await db.query<
-    MissionRow & { requester_user_id: string | null; has_participant: boolean }
+    MissionRow & {
+      requester_user_id: string | null;
+      has_participant: boolean;
+      has_clinician_referral_access: boolean;
+    }
   >(
     `SELECT cm.*,
             er.requester_user_id,
@@ -83,11 +118,22 @@ async function loadMissionWithAccess(
               SELECT 1 FROM mission_participants mp
               WHERE mp.care_mission_id = cm.id
                 AND (mp.user_id = $2 OR ($3::uuid IS NOT NULL AND mp.organization_id = $3::uuid))
-            ) AS has_participant
+            ) AS has_participant,
+            EXISTS (
+              SELECT 1 FROM referral_requests rr
+              LEFT JOIN hospitals rh ON rh.id = rr.receiving_hospital_id
+              WHERE rr.care_mission_id = cm.id
+                AND cm.tenant_id = $4
+                AND (
+                  rr.created_by_user_id = $2
+                  OR (cardinality($5::uuid[]) > 0 AND rr.sending_organization_id = ANY($5::uuid[]))
+                  OR (cardinality($5::uuid[]) > 0 AND rh.organization_id = ANY($5::uuid[]))
+                )
+            ) AS has_clinician_referral_access
      FROM care_missions cm
      JOIN emergency_requests er ON er.id = cm.emergency_request_id
      WHERE cm.id = $1`,
-    [missionId, principal.userId, principal.organizationId ?? null]
+    [missionId, principal.userId, principal.organizationId ?? null, principal.tenantId, clinicianOrgIds]
   );
 
   const mission = res.rows[0];

@@ -4,7 +4,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { missionOutboxBus } from '../missions/mission.outbox.js';
@@ -537,6 +537,8 @@ async function loadAuthoritativePacket(
 
 export const coordinationRouter = Router();
 coordinationRouter.use(requireAuth, requireRoles('AMBULANCE_CREW', 'CLINICIAN'));
+coordinationRouter.param('missionId', validateUuidParam('missionId'));
+coordinationRouter.param('clarificationId', validateUuidParam('clarificationId'));
 
 // GET /api/v1/coordination/missions/:missionId/packet
 coordinationRouter.get('/missions/:missionId/packet', async (req, res) => {

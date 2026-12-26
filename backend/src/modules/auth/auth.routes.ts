@@ -10,7 +10,7 @@ import {
   requirePermissions,
   requireRoles,
 } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { USER_ROLES, WORKSPACE_TYPES } from '../../common/types/roles.js';
 import {
   acceptUserInvitation,
@@ -235,6 +235,7 @@ authRouter.get('/me', requireAuth, (_req, res) => {
 // -----------------------------------------------------------------------------
 export const organizationsRouter = Router();
 organizationsRouter.use(requireAuth);
+organizationsRouter.param('organizationId', validateUuidParam('organizationId'));
 
 organizationsRouter.get('/my-memberships', (_req, res) => {
   const principal = getPrincipal(res)!;
@@ -342,6 +343,7 @@ workspacesRouter.get('/:workspaceType/overview', async (req, res) => {
 // -----------------------------------------------------------------------------
 export const usersRouter = Router();
 usersRouter.use(requireAuth);
+usersRouter.param('sessionId', validateUuidParam('sessionId'));
 
 usersRouter.get('/me', async (_req, res) => {
   const db = await requireDb();

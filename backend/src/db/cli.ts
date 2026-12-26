@@ -2,6 +2,14 @@
 if (!process.env['DATABASE_ENGINE'] && !(process.env['DATABASE_URL'] || '').trim()) {
   process.env['DATABASE_ENGINE'] = 'pglite';
 }
+// Default local demo CLI seeds to current UTC time unless historical mode or explicit ISO is requested.
+if (
+  !process.env['DEMO_CLOCK_MODE'] &&
+  !(process.env['SIMULATION_CLOCK_ISO'] || '').trim() &&
+  process.env['NODE_ENV'] !== 'test'
+) {
+  process.env['DEMO_CLOCK_MODE'] = 'now';
+}
 
 const command = process.argv[2] ?? 'status';
 

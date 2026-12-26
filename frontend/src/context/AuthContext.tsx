@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { closeAllMissionSseStreams } from '../hooks/missionSseManager';
 import {
   fetchCurrentUserApi,
   loginApi,
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     registerSessionExpiredHandler(() => {
+      closeAllMissionSseStreams();
       setSessionExpired(true);
       setUser(null);
     });
@@ -73,16 +75,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<LoginResponse> => {
+    closeAllMissionSseStreams();
     const response = await loginApi(email, password);
+    closeAllMissionSseStreams();
     setSessionExpired(false);
     setUser(response.user);
     return response;
   }, []);
 
   const logout = useCallback(async () => {
+    closeAllMissionSseStreams();
     try {
       await logoutApi();
     } finally {
+      closeAllMissionSseStreams();
       setSessionExpired(false);
       setUser(null);
     }
@@ -95,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchWorkspace = useCallback(
     async (workspaceType: WorkspaceType, organizationId?: string | null): Promise<string> => {
+      closeAllMissionSseStreams();
       const switched = await selectWorkspaceApi(workspaceType, organizationId);
       const updated = await fetchCurrentUserApi();
       setUser(updated);
@@ -110,6 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
 }
 
 export function useAuth(): AuthContextValue {

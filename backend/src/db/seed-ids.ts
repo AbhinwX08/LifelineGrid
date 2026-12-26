@@ -26,15 +26,32 @@ export function addMinutes(baseIso: string, minutes: number): string {
 /**
  * Configurable demonstration reference clock:
  * - Set SIMULATION_CLOCK_ISO for an explicit deterministic timestamp.
- * - Set DEMO_CLOCK_MODE=now to seed synthetic evidence relative to current UTC time
- *   (keeps 2h TRUSTNET policies fresh without weakening real expiry rules).
- * - Defaults to the canonical fixed demo snapshot for reproducible automated tests.
+ * - Set DEMO_CLOCK_MODE=fixed for the canonical historical snapshot (2026-12-24T10:00:00.000Z).
+ * - Set DEMO_CLOCK_MODE=now (default outside NODE_ENV=test) to seed synthetic evidence
+ *   relative to current UTC time, keeping 2h TRUSTNET policies fresh without weakening real expiry rules.
  */
-export const SIM_CLOCK =
-  process.env['SIMULATION_CLOCK_ISO'] ||
-  (process.env['DEMO_CLOCK_MODE'] === 'now'
-    ? new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString()
-    : '2026-12-24T10:00:00.000Z');
+export const HISTORICAL_SIM_CLOCK_ISO = '2026-12-24T10:00:00.000Z';
+
+function resolveSimClock(): string {
+  const explicitIso = process.env['SIMULATION_CLOCK_ISO']?.trim();
+  if (explicitIso) {
+    return explicitIso;
+  }
+  const mode = process.env['DEMO_CLOCK_MODE']?.trim().toLowerCase();
+  if (mode === 'fixed' || mode === 'historical') {
+    return HISTORICAL_SIM_CLOCK_ISO;
+  }
+  if (mode === 'now') {
+    return new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
+  }
+  // Keep automated Vitest runs deterministic unless overridden; default local demos to current UTC time.
+  if (process.env['NODE_ENV'] === 'test' || process.env['VITEST'] === 'true') {
+    return HISTORICAL_SIM_CLOCK_ISO;
+  }
+  return new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
+}
+
+export const SIM_CLOCK = resolveSimClock();
 
 export const SEED_IDS = {
   // Tenant

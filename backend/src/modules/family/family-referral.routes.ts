@@ -6,7 +6,7 @@ import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   FAMILY_REASON_CATEGORIES,
   getFamilyMissionStatusByToken,
@@ -68,6 +68,9 @@ publicFamilyRouter.post(
 // Authenticated dispatcher/admin/clinician management endpoints
 export const familyReferralRouter = Router();
 familyReferralRouter.use(requireAuth);
+familyReferralRouter.param('missionId', validateUuidParam('missionId'));
+familyReferralRouter.param('tokenId', validateUuidParam('tokenId'));
+familyReferralRouter.param('requestId', validateUuidParam('requestId'));
 
 familyReferralRouter.post(
   '/missions/:missionId/token',
