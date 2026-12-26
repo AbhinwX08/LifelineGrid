@@ -5,7 +5,8 @@ import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/auth.tokens.js';
 import { dispatchInAppNotifications } from '../referrals/referral-notification.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
-import { validateMissionTransition, type MissionState } from './mission.state-machine.js';
+import { type MissionState } from './mission.state-machine.js';
+import { assertAndApplyMissionTransition } from './mission-transition.helper.js';
 
 function generateMissionCode(): string {
   const year = new Date().getUTCFullYear();
@@ -716,142 +717,26 @@ export async function transitionMission(
   }
 
   const updated = await db.withTransaction(async (tx) => {
-    const locked = await tx.query<MissionRow>(
-      `SELECT * FROM care_missions WHERE id = $1 FOR UPDATE`,
-      [missionId]
-    );
-    const mission = locked.rows[0];
-    if (!mission) throw Errors.notFound('Care Mission not found.');
-
-    if (mission.current_version_number !== input.expectedVersion) {
-      throw new AppError({
-        statusCode: 409,
-        code: 'CONCURRENT_MODIFICATION',
-        message: `Version conflict: expected ${input.expectedVersion}, current version is ${mission.current_version_number}.`,
-      });
-    }
-
-    const validation = validateMissionTransition({
-      currentState: mission.current_state,
+    const applied = await assertAndApplyMissionTransition(tx, {
+      missionId,
+      principal,
       nextState: input.nextState,
-      actorRole: principal.role,
+      expectedVersion: input.expectedVersion,
       reason: input.reason,
       closureEvidenceRef: input.closureEvidenceRef,
       authorizedExceptionReason: input.authorizedExceptionReason,
-    });
-
-    if (!validation.ok) {
-      const statusCode =
-        validation.code === 'FORBIDDEN_TRANSITION'
-          ? 403
-          : validation.code === 'TERMINAL_STATE'
-            ? 409
-            : 400;
-      throw new AppError({
-        statusCode,
-        code: validation.code,
-        message: validation.message,
-      });
-    }
-
-    const nextVersion = mission.current_version_number + 1;
-    await tx.query(
-      `UPDATE care_missions
-       SET current_state = $1, current_version_number = $2, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3`,
-      [input.nextState, nextVersion, missionId]
-    );
-
-    if (input.nextState === 'CLOSED' || input.nextState === 'MISSION_COMPLETED') {
-      await tx.query(
-        `INSERT INTO mission_closures (
-           care_mission_id, closure_type, closed_by_user_id,
-           closure_evidence_ref, authorized_exception_reason, summary, closed_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7)
-         ON CONFLICT (care_mission_id) DO NOTHING`,
-        [
-          missionId,
-          input.closureEvidenceRef ? 'HANDOVER_COMPLETED' : 'EXCEPTION_CLOSED',
-          principal.userId,
-          input.closureEvidenceRef ?? null,
-          input.authorizedExceptionReason ?? null,
-          input.reason || 'Mission closed through validated lifecycle transition.',
-          occurredAt,
-        ]
-      );
-    }
-
-    await tx.query(
-      `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [missionId, mission.current_state, input.nextState, principal.userId, input.reason ?? null, occurredAt]
-    );
-
-    const eventType = `state_${input.nextState.toLowerCase()}`;
-    const evRes = await tx.query<{ id: string }>(
-      `INSERT INTO mission_events (
-         care_mission_id, tenant_id, event_type, actor_user_id, actor_role,
-         organization_id, source, idempotency_key, schema_version, reason,
-         previous_state, new_state, evidence_reference,
-         visibility_scope, payload, event_occurred_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,'API',$7,1,$8,$9,$10,$11,'CARE_TEAM',$12::jsonb,$13)
-       RETURNING id`,
-      [
-        missionId,
-        mission.tenant_id,
-        eventType,
-        principal.userId,
-        principal.role,
-        principal.organizationId ?? null,
-        input.idempotencyKey ?? null,
-        input.reason ?? null,
-        mission.current_state,
-        input.nextState,
-        input.closureEvidenceRef ?? null,
-        JSON.stringify({ previousState: mission.current_state, nextState: input.nextState, version: nextVersion }),
-        occurredAt,
-      ]
-    );
-    const eventId = evRes.rows[0]!.id;
-
-    await tx.query(
-      `INSERT INTO mission_outbox_events (tenant_id, care_mission_id, mission_event_id, event_type, visibility_scope, payload)
-       VALUES ($1,$2,$3,$4,'CARE_TEAM',$5::jsonb)`,
-      [mission.tenant_id, missionId, eventId, eventType, JSON.stringify({ nextState: input.nextState })]
-    );
-
-    publishedEvent = {
-      tenantId: mission.tenant_id,
-      missionId,
-      eventId,
-      eventType,
-      visibilityScope: 'CARE_TEAM',
+      idempotencyKey: input.idempotencyKey,
       occurredAt,
-    };
-
-    await tx.query(
-      `INSERT INTO audit_events (tenant_id, actor_user_id, actor_role, organization_id, action, entity_type, entity_id, previous_state_ref, new_state_ref, reason, source, event_timestamp)
-       VALUES ($1,$2,$3,$4,'MISSION_STATE_TRANSITION','care_missions',$5,$6::jsonb,$7::jsonb,$8,'MISSIONS_API',$9)`,
-      [
-        mission.tenant_id,
-        principal.userId,
-        principal.role,
-        principal.organizationId ?? null,
-        missionId,
-        JSON.stringify({ state: mission.current_state, version: mission.current_version_number }),
-        JSON.stringify({ state: input.nextState, version: nextVersion }),
-        input.reason ?? null,
-        occurredAt,
-      ]
-    );
+    });
+    publishedEvent = applied.outboxEvent;
 
     return {
-      missionId,
-      missionCode: mission.mission_code,
-      previousState: mission.current_state,
-      currentState: input.nextState,
-      versionNumber: nextVersion,
-      eventId,
+      missionId: applied.missionId,
+      missionCode: applied.missionCode,
+      previousState: applied.previousState,
+      currentState: applied.currentState,
+      versionNumber: applied.versionNumber,
+      eventId: applied.eventId,
     };
   });
 

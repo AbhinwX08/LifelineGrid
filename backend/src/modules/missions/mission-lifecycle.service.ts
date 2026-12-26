@@ -9,6 +9,11 @@ import {
 import { createReferral } from '../referrals/referral.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
 import { toCanonicalStage, type MissionState } from './mission.state-machine.js';
+import {
+  assertAndApplyMissionTransition,
+  assertMissionNotTerminal,
+  lockMissionForUpdate,
+} from './mission-transition.helper.js';
 
 function generateHandoverReference(): string {
   const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -170,24 +175,25 @@ export async function acknowledgeMissionAssignment(
       }
     }
 
-    const mRes = await tx.query<{
-      id: string;
-      tenant_id: string;
-      mission_code: string;
-      current_state: MissionState;
-      current_version_number: number;
-      responsible_dispatcher_id: string | null;
-    }>(
-      `SELECT id, tenant_id, mission_code, current_state, current_version_number, responsible_dispatcher_id
-       FROM care_missions WHERE id = $1 FOR UPDATE`,
-      [missionId]
-    );
-    const mission = mRes.rows[0];
-    if (!mission || mission.tenant_id !== principal.tenantId) {
-      throw Errors.notFound('Care Mission not found.');
-    }
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
 
     const crew = await assertAssignedCrewAccess(tx, missionId, principal);
+
+    const applied = await assertAndApplyMissionTransition(tx, {
+      missionId,
+      principal,
+      lockedMission: mission,
+      nextState: 'CREW_ACKNOWLEDGED',
+      eventType: 'crew_acknowledged',
+      source: 'MISSION_LIFECYCLE',
+      auditAction: 'MISSION_CREW_ACKNOWLEDGED',
+      auditSource: 'MISSION_LIFECYCLE',
+      reason: input?.note ?? `${crew.vehicleCode} crew acknowledged mission receipt.`,
+      payload: { ambulanceId: crew.ambulanceId, vehicleCode: crew.vehicleCode },
+      visibilityScope: 'CARE_TEAM',
+      idempotencyKey: input?.idempotencyKey,
+      occurredAt: nowIso,
+    });
 
     await tx.query(
       `UPDATE ambulance_assignments
@@ -210,36 +216,8 @@ export async function acknowledgeMissionAssignment(
          )`,
       [missionId, principal.organizationId ?? null, principal.userId, nowIso]
     );
-    await tx.query(
-      `UPDATE care_missions
-       SET current_state = 'CREW_ACKNOWLEDGED',
-           current_version_number = current_version_number + 1,
-           updated_at = $2
-       WHERE id = $1`,
-      [missionId, nowIso]
-    );
-    await tx.query(
-      `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-       VALUES ($1,$2,'CREW_ACKNOWLEDGED',$3,$4,$5)`,
-      [missionId, mission.current_state, principal.userId, input?.note ?? 'Crew acknowledged mission.', nowIso]
-    );
 
-    published = await emitEventAndAudit(tx, {
-      missionId,
-      tenantId: mission.tenant_id,
-      eventType: 'crew_acknowledged',
-      actorUserId: principal.userId,
-      actorRole: principal.role,
-      organizationId: principal.organizationId ?? null,
-      previousState: mission.current_state,
-      newState: 'CREW_ACKNOWLEDGED',
-      reason: input?.note ?? `${crew.vehicleCode} crew acknowledged mission receipt.`,
-      payload: { ambulanceId: crew.ambulanceId, vehicleCode: crew.vehicleCode },
-      visibilityScope: 'CARE_TEAM',
-      idempotencyKey: input?.idempotencyKey,
-      auditAction: 'MISSION_CREW_ACKNOWLEDGED',
-      occurredAt: nowIso,
-    });
+    published = applied.outboxEvent;
 
     if (mission.responsible_dispatcher_id) {
       await dispatchInAppNotifications(tx, {
@@ -257,8 +235,9 @@ export async function acknowledgeMissionAssignment(
       deduplicated: false,
       missionId,
       vehicleCode: crew.vehicleCode,
-      previousState: mission.current_state,
-      currentState: 'CREW_ACKNOWLEDGED',
+      previousState: applied.previousState,
+      currentState: applied.currentState,
+      versionNumber: applied.versionNumber,
     };
   });
 
@@ -303,22 +282,8 @@ export async function escalateMission(
       }
     }
 
-    const mRes = await tx.query<{
-      id: string;
-      tenant_id: string;
-      mission_code: string;
-      current_state: MissionState;
-      responsible_dispatcher_id: string | null;
-      jurisdiction_code: string;
-    }>(
-      `SELECT id, tenant_id, mission_code, current_state, responsible_dispatcher_id, jurisdiction_code
-       FROM care_missions WHERE id = $1 FOR UPDATE`,
-      [missionId]
-    );
-    const mission = mRes.rows[0];
-    if (!mission || mission.tenant_id !== principal.tenantId) {
-      throw Errors.notFound('Care Mission not found.');
-    }
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
+    assertMissionNotTerminal(mission.current_state);
 
     if (principal.role === 'AMBULANCE_CREW') {
       await assertAssignedCrewAccess(tx, missionId, principal);
@@ -444,14 +409,8 @@ export async function updateMissionEta(
   let published: OutboxBroadcast | null = null;
 
   const result = await db.withTransaction(async (tx) => {
-    const mRes = await tx.query<{ id: string; tenant_id: string; current_state: string }>(
-      `SELECT id, tenant_id, current_state FROM care_missions WHERE id = $1 FOR UPDATE`,
-      [missionId]
-    );
-    const mission = mRes.rows[0];
-    if (!mission || mission.tenant_id !== principal.tenantId) {
-      throw Errors.notFound('Care Mission not found.');
-    }
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
+    assertMissionNotTerminal(mission.current_state);
     if (principal.role === 'AMBULANCE_CREW') {
       await assertAssignedCrewAccess(tx, missionId, principal);
     }
@@ -562,6 +521,7 @@ export async function requestDestinationChange(
   if (!mission || mission.tenant_id !== principal.tenantId) {
     throw Errors.notFound('Care Mission not found.');
   }
+  assertMissionNotTerminal(mission.current_state);
 
   const activeRefs = await db.query<{ id: string; status: string; receiving_hospital_id: string | null }>(
     `SELECT id, status, receiving_hospital_id
@@ -589,23 +549,14 @@ export async function requestDestinationChange(
           return true;
         }
       }
-      await tx.query(
-        `UPDATE care_missions
-         SET current_state = 'DESTINATION_CHANGE_PENDING',
-             current_version_number = current_version_number + 1,
-             updated_at = $2
-         WHERE id = $1`,
-        [missionId, nowIso]
-      );
-      published = await emitEventAndAudit(tx, {
+      const applied = await assertAndApplyMissionTransition(tx, {
         missionId,
-        tenantId: mission.tenant_id,
+        principal,
+        nextState: 'DESTINATION_CHANGE_PENDING',
         eventType: 'destination_change_requested',
-        actorUserId: principal.userId,
-        actorRole: principal.role,
-        organizationId: principal.organizationId ?? null,
-        previousState: mission.current_state,
-        newState: 'DESTINATION_CHANGE_PENDING',
+        source: 'MISSION_LIFECYCLE',
+        auditAction: 'DESTINATION_CHANGE_REQUESTED',
+        auditSource: 'MISSION_LIFECYCLE',
         reason: `Destination change requested (existing accepted referral preserved): ${input.reason}`,
         payload: {
           existingAcceptedReferralId: accepted.id,
@@ -613,9 +564,9 @@ export async function requestDestinationChange(
         },
         visibilityScope: 'CARE_TEAM',
         idempotencyKey: input.idempotencyKey,
-        auditAction: 'DESTINATION_CHANGE_REQUESTED',
         occurredAt: nowIso,
       });
+      published = applied.outboxEvent;
       return false;
     });
     if (published) missionOutboxBus.publish(published);
@@ -668,15 +619,7 @@ export async function recordHospitalArrival(
   let published: OutboxBroadcast | null = null;
 
   const res = await db.withTransaction(async (tx) => {
-    const mRes = await tx.query<{
-      id: string;
-      tenant_id: string;
-      current_state: MissionState;
-    }>(`SELECT id, tenant_id, current_state FROM care_missions WHERE id = $1 FOR UPDATE`, [missionId]);
-    const mission = mRes.rows[0];
-    if (!mission || mission.tenant_id !== principal.tenantId) {
-      throw Errors.notFound('Care Mission not found.');
-    }
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
 
     if (principal.role === 'AMBULANCE_CREW') {
       await assertAssignedCrewAccess(tx, missionId, principal);
@@ -691,44 +634,37 @@ export async function recordHospitalArrival(
       }
     }
 
-    await tx.query(
-      `UPDATE care_missions
-       SET current_state = 'ARRIVED_AT_HOSPITAL',
-           current_version_number = current_version_number + 1,
-           updated_at = $2
-       WHERE id = $1`,
-      [missionId, nowIso]
-    );
+    const applied = await assertAndApplyMissionTransition(tx, {
+      missionId,
+      principal,
+      lockedMission: mission,
+      nextState: 'ARRIVED_AT_HOSPITAL',
+      eventType: 'hospital_arrival_confirmed',
+      source: 'MISSION_LIFECYCLE',
+      auditAction: 'MISSION_HOSPITAL_ARRIVAL',
+      auditSource: 'MISSION_LIFECYCLE',
+      reason: input?.note ?? 'Arrival confirmed at receiving hospital (handover NOT yet completed).',
+      payload: { handoverCompleted: false },
+      visibilityScope: 'CARE_TEAM',
+      idempotencyKey: input?.idempotencyKey,
+      occurredAt: nowIso,
+    });
+
     await tx.query(
       `UPDATE referral_requests
        SET arrival_status = 'ARRIVED', arrived_at = COALESCE(arrived_at, $2), updated_at = $2
        WHERE care_mission_id = $1 AND status IN ('ACCEPTED','PENDING','NEEDS_CLARIFICATION')`,
       [missionId, nowIso]
     );
-    await tx.query(
-      `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-       VALUES ($1,$2,'ARRIVED_AT_HOSPITAL',$3,$4,$5)`,
-      [missionId, mission.current_state, principal.userId, input?.note ?? 'Ambulance arrival confirmed at hospital.', nowIso]
-    );
 
-    published = await emitEventAndAudit(tx, {
+    published = applied.outboxEvent;
+
+    return {
       missionId,
-      tenantId: mission.tenant_id,
-      eventType: 'hospital_arrival_confirmed',
-      actorUserId: principal.userId,
-      actorRole: principal.role,
-      organizationId: principal.organizationId ?? null,
-      previousState: mission.current_state,
-      newState: 'ARRIVED_AT_HOSPITAL',
-      reason: input?.note ?? 'Arrival confirmed at receiving hospital (handover NOT yet completed).',
-      payload: { handoverCompleted: false },
-      visibilityScope: 'CARE_TEAM',
-      idempotencyKey: input?.idempotencyKey,
-      auditAction: 'MISSION_HOSPITAL_ARRIVAL',
-      occurredAt: nowIso,
-    });
-
-    return { missionId, currentState: 'ARRIVED_AT_HOSPITAL', arrivedAt: nowIso };
+      currentState: applied.currentState,
+      versionNumber: applied.versionNumber,
+      arrivedAt: nowIso,
+    };
   });
 
   if (published) missionOutboxBus.publish(published);
@@ -752,20 +688,13 @@ export async function initiateHandover(
   let published: OutboxBroadcast | null = null;
 
   const out = await db.withTransaction(async (tx) => {
-    const mRes = await tx.query<{
-      id: string;
-      tenant_id: string;
-      mission_code: string;
-      current_state: MissionState;
-    }>(`SELECT id, tenant_id, mission_code, current_state FROM care_missions WHERE id = $1 FOR UPDATE`, [missionId]);
-    const mission = mRes.rows[0];
-    if (!mission || mission.tenant_id !== principal.tenantId) {
-      throw Errors.notFound('Care Mission not found.');
-    }
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
 
     if (principal.role === 'AMBULANCE_CREW') {
       await assertAssignedCrewAccess(tx, missionId, principal);
     }
+
+    assertMissionNotTerminal(mission.current_state);
 
     if (
       !['ARRIVED_AT_HOSPITAL', 'ARRIVED_AT_FACILITY', 'AT_RECEIVING_FACILITY', 'HANDOVER_PENDING'].includes(
@@ -830,41 +759,29 @@ export async function initiateHandover(
       ]
     );
 
-    await tx.query(
-      `UPDATE care_missions
-       SET current_state = 'HANDOVER_IN_PROGRESS',
-           current_version_number = current_version_number + 1,
-           updated_at = $2
-       WHERE id = $1`,
-      [missionId, nowIso]
-    );
-    await tx.query(
-      `UPDATE referral_requests SET arrival_status = 'HANDOVER_INITIATED', updated_at = $2 WHERE id = $1`,
-      [ref.id, nowIso]
-    );
-    await tx.query(
-      `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-       VALUES ($1,$2,'HANDOVER_IN_PROGRESS',$3,$4,$5)`,
-      [missionId, mission.current_state, principal.userId, `Handover ${handoverRef} initiated; awaiting hospital acknowledgement.`, nowIso]
-    );
-
-    published = await emitEventAndAudit(tx, {
+    const applied = await assertAndApplyMissionTransition(tx, {
       missionId,
-      tenantId: mission.tenant_id,
+      principal,
+      lockedMission: mission,
+      nextState: 'HANDOVER_IN_PROGRESS',
       eventType: 'handover_initiated',
-      actorUserId: principal.userId,
-      actorRole: principal.role,
-      organizationId: principal.organizationId ?? null,
-      previousState: mission.current_state,
-      newState: 'HANDOVER_IN_PROGRESS',
+      source: 'MISSION_LIFECYCLE',
+      auditAction: 'HANDOVER_INITIATED',
+      auditSource: 'MISSION_LIFECYCLE',
       evidenceReference: handoverRef,
       reason: `Handover ${handoverRef} initiated; awaiting explicit hospital acknowledgement.`,
       payload: { handoverId: hoRes.rows[0]!.id, handoverReference: handoverRef },
       visibilityScope: 'CARE_TEAM',
       idempotencyKey: input?.idempotencyKey,
-      auditAction: 'HANDOVER_INITIATED',
       occurredAt: nowIso,
     });
+
+    await tx.query(
+      `UPDATE referral_requests SET arrival_status = 'HANDOVER_INITIATED', updated_at = $2 WHERE id = $1`,
+      [ref.id, nowIso]
+    );
+
+    published = applied.outboxEvent;
 
     const staffIds = await findHospitalStaffUserIds(tx, ref.receiving_hospital_id, ref.org_id);
     await dispatchInAppNotifications(tx, {
@@ -883,7 +800,8 @@ export async function initiateHandover(
       handoverId: hoRes.rows[0]!.id,
       handoverReference: handoverRef,
       handoverStatus: 'HANDOVER_IN_PROGRESS',
-      missionState: 'HANDOVER_IN_PROGRESS',
+      missionState: applied.currentState,
+      versionNumber: applied.versionNumber,
     };
   });
 
@@ -990,6 +908,8 @@ export async function completeHandover(
   let published: OutboxBroadcast | null = null;
 
   const out = await db.withTransaction(async (tx) => {
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
+
     const hoRes = await tx.query<{
       id: string;
       handover_reference: string;
@@ -1028,6 +948,22 @@ export async function completeHandover(
       });
     }
 
+    const applied = await assertAndApplyMissionTransition(tx, {
+      missionId,
+      principal,
+      lockedMission: mission,
+      nextState: 'HANDOVER_COMPLETED',
+      eventType: 'handover_completed',
+      source: 'MISSION_LIFECYCLE',
+      auditAction: 'HANDOVER_COMPLETED',
+      auditSource: 'MISSION_LIFECYCLE',
+      evidenceReference: ho.handover_reference,
+      reason: `Handover ${ho.handover_reference} completed with explicit hospital acknowledgement.`,
+      payload: { handoverId: ho.id, handoverReference: ho.handover_reference },
+      visibilityScope: 'CARE_TEAM',
+      occurredAt: nowIso,
+    });
+
     await tx.query(
       `UPDATE referral_handover_records
        SET handover_status = 'HANDOVER_COMPLETED',
@@ -1035,14 +971,6 @@ export async function completeHandover(
            handover_notes = COALESCE($3, handover_notes)
        WHERE id = $1`,
       [ho.id, nowIso, input?.note ?? null]
-    );
-    await tx.query(
-      `UPDATE care_missions
-       SET current_state = 'HANDOVER_COMPLETED',
-           current_version_number = current_version_number + 1,
-           updated_at = $2
-       WHERE id = $1`,
-      [missionId, nowIso]
     );
     if (ho.referral_request_id) {
       await tx.query(
@@ -1069,34 +997,15 @@ export async function completeHandover(
         [ho.sending_ambulance_id, nowIso]
       );
     }
-    await tx.query(
-      `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-       VALUES ($1,$2,'HANDOVER_COMPLETED',$3,$4,$5)`,
-      [missionId, ho.mission_state, principal.userId, `Handover ${ho.handover_reference} explicitly completed by hospital.`, nowIso]
-    );
 
-    published = await emitEventAndAudit(tx, {
-      missionId,
-      tenantId: ho.tenant_id,
-      eventType: 'handover_completed',
-      actorUserId: principal.userId,
-      actorRole: principal.role,
-      organizationId: principal.organizationId ?? null,
-      previousState: ho.mission_state,
-      newState: 'HANDOVER_COMPLETED',
-      evidenceReference: ho.handover_reference,
-      reason: `Handover ${ho.handover_reference} completed with explicit hospital acknowledgement.`,
-      payload: { handoverId: ho.id, handoverReference: ho.handover_reference },
-      visibilityScope: 'CARE_TEAM',
-      auditAction: 'HANDOVER_COMPLETED',
-      occurredAt: nowIso,
-    });
+    published = applied.outboxEvent;
 
     return {
       handoverId: ho.id,
       handoverReference: ho.handover_reference,
       handoverStatus: 'HANDOVER_COMPLETED',
-      missionState: 'HANDOVER_COMPLETED',
+      missionState: applied.currentState,
+      versionNumber: applied.versionNumber,
       completedAt: nowIso,
     };
   });
