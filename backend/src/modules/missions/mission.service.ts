@@ -888,13 +888,18 @@ export async function appendMissionEvent(
   );
 
   const event = inserted.rows[0]!;
+  // pg / PGlite return JS Date instances for TIMESTAMPTZ columns at runtime.
+  const rawOccurredAt: unknown = event.event_occurred_at;
+  const occurredAtIso =
+    rawOccurredAt instanceof Date ? rawOccurredAt.toISOString() : String(rawOccurredAt);
+
   missionOutboxBus.publish({
     tenantId: mission.tenant_id,
     missionId,
     eventId: event.id,
     eventType: event.event_type,
     visibilityScope: input.visibilityScope,
-    occurredAt: event.event_occurred_at,
+    occurredAt: occurredAtIso,
   });
 
   return { deduplicated: false, event };

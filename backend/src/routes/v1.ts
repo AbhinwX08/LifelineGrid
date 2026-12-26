@@ -80,7 +80,9 @@ for (const mod of PLATFORM_MODULES) {
     mod.key === 'referrals' ||
     mod.key === 'hospitals' ||
     mod.key === 'clinicians' ||
-    mod.key === 'fleet'
+    mod.key === 'fleet' ||
+    mod.key === 'command-centre' ||
+    mod.key === 'coordination'
   ) {
     continue;
   }

@@ -270,14 +270,14 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
         </div>
 
         {/* District Coverage Guard Table */}
-        <div className="mt-5">
+        <div className="mt-5 min-w-0">
           <h3 className="text-sm font-bold text-[var(--color-navy)]">
             District Coverage Guard ({overview.districts.length} Service Zones)
           </h3>
           <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
             Select a zone row to filter the interactive operations map below. Advisory only — human dispatchers authorize every assignment.
           </p>
-          <div className="mt-2 overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
+          <div className="mt-2 max-w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--color-bg)] text-[var(--color-ink-muted)]">
                 <tr className="border-b border-[var(--color-border)] font-mono text-[10px] uppercase">

@@ -4,6 +4,7 @@ import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { getExternalNotificationProvider } from '../notifications/notification-provider.js';
 import { getRoutingProvider } from '../allocation/routing-provider.js';
+import { getEventDistributionHealth } from '../../config/redis-pubsub.js';
 
 export const ORG_VERIFICATION_STATUSES = [
   'NOT_SUBMITTED',
@@ -630,6 +631,7 @@ export async function getServiceHealthReport(db: DatabaseClient) {
 
   const notifProvider = getExternalNotificationProvider();
   const routingProvider = getRoutingProvider();
+  const eventDist = getEventDistributionHealth();
 
   return {
     capturedAt: new Date().toISOString(),
@@ -666,8 +668,8 @@ export async function getServiceHealthReport(db: DatabaseClient) {
       {
         key: 'sse_stream',
         label: 'SSE Event Stream',
-        status: 'HEALTHY',
-        detail: 'In-process missionOutboxBus active; frontend falls back to polling if disconnected.',
+        status: eventDist.mode === 'degraded' ? 'DEGRADED' : 'HEALTHY',
+        detail: eventDist.message,
       },
       {
         key: 'background_sweeps',

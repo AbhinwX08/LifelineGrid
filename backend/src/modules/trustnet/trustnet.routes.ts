@@ -136,6 +136,7 @@ trustnetRouter.get(
 trustnetRouter.post(
   '/evidence',
   requireCsrf,
+  requireRoles('DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'),
   validateRequest({ body: SubmitEvidenceSchema }),
   async (req, res) => {
     const db = await requireDb();

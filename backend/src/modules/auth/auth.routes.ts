@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
 import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
-import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
+import { getPrincipal, requireAuth, resolveOptionalPrincipal } from '../../common/middleware/authenticate.js';
+import { createRateLimiter } from '../../common/middleware/rate-limit.js';
 import {
   requireCsrf,
   requirePermissions,
@@ -12,7 +13,10 @@ import {
 import { validateRequest } from '../../common/middleware/validate.js';
 import { USER_ROLES, WORKSPACE_TYPES } from '../../common/types/roles.js';
 import {
+  acceptUserInvitation,
   changeUserPassword,
+  confirmPasswordReset,
+  createUserInvitation,
   getWorkspaceOverviewData,
   loginWithPassword,
   logoutSession,
@@ -23,13 +27,12 @@ import {
 import {
   clearAuthCookies,
   generateOpaqueToken,
-  hashOpaqueToken,
   REFRESH_COOKIE_NAME,
   setAuthCookies,
 } from './auth.tokens.js';
 
 const LoginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
 
@@ -38,8 +41,37 @@ const PasswordChangeSchema = z.object({
   newPassword: z.string().min(10, 'New password must be at least 10 characters long.'),
 });
 
-const PasswordResetSchema = z.object({
-  email: z.string().email(),
+const PasswordResetSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email(),
+  })
+  .strict();
+
+const PasswordResetConfirmSchema = z
+  .object({
+    token: z.string().trim().min(16).max(256),
+    newPassword: z
+      .string()
+      .min(10, 'New password must be at least 10 characters long.')
+      .max(200),
+  })
+  .strict();
+
+const InvitationAcceptSchema = z
+  .object({
+    token: z.string().trim().min(16).max(256),
+    password: z
+      .string()
+      .min(10, 'Password must be at least 10 characters long.')
+      .max(200),
+    displayName: z.string().trim().min(2).max(120),
+  })
+  .strict();
+
+const tokenActionLimiter = createRateLimiter({
+  name: 'auth-token-action',
+  windowMs: 15 * 60_000,
+  limit: 20,
 });
 
 const WorkspaceSelectSchema = z.object({
@@ -53,7 +85,7 @@ const ProfileUpdateSchema = z.object({
 });
 
 const InvitationCreateSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   roleCode: z.enum(USER_ROLES),
   organizationId: z.string().uuid().optional(),
   subRole: z.string().trim().max(60).optional(),
@@ -129,11 +161,44 @@ authRouter.post('/logout', requireAuth, requireCsrf, async (_req, res) => {
   sendSuccess(res, 200, { loggedOut: true });
 });
 
-authRouter.post('/password-reset', validateRequest({ body: PasswordResetSchema }), async (req, res) => {
-  const db = await requireDb();
-  const result = await requestPasswordReset(db, req.body.email);
-  sendSuccess(res, 200, result);
-});
+authRouter.post(
+  '/password-reset',
+  tokenActionLimiter,
+  validateRequest({ body: PasswordResetSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const result = await requestPasswordReset(db, req.body.email);
+    sendSuccess(res, 200, result);
+  }
+);
+
+authRouter.post(
+  '/password-reset/confirm',
+  tokenActionLimiter,
+  validateRequest({ body: PasswordResetConfirmSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const result = await confirmPasswordReset(db, req.body);
+    sendSuccess(res, 200, result);
+  }
+);
+
+authRouter.post(
+  '/invitations/accept',
+  tokenActionLimiter,
+  validateRequest({ body: InvitationAcceptSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const currentPrincipal = await resolveOptionalPrincipal(req);
+    const result = await acceptUserInvitation(db, {
+      token: req.body.token,
+      password: req.body.password,
+      displayName: req.body.displayName,
+      currentPrincipal,
+    });
+    sendSuccess(res, result.createdNewAccount ? 201 : 200, result);
+  }
+);
 
 authRouter.post(
   '/password-change',
@@ -375,29 +440,7 @@ adminAuthRouter.post(
   async (req, res) => {
     const db = await requireDb();
     const principal = getPrincipal(res)!;
-    const rawToken = generateOpaqueToken(32);
-    const tokenHash = hashOpaqueToken(rawToken);
-    const expiresAt = new Date(Date.now() + 72 * 3_600_000).toISOString();
-
-    const created = await db.query<{ id: string; email: string; role_code: string; status: string }>(
-      `INSERT INTO user_invitations (
-         tenant_id, organization_id, email, role_code, sub_role,
-         jurisdiction_codes, token_hash, invited_by_user_id, expires_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       RETURNING id, email, role_code, status`,
-      [
-        principal.tenantId,
-        req.body.organizationId ?? null,
-        req.body.email.trim().toLowerCase(),
-        req.body.roleCode,
-        req.body.subRole ?? null,
-        req.body.jurisdictionCodes,
-        tokenHash,
-        principal.userId,
-        expiresAt,
-      ]
-    );
-
-    sendSuccess(res, 201, { invitation: created.rows[0] });
+    const result = await createUserInvitation(db, principal, req.body);
+    sendSuccess(res, 201, result);
   }
 );

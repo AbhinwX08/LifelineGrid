@@ -277,9 +277,9 @@ export function DispatcherDashboardPage() {
           ) : null}
 
           {activeSection === 'analytics' ? (
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               <OperationalTrends />
-              <div className="lg-dispatch-subview-wrap">
+              <div className="lg-dispatch-subview-wrap min-w-0 overflow-hidden">
                 <TricityCommandCentre onNavigateSection={() => setActiveSection('incidents')} />
               </div>
             </div>

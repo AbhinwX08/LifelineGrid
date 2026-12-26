@@ -34,6 +34,9 @@ jobs:
       - name: Run backend test suite
         run: npm test
 
+      - name: Run frontend unit tests
+        run: ./node_modules/.bin/vitest run tests/frontend/
+
       - name: Build production bundles
         run: npm run build
 
@@ -96,8 +99,49 @@ jobs:
       - name: Check PostGIS status & migration count
         run: npm run db:status
 
-      - name: Verify rollback & re-migration
-        run: npm run db:reset
+      - name: Verify 0005 & 0000 rollback SQL guards
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/down/0005_down.sql -f database/migrations/down/0000_down.sql
+
+      - name: Re-run full migration sequence, seed & backend integration tests
+        run: npm run db:reset && npm --workspace=backend run test -- tests/database.test.ts tests/health.test.ts tests/prompt07-security-hardening.test.ts
+
+  redis-integration:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        # Matches local Homebrew Redis 8.x (8.12.2 verified locally)
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_ENGINE: pglite
+      REDIS_URL: redis://127.0.0.1:6379
+      RATE_LIMIT_KEY_PREFIX: lifeline-grid-ci
+      DEMO_CLOCK_MODE: now
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Redis health
+        run: redis-cli ping
+
+      - name: Build backend
+        run: npm run build:backend
+
+      - name: Run real-Redis rate-limit & Pub/Sub integration tests
+        run: npm --workspace=backend run test -- tests/redis-pubsub.test.ts tests/rate-limit-redis.test.ts
 
   docker-build:
     runs-on: ubuntu-latest

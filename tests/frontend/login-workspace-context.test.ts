@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import {
+  DEMO_ACCESS_PASSWORD,
+  DEMO_ACCOUNTS_CATALOG,
+  matchesWorkspaceAccount,
+} from '../../frontend/src/config/demo-accounts';
 import type { LoginResponse, WorkspaceType } from '../../frontend/src/types/auth';
 import {
   WORKSPACE_CONTEXT_MAP,
+  getAuthorizedWorkspaceSummary,
   isSafeInternalRoute,
   parseWorkspaceParam,
   resolvePostLoginRedirect,
@@ -69,13 +75,50 @@ describe('LG-002: Login workspace context utilities', () => {
     expect(parseWorkspaceParam(new URLSearchParams('workspace=Ambulance'))?.type).toBe('AMBULANCE');
   });
 
+  it('accepts AMBULANCE_CREW alias and resolves to AMBULANCE workspace', () => {
+    expect(parseWorkspaceParam(new URLSearchParams('workspace=AMBULANCE_CREW'))?.type).toBe(
+      'AMBULANCE'
+    );
+    expect(parseWorkspaceParam(new URLSearchParams('workspace=ambulance_crew'))?.route).toBe(
+      '/ambulance'
+    );
+  });
+
   it('falls back to null for unknown, non-canonical, and prototype-property values', () => {
     expect(parseWorkspaceParam(new URLSearchParams('workspace=UNKNOWN'))).toBeNull();
-    expect(parseWorkspaceParam(new URLSearchParams('workspace=AMBULANCE_CREW'))).toBeNull();
+    expect(parseWorkspaceParam(new URLSearchParams('workspace=INVALID_ROLE'))).toBeNull();
     expect(parseWorkspaceParam(new URLSearchParams('workspace=https://evil.test'))).toBeNull();
     expect(parseWorkspaceParam(new URLSearchParams('workspace=toString'))).toBeNull();
     expect(parseWorkspaceParam(new URLSearchParams('workspace=constructor'))).toBeNull();
     expect(parseWorkspaceParam(new URLSearchParams('workspace=__proto__'))).toBeNull();
+  });
+
+  it('summarizes authorized workspaces cleanly and covers all six workspaces in demo catalog', () => {
+    expect(DEMO_ACCESS_PASSWORD).toBe('LifelineDemo!2026');
+    const summary = getAuthorizedWorkspaceSummary([
+      { workspaceType: 'DISPATCHER' },
+      { workspaceType: 'CLINICIAN' },
+      { workspaceType: 'DISPATCHER' },
+    ]);
+    expect(summary).toEqual({
+      labels: ['Dispatcher Workspace', 'Clinician Workspace'],
+      primaryLabel: 'Dispatcher Workspace',
+      primaryRoute: '/dispatcher',
+    });
+
+    const workspaceTypes: WorkspaceType[] = [
+      'PATIENT',
+      'DISPATCHER',
+      'AMBULANCE',
+      'HOSPITAL',
+      'CLINICIAN',
+      'ADMIN',
+    ];
+    for (const ws of workspaceTypes) {
+      const matches = DEMO_ACCOUNTS_CATALOG.filter((acct) => matchesWorkspaceAccount(acct, ws));
+      expect(matches.length).toBeGreaterThan(0);
+      expect(matches.some((acct) => acct.isPrimary)).toBe(true);
+    }
   });
 
   it('handles repeated workspace query parameters deterministically (uses first)', () => {

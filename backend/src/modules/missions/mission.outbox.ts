@@ -1,4 +1,8 @@
 import { EventEmitter } from 'node:events';
+import {
+  publishMissionEventToBus,
+  registerEventPubSubHandlers,
+} from '../../config/redis-pubsub.js';
 
 export interface OutboxBroadcast {
   tenantId: string;
@@ -15,6 +19,15 @@ class MissionOutboxBus extends EventEmitter {
   private readonly closeHandlers = new Set<() => void>();
 
   public publish(event: OutboxBroadcast): void {
+    this.emit(`mission:${event.missionId}`, event);
+    publishMissionEventToBus(event);
+  }
+
+  /**
+   * Delivers a validated event received from Redis Pub/Sub to local SSE subscribers
+   * WITHOUT republishing back to Redis.
+   */
+  public deliverRemote(event: OutboxBroadcast): void {
     this.emit(`mission:${event.missionId}`, event);
   }
 
@@ -51,3 +64,7 @@ class MissionOutboxBus extends EventEmitter {
 
 export const missionOutboxBus = new MissionOutboxBus();
 missionOutboxBus.setMaxListeners(200);
+
+registerEventPubSubHandlers({
+  onMissionEvent: (event) => missionOutboxBus.deliverRemote(event),
+});

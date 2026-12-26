@@ -1,5 +1,10 @@
 import { EventEmitter } from 'node:events';
 import type { DatabaseClient } from '../../config/database.js';
+import {
+  publishTrustnetEventToBus,
+  registerEventPubSubHandlers,
+  type ValidatedTrustnetShiftEvent,
+} from '../../config/redis-pubsub.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import {
@@ -15,6 +20,22 @@ export const DEFAULT_SHIFT_VALIDITY_MINUTES = Number(
 
 export const trustnetEventBus = new EventEmitter();
 trustnetEventBus.setMaxListeners(100);
+
+export function publishTrustnetShiftEvent(event: ValidatedTrustnetShiftEvent): void {
+  trustnetEventBus.emit('shift_updated', event);
+  publishTrustnetEventToBus(event);
+}
+
+/**
+ * Delivers a validated TRUSTNET event from Redis Pub/Sub locally without republishing.
+ */
+export function deliverRemoteTrustnetShiftEvent(event: ValidatedTrustnetShiftEvent): void {
+  trustnetEventBus.emit('shift_updated', event);
+}
+
+registerEventPubSubHandlers({
+  onTrustnetEvent: deliverRemoteTrustnetShiftEvent,
+});
 
 async function writeAudit(
   tx: DatabaseClient,
@@ -164,6 +185,10 @@ export async function submitTrustnetEvidence(
     correctsEvidenceId?: string;
   }
 ) {
+  if (!['DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'].includes(principal.role)) {
+    throw Errors.forbidden('Your role is not authorized to submit TRUSTNET evidence.');
+  }
+
   if (
     (principal.role === 'AMBULANCE_CREW' || principal.role === 'HOSPITAL') &&
     principal.organizationId &&
@@ -173,6 +198,53 @@ export async function submitTrustnetEvidence(
   }
 
   return db.withTransaction(async (tx) => {
+    const orgRes = await tx.query<{ id: string }>(
+      `SELECT id FROM organizations WHERE id = $1 AND tenant_id = $2`,
+      [input.organizationId, principal.tenantId]
+    );
+    if (!orgRes.rows[0]) {
+      throw Errors.notFound('Organization not found in your tenant.');
+    }
+
+    if (input.resourceKind === 'AMBULANCE') {
+      const ambRes = await tx.query<{ organization_id: string }>(
+        `SELECT ao.organization_id
+         FROM ambulances a
+         JOIN ambulance_operators ao ON ao.id = a.operator_id
+         WHERE a.id = $1 AND a.tenant_id = $2`,
+        [input.resourceId, principal.tenantId]
+      );
+      if (!ambRes.rows[0]) {
+        throw Errors.notFound('Ambulance resource not found in your tenant.');
+      }
+      if (ambRes.rows[0].organization_id !== input.organizationId) {
+        throw Errors.forbidden('Ambulance resource does not belong to the specified organization.');
+      }
+    } else if (input.resourceKind === 'HOSPITAL') {
+      const hospRes = await tx.query<{ organization_id: string }>(
+        `SELECT organization_id FROM hospitals WHERE id = $1 AND tenant_id = $2`,
+        [input.resourceId, principal.tenantId]
+      );
+      if (!hospRes.rows[0]) {
+        throw Errors.notFound('Hospital resource not found in your tenant.');
+      }
+      if (hospRes.rows[0].organization_id !== input.organizationId) {
+        throw Errors.forbidden('Hospital resource does not belong to the specified organization.');
+      }
+    }
+
+    if (input.correctsEvidenceId) {
+      const prevRes = await tx.query<{ id: string }>(
+        `SELECT id FROM resource_evidence WHERE id = $1 AND tenant_id = $2 AND resource_id = $3`,
+        [input.correctsEvidenceId, principal.tenantId, input.resourceId]
+      );
+      if (!prevRes.rows[0]) {
+        throw Errors.badRequest(
+          'correctsEvidenceId does not reference an evidence record for this resource in your tenant.'
+        );
+      }
+    }
+
     const etRes = await tx.query<{ id: string }>(
       `SELECT id FROM evidence_types WHERE code = $1`,
       [input.evidenceTypeCode]
@@ -546,7 +618,7 @@ export async function oneTapShiftCheckIn(
       reason: 'One-tap crew readiness acknowledgement.',
     });
 
-    trustnetEventBus.emit('shift_updated', {
+    publishTrustnetShiftEvent({
       tenantId: principal.tenantId,
       ambulanceId: shift.ambulance_id,
       vehicleCode: shift.vehicle_code,

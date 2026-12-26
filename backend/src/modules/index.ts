@@ -144,6 +144,22 @@ export const PLATFORM_MODULES: readonly ModuleDefinition[] = [
     allowedRoles: ['ADMIN'],
   },
   {
+    key: 'command-centre',
+    basePath: '/command-centre',
+    plannedPrompt: 'Prompt 11',
+    status: 'implemented',
+    summary: 'Tricity Emergency Command Centre overview, live map snapshots, and time-series operational trends.',
+    allowedRoles: ['DISPATCHER', 'ADMIN'],
+  },
+  {
+    key: 'coordination',
+    basePath: '/coordination',
+    plannedPrompt: 'Prompt 17A',
+    status: 'implemented',
+    summary: 'Shared mission-linked Ambulance Crew and Clinician clinical coordination messages, vitals, and handover packets.',
+    allowedRoles: ['AMBULANCE_CREW', 'CLINICIAN'],
+  },
+  {
     key: 'analytics',
     basePath: '/analytics',
     plannedPrompt: 'Prompt 08',

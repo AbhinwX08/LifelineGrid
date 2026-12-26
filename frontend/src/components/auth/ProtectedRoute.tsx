@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { LoadingState } from '../ui/LoadingState';
 import { useAuth } from '../../context/AuthContext';
+import { isSafeInternalRoute } from '../../utils/workspace-context';
 import type { WorkspaceType } from '../../types/auth';
 
 interface ProtectedRouteProps {
@@ -9,7 +10,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ requiredWorkspace, children }: ProtectedRouteProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -21,7 +22,18 @@ export function ProtectedRoute({ requiredWorkspace, children }: ProtectedRoutePr
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    const requested = `${location.pathname}${location.search}`;
+    const safeFrom = isSafeInternalRoute(requested) ? requested : undefined;
+    return (
+      <Navigate
+        to="/login"
+        state={{
+          ...(safeFrom && safeFrom !== '/login' ? { from: safeFrom } : {}),
+          ...(sessionExpired ? { sessionExpired: true } : {}),
+        }}
+        replace
+      />
+    );
   }
 
   if (requiredWorkspace) {

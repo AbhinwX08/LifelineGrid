@@ -18,6 +18,7 @@ import {
   getHospitalIncomingReferrals,
   getPatientMissionOverview,
 } from '../../db/repositories/dashboard-read-models.js';
+import { getExternalNotificationProvider } from '../notifications/notification-provider.js';
 import { generateOpaqueToken, hashOpaqueToken, signAccessToken } from './auth.tokens.js';
 
 interface MembershipRow {
@@ -557,36 +558,455 @@ export async function changeUserPassword(
   });
 }
 
+export interface EmailDeliverySummary {
+  status: 'UNAVAILABLE' | 'SENT_TO_PROVIDER' | 'DELIVERED' | 'FAILED';
+  providerName: string;
+  emailSent: boolean;
+  message: string;
+}
+
+function summarizeEmailDelivery(rawStatus: string, providerName: string, errorMsg?: string): EmailDeliverySummary {
+  if (rawStatus === 'SENT_TO_PROVIDER' || rawStatus === 'DELIVERED') {
+    return {
+      status: rawStatus,
+      providerName,
+      emailSent: true,
+      message: `Notification handed off to configured email provider (${providerName}).`,
+    };
+  }
+  if (rawStatus === 'FAILED') {
+    return {
+      status: 'FAILED',
+      providerName,
+      emailSent: false,
+      message: errorMsg || 'Email delivery failed.',
+    };
+  }
+  return {
+    status: 'UNAVAILABLE',
+    providerName,
+    emailSent: false,
+    message:
+      errorMsg ||
+      'External email provider is not configured. No email was sent.',
+  };
+}
+
+function maskEmailReference(email: string): string {
+  const hash = hashOpaqueToken(email.trim().toLowerCase()).slice(0, 12);
+  return `email-ref:${hash}`;
+}
+
 export async function requestPasswordReset(
   db: DatabaseClient,
   email: string
-): Promise<{ accepted: true; message: string; devResetToken?: string }> {
+): Promise<{ accepted: true; message: string; emailDelivery: EmailDeliverySummary }> {
   const normalized = email.trim().toLowerCase();
-  const userRes = await db.query<{ id: string }>(`SELECT id FROM users WHERE lower(email) = $1`, [
-    normalized,
-  ]);
+  const provider = getExternalNotificationProvider();
+  const delivery = await provider.send({
+    recipientRef: maskEmailReference(normalized),
+    channel: 'EMAIL',
+    title: 'Lifeline Grid Password Reset',
+    body: 'Password reset request recorded (raw token never logged or transmitted by placeholder adapter).',
+    idempotencyKey: `pwd-reset:${maskEmailReference(normalized)}:${Math.floor(Date.now() / 60_000)}`,
+  });
 
-  let devResetToken: string | undefined;
+  const userRes = await db.query<{ id: string; tenant_id: string; status: string }>(
+    `SELECT id, tenant_id, status FROM users WHERE lower(email) = $1`,
+    [normalized]
+  );
+
   const user = userRes.rows[0];
-  if (user) {
+  if (user && user.status === 'ACTIVE') {
     const rawToken = generateOpaqueToken(32);
     const tokenHash = hashOpaqueToken(rawToken);
     const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
-    await db.query(
-      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, $3)`,
-      [user.id, tokenHash, expiresAt]
-    );
-    if (env.NODE_ENV !== 'production') {
-      devResetToken = rawToken;
-    }
+    await db.withTransaction(async (tx) => {
+      // Invalidate any prior unused reset tokens for this account.
+      await tx.query(
+        `UPDATE password_reset_tokens SET used_at = CURRENT_TIMESTAMP
+         WHERE user_id = $1 AND used_at IS NULL`,
+        [user.id]
+      );
+      await tx.query(
+        `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, $3)`,
+        [user.id, tokenHash, expiresAt]
+      );
+      await writeAuditEvent(tx, {
+        tenantId: user.tenant_id,
+        actorUserId: user.id,
+        action: 'AUTH_PASSWORD_RESET_REQUESTED',
+        entityType: 'users',
+        entityId: user.id,
+        reason: `Email provider status: ${delivery.status}`,
+      });
+    });
   }
 
+  // Always return an identical response shape so callers cannot enumerate valid accounts.
   return {
     accepted: true,
-    message: 'If an eligible account exists for that email, a password reset instruction has been recorded.',
-    ...(devResetToken ? { devResetToken } : {}),
+    message:
+      'If an eligible account exists for that email, a password reset instruction has been recorded.',
+    emailDelivery: summarizeEmailDelivery(delivery.status, delivery.providerName, delivery.error),
   };
+}
+
+export async function confirmPasswordReset(
+  db: DatabaseClient,
+  input: { token: string; newPassword: string }
+): Promise<{ reset: true; message: string }> {
+  const tokenHash = hashOpaqueToken(input.token);
+  const newPasswordHash = await hashPassword(input.newPassword);
+
+  const invalidTokenError = () =>
+    new AppError({
+      statusCode: 400,
+      code: 'INVALID_OR_EXPIRED_TOKEN',
+      message: 'Password reset token is invalid, expired, or has already been used.',
+    });
+
+  await db.withTransaction(async (tx) => {
+    // Atomic single-use claim prevents concurrent double-consumption (TOCTOU safe).
+    const claimedRes = await tx.query<{ id: string; user_id: string }>(
+      `UPDATE password_reset_tokens
+       SET used_at = CURRENT_TIMESTAMP
+       WHERE token_hash = $1
+         AND used_at IS NULL
+         AND expires_at > CURRENT_TIMESTAMP
+       RETURNING id, user_id`,
+      [tokenHash]
+    );
+
+    const claimed = claimedRes.rows[0];
+    if (!claimed) {
+      throw invalidTokenError();
+    }
+
+    const userRes = await tx.query<{ id: string; tenant_id: string; status: string }>(
+      `SELECT id, tenant_id, status FROM users WHERE id = $1 FOR UPDATE`,
+      [claimed.user_id]
+    );
+    const user = userRes.rows[0];
+    if (!user || user.status !== 'ACTIVE') {
+      throw invalidTokenError();
+    }
+
+    // Update password ONLY — never modify roles, permissions, status, or tenant_id.
+    await tx.query(
+      `UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+      [newPasswordHash, user.id]
+    );
+
+    // Invalidate any remaining unused reset tokens for this account.
+    await tx.query(
+      `UPDATE password_reset_tokens
+       SET used_at = CURRENT_TIMESTAMP
+       WHERE user_id = $1 AND used_at IS NULL`,
+      [user.id]
+    );
+
+    // Revoke all active sessions so stolen cookies/refresh tokens cannot survive a reset.
+    await tx.query(
+      `UPDATE user_sessions
+       SET revoked_at = CURRENT_TIMESTAMP
+       WHERE user_id = $1 AND revoked_at IS NULL`,
+      [user.id]
+    );
+
+    await writeAuditEvent(tx, {
+      tenantId: user.tenant_id,
+      actorUserId: user.id,
+      action: 'AUTH_PASSWORD_RESET_COMPLETED',
+      entityType: 'users',
+      entityId: user.id,
+      reason: 'Single-use reset token consumed; all active sessions revoked.',
+    });
+  });
+
+  return {
+    reset: true,
+    message: 'Your password has been updated. Please sign in with your new password.',
+  };
+}
+
+export async function createUserInvitation(
+  db: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  input: {
+    email: string;
+    roleCode: UserRole;
+    organizationId?: string;
+    subRole?: string;
+    jurisdictionCodes: string[];
+  }
+) {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const rawToken = generateOpaqueToken(32);
+  const tokenHash = hashOpaqueToken(rawToken);
+  const expiresAt = new Date(Date.now() + 72 * 3_600_000).toISOString();
+
+  const created = await db.withTransaction(async (tx) => {
+    if (input.organizationId) {
+      const orgCheck = await tx.query<{ id: string; status: string }>(
+        `SELECT id, status FROM organizations WHERE id = $1 AND tenant_id = $2`,
+        [input.organizationId, principal.tenantId]
+      );
+      if (!orgCheck.rows[0]) {
+        throw Errors.notFound('Target organization not found in your tenant.');
+      }
+      if (orgCheck.rows[0].status !== 'ACTIVE') {
+        throw Errors.conflict('Cannot issue invitations for an inactive or suspended organization.');
+      }
+    }
+
+    const rowRes = await tx.query<{
+      id: string;
+      email: string;
+      role_code: string;
+      status: string;
+      expires_at: string;
+    }>(
+      `INSERT INTO user_invitations (
+         tenant_id, organization_id, email, role_code, sub_role,
+         jurisdiction_codes, token_hash, invited_by_user_id, expires_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       RETURNING id, email, role_code, status, expires_at`,
+      [
+        principal.tenantId,
+        input.organizationId ?? null,
+        normalizedEmail,
+        input.roleCode,
+        input.subRole ?? null,
+        input.jurisdictionCodes,
+        tokenHash,
+        principal.userId,
+        expiresAt,
+      ]
+    );
+    const inv = rowRes.rows[0]!;
+
+    await writeAuditEvent(tx, {
+      tenantId: principal.tenantId,
+      actorUserId: principal.userId,
+      actorRole: principal.role,
+      organizationId: input.organizationId,
+      action: 'AUTH_INVITATION_CREATED',
+      entityType: 'user_invitations',
+      entityId: inv.id,
+      reason: `Issued ${input.roleCode} invitation (raw token hashed only).`,
+    });
+
+    return inv;
+  });
+
+  const provider = getExternalNotificationProvider();
+  const delivery = await provider.send({
+    recipientRef: maskEmailReference(normalizedEmail),
+    channel: 'EMAIL',
+    title: 'Lifeline Grid Invitation',
+    body: 'Invitation created (raw token never logged or sent by placeholder adapter).',
+    idempotencyKey: `invite:${created.id}`,
+  });
+
+  return {
+    invitation: created,
+    emailDelivery: summarizeEmailDelivery(delivery.status, delivery.providerName, delivery.error),
+  };
+}
+
+export async function acceptUserInvitation(
+  db: DatabaseClient,
+  input: {
+    token: string;
+    password: string;
+    displayName: string;
+    currentPrincipal?: AuthenticatedPrincipal | null;
+  }
+): Promise<{
+  accepted: true;
+  createdNewAccount: boolean;
+  role: UserRole;
+  workspace: WorkspaceType;
+}> {
+  const tokenHash = hashOpaqueToken(input.token);
+  const invalidInviteError = () =>
+    new AppError({
+      statusCode: 400,
+      code: 'INVALID_OR_EXPIRED_INVITATION',
+      message: 'Invitation token is invalid, expired, revoked, or has already been accepted.',
+    });
+
+  return db.withTransaction(async (tx) => {
+    // Atomic single-use claim prevents concurrent double-acceptance races.
+    const claimedRes = await tx.query<{
+      id: string;
+      tenant_id: string;
+      organization_id: string | null;
+      email: string;
+      role_code: UserRole;
+      sub_role: string | null;
+      jurisdiction_codes: string[] | null;
+      invited_by_user_id: string;
+    }>(
+      `UPDATE user_invitations
+       SET status = 'ACCEPTED', accepted_at = CURRENT_TIMESTAMP
+       WHERE token_hash = $1
+         AND status = 'PENDING'
+         AND expires_at > CURRENT_TIMESTAMP
+       RETURNING id, tenant_id, organization_id, email, role_code, sub_role,
+                 jurisdiction_codes, invited_by_user_id`,
+      [tokenHash]
+    );
+
+    const inv = claimedRes.rows[0];
+    if (!inv) {
+      throw invalidInviteError();
+    }
+
+    const normalizedEmail = inv.email.trim().toLowerCase();
+
+    // If caller holds an active authenticated session, validate exact tenant & recipient identity.
+    if (input.currentPrincipal) {
+      if (input.currentPrincipal.tenantId !== inv.tenant_id) {
+        throw new AppError({
+          statusCode: 403,
+          code: 'INVITATION_TENANT_MISMATCH',
+          message: 'This invitation belongs to a different tenant.',
+        });
+      }
+      if (input.currentPrincipal.email.trim().toLowerCase() !== normalizedEmail) {
+        throw new AppError({
+          statusCode: 403,
+          code: 'INVITATION_RECIPIENT_MISMATCH',
+          message: 'This invitation was issued for a different email account.',
+        });
+      }
+    }
+
+    // Verify target tenant is ACTIVE.
+    const tenantRes = await tx.query<{ id: string; status: string }>(
+      `SELECT id, status FROM tenants WHERE id = $1`,
+      [inv.tenant_id]
+    );
+    if (!tenantRes.rows[0] || tenantRes.rows[0].status !== 'ACTIVE') {
+      throw invalidInviteError();
+    }
+
+    // Verify target organization (if scoped) belongs to the exact same tenant and is ACTIVE.
+    if (inv.organization_id) {
+      const orgRes = await tx.query<{ id: string; status: string }>(
+        `SELECT id, status FROM organizations WHERE id = $1 AND tenant_id = $2`,
+        [inv.organization_id, inv.tenant_id]
+      );
+      if (!orgRes.rows[0] || orgRes.rows[0].status !== 'ACTIVE') {
+        throw invalidInviteError();
+      }
+    }
+
+    // Resolve authoritative role ID from roles table.
+    const roleRes = await tx.query<{ id: string }>(`SELECT id FROM roles WHERE code = $1`, [
+      inv.role_code,
+    ]);
+    if (!roleRes.rows[0]) {
+      throw invalidInviteError();
+    }
+    const roleId = roleRes.rows[0].id;
+
+    // Check whether an account with this email already exists.
+    const existingRes = await tx.query<{ id: string; tenant_id: string; status: string }>(
+      `SELECT id, tenant_id, status FROM users WHERE lower(email) = $1 FOR UPDATE`,
+      [normalizedEmail]
+    );
+    const existingUser = existingRes.rows[0];
+
+    let targetUserId: string;
+    let createdNewAccount = false;
+
+    if (existingUser) {
+      if (existingUser.tenant_id !== inv.tenant_id) {
+        throw new AppError({
+          statusCode: 403,
+          code: 'INVITATION_TENANT_MISMATCH',
+          message: 'This invitation belongs to a different tenant.',
+        });
+      }
+      if (existingUser.status !== 'ACTIVE') {
+        throw invalidInviteError();
+      }
+      // Prevent unauthenticated hijacking of an existing account via invitation acceptance.
+      if (!input.currentPrincipal || input.currentPrincipal.userId !== existingUser.id) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'ACCOUNT_ALREADY_EXISTS',
+          message: 'An account for this email already exists. Sign in first to accept this invitation.',
+        });
+      }
+      targetUserId = existingUser.id;
+    } else {
+      const passwordHash = await hashPassword(input.password);
+      const insertedUser = await tx.query<{ id: string }>(
+        `INSERT INTO users (tenant_id, email, display_name, password_hash, status, is_demo)
+         VALUES ($1, $2, $3, $4, 'ACTIVE', FALSE)
+         RETURNING id`,
+        [inv.tenant_id, normalizedEmail, input.displayName.trim(), passwordHash]
+      );
+      targetUserId = insertedUser.rows[0]!.id;
+      createdNewAccount = true;
+    }
+
+    const jurisdictions = Array.isArray(inv.jurisdiction_codes) ? inv.jurisdiction_codes : [];
+
+    // Grant exact invited role & organization only (idempotently).
+    const existingRole = await tx.query(
+      `SELECT 1 FROM user_roles
+       WHERE user_id = $1 AND role_id = $2
+         AND (organization_id = $3::uuid OR (organization_id IS NULL AND $3::uuid IS NULL))`,
+      [targetUserId, roleId, inv.organization_id]
+    );
+    if (!existingRole.rows[0]) {
+      await tx.query(
+        `INSERT INTO user_roles (user_id, role_id, organization_id, jurisdiction_codes)
+         VALUES ($1, $2, $3, $4)`,
+        [targetUserId, roleId, inv.organization_id, jurisdictions]
+      );
+    }
+
+    if (inv.organization_id) {
+      const existingMem = await tx.query(
+        `SELECT 1 FROM organization_memberships WHERE user_id = $1 AND organization_id = $2`,
+        [targetUserId, inv.organization_id]
+      );
+      if (!existingMem.rows[0]) {
+        await tx.query(
+          `INSERT INTO organization_memberships (user_id, organization_id, sub_role, membership_status)
+           VALUES ($1, $2, $3, 'ACTIVE')`,
+          [targetUserId, inv.organization_id, inv.sub_role]
+        );
+      }
+    }
+
+    await writeAuditEvent(tx, {
+      tenantId: inv.tenant_id,
+      actorUserId: targetUserId,
+      actorRole: inv.role_code,
+      organizationId: inv.organization_id ?? undefined,
+      action: 'AUTH_INVITATION_ACCEPTED',
+      entityType: 'user_invitations',
+      entityId: inv.id,
+      reason: createdNewAccount
+        ? 'Single-use invitation consumed; new account provisioned with invited role only.'
+        : 'Single-use invitation consumed by verified existing account.',
+    });
+
+    return {
+      accepted: true,
+      createdNewAccount,
+      role: inv.role_code,
+      workspace: ROLE_TO_WORKSPACE[inv.role_code],
+    };
+  });
 }
 
 export async function switchWorkspace(

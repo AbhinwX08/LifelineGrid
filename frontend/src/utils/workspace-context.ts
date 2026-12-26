@@ -54,6 +54,10 @@ export const WORKSPACE_CONTEXT_MAP: Record<WorkspaceType, WorkspaceContextMeta> 
  * Reads and normalizes the first `workspace` query parameter against canonical WorkspaceType values.
  * Returns null for missing, empty, unknown, or non-canonical values.
  */
+const WORKSPACE_PARAM_ALIASES: Record<string, WorkspaceType> = {
+  AMBULANCE_CREW: 'AMBULANCE',
+};
+
 export function parseWorkspaceParam(searchParams: URLSearchParams): WorkspaceContextMeta | null {
   const raw = searchParams.get('workspace');
   if (!raw) return null;
@@ -61,11 +65,15 @@ export function parseWorkspaceParam(searchParams: URLSearchParams): WorkspaceCon
   const normalized = raw.trim().toUpperCase();
   if (!normalized) return null;
 
-  if (!Object.prototype.hasOwnProperty.call(WORKSPACE_CONTEXT_MAP, normalized)) {
+  const resolvedType = Object.prototype.hasOwnProperty.call(WORKSPACE_PARAM_ALIASES, normalized)
+    ? WORKSPACE_PARAM_ALIASES[normalized]
+    : normalized;
+
+  if (!resolvedType || !Object.prototype.hasOwnProperty.call(WORKSPACE_CONTEXT_MAP, resolvedType)) {
     return null;
   }
 
-  return WORKSPACE_CONTEXT_MAP[normalized as WorkspaceType];
+  return WORKSPACE_CONTEXT_MAP[resolvedType as WorkspaceType];
 }
 
 /**
@@ -96,6 +104,30 @@ export interface PostLoginResolution {
  * If the user selected a workspace hint their account is not authorized for,
  * returns a non-sensitive mismatch message while keeping targetRoute server-authorized.
  */
+export function getAuthorizedWorkspaceSummary(
+  memberships: ReadonlyArray<{ workspaceType: WorkspaceType }>
+): { labels: string[]; primaryLabel: string; primaryRoute: string } {
+  const seen = new Set<WorkspaceType>();
+  const labels: string[] = [];
+  let primaryRoute = '/select-workspace';
+  let primaryLabel = 'your authorized workspace';
+
+  for (const membership of memberships) {
+    if (seen.has(membership.workspaceType)) continue;
+    seen.add(membership.workspaceType);
+    const meta = WORKSPACE_CONTEXT_MAP[membership.workspaceType];
+    if (meta) {
+      if (labels.length === 0) {
+        primaryLabel = meta.label;
+        primaryRoute = meta.route;
+      }
+      labels.push(meta.label);
+    }
+  }
+
+  return { labels, primaryLabel, primaryRoute };
+}
+
 export function resolvePostLoginRedirect(
   result: LoginResponse,
   requestedWorkspace: WorkspaceContextMeta | null

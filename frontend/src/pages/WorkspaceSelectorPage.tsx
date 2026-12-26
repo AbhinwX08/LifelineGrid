@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { WORKSPACE_CONTEXT_MAP } from '../utils/workspace-context';
 import type { WorkspaceMembership } from '../types/auth';
 
 export function WorkspaceSelectorPage() {
@@ -43,35 +44,36 @@ export function WorkspaceSelectorPage() {
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {user.memberships.map((membership) => {
           const key = `${membership.workspaceType}:${membership.organizationId ?? 'none'}`;
+          const wsMeta = WORKSPACE_CONTEXT_MAP[membership.workspaceType];
           return (
             <button
               key={key}
               type="button"
               disabled={busyKey !== null}
               onClick={() => void handleSelect(membership)}
-              className="flex cursor-pointer flex-col items-start justify-between rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-offwhite)] p-4 text-left transition-colors hover:border-[var(--color-navy)] disabled:opacity-60"
+              className="flex min-h-[132px] cursor-pointer flex-col items-start justify-between rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-offwhite)] p-5 text-left transition-colors hover:border-[var(--color-navy)] disabled:opacity-60"
             >
               <div>
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-[var(--color-teal)]" aria-hidden="true" />
-                  <span className="text-sm font-bold text-[var(--color-navy)]">
-                    {membership.workspaceType}
+                  <span className="text-base font-bold text-[var(--color-navy)]">
+                    {wsMeta?.label ?? membership.workspaceType}
                   </span>
                 </div>
-                <p className="mt-2 text-xs font-medium text-[var(--color-ink)]">
+                <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">
                   {membership.organizationName || 'Personal / Platform Scope'}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[var(--color-ink-muted)]">
+                <p className="mt-1 font-mono text-xs text-[var(--color-ink-muted)]">
                   role:{membership.roleCode}
                   {membership.subRole ? ` · ${membership.subRole}` : ''}
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-navy)]">
-                <span>{busyKey === key ? 'Opening...' : `Open ${membership.route}`}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-navy)]">
+                <span>{busyKey === key ? 'Opening...' : `Open ${wsMeta?.label ?? membership.route}`}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </button>
           );

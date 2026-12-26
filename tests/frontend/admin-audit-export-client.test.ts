@@ -128,27 +128,45 @@ describe('LG-001: Frontend authenticated CSV download client', () => {
   });
 
   it.each([
-    [401, 'UNAUTHORIZED', 'Authentication required.'],
-    [403, 'FORBIDDEN', 'Insufficient role permissions for this operation.'],
-    [500, 'INTERNAL_ERROR', 'Unexpected internal error.'],
-  ])('throws ApiClientError for HTTP %i without returning a blob', async (status, code, message) => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        makeResponse(JSON.stringify({ success: false, error: { code, message } }), {
-          status,
-          headers: { 'content-type': 'application/json' },
-        })
-      )
-    );
+    [
+      401,
+      'UNAUTHORIZED',
+      'Authentication required.',
+      'SESSION_EXPIRED',
+      'Your session has expired. Please sign in again to continue.',
+    ],
+    [
+      403,
+      'FORBIDDEN',
+      'Insufficient role permissions for this operation.',
+      'FORBIDDEN',
+      'Insufficient role permissions for this operation.',
+    ],
+    [500, 'INTERNAL_ERROR', 'Unexpected internal error.', 'INTERNAL_ERROR', 'Unexpected internal error.'],
+  ])(
+    'throws ApiClientError for HTTP %i without returning a blob',
+    async (status, serverCode, serverMessage, expectedCode, expectedMessage) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          makeResponse(
+            JSON.stringify({ success: false, error: { code: serverCode, message: serverMessage } }),
+            {
+              status,
+              headers: { 'content-type': 'application/json' },
+            }
+          )
+        )
+      );
 
-    await expect(exportAuditCsvApi()).rejects.toMatchObject({
-      name: 'ApiClientError',
-      statusCode: status,
-      code,
-      message,
-    });
-  });
+      await expect(exportAuditCsvApi()).rejects.toMatchObject({
+        name: 'ApiClientError',
+        statusCode: status,
+        code: expectedCode,
+        message: expectedMessage,
+      });
+    }
+  );
 
   it('handles non-JSON 502/503 error responses safely without exposing HTML', async () => {
     vi.stubGlobal(

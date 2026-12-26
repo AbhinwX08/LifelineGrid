@@ -47,7 +47,7 @@ export function OperationalTrends() {
   return (
     <section
       aria-labelledby="dispatch-operational-trends-title"
-      className="rounded-2xl border border-[#1d516c] bg-[#071524] p-5 text-[#eef7fc]"
+      className="min-w-0 overflow-hidden rounded-2xl border border-[#1d516c] bg-[#071524] p-4 text-[#eef7fc] sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 pb-3">
         <div className="flex items-center gap-2">
@@ -114,8 +114,8 @@ export function OperationalTrends() {
           <div className="h-[360px] rounded-2xl border border-[#17445b]/70 bg-[#101c2c]/70" />
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
-          <div className="grid gap-6 md:grid-cols-2">
+        <div className="mt-5 min-w-0 max-w-full space-y-4">
+          <div className="grid min-w-0 gap-6 md:grid-cols-2">
             <PeakChart
               data={trends.metrics.missionsCreated.data}
               labels={trends.metrics.missionsCreated.labels}

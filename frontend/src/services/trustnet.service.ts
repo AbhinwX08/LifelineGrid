@@ -57,6 +57,62 @@ export async function submitOneTapCheckInApi(shiftId: string, idempotencyKey: st
   return res.data;
 }
 
+export interface HospitalTrustHistoryPayload {
+  hospitalId: string;
+  facilityCode: string;
+  hospitalName: string;
+  status: 'INSUFFICIENT_HISTORY' | 'FACTUAL_RECORD_AVAILABLE';
+  handoverMatch: {
+    percentage: number | null;
+    numerator: number;
+    denominator: number;
+    label: string;
+  };
+  reReferrals: {
+    total: number;
+    unexplainedCount: number;
+    flagged: boolean;
+  };
+  calculationMethod: string;
+  calculatedAt: string;
+}
+
+export interface EvidenceRecordItem {
+  id: string;
+  evidence_type_code: string;
+  source_name: string;
+  assertion_summary: string;
+  verification_state: string;
+  review_decision: string | null;
+  rejection_reason: string | null;
+  verified_at: string | null;
+  expires_at: string | null;
+  audit_reference: string | null;
+  created_at: string;
+}
+
+export async function fetchHospitalTrustHistoryApi(
+  hospitalId: string,
+  signal?: AbortSignal
+): Promise<HospitalTrustHistoryPayload> {
+  const res = await apiGet<HospitalTrustHistoryPayload>(
+    `/trustnet/hospitals/${hospitalId}/trust-history`,
+    signal
+  );
+  return res.data;
+}
+
+export async function fetchResourceEvidenceApi(
+  resourceId: string,
+  signal?: AbortSignal
+): Promise<EvidenceRecordItem[]> {
+  const res = await apiGet<{ evidence: EvidenceRecordItem[] }>(
+    `/trustnet/resources/${resourceId}/evidence`,
+    signal
+  );
+  return res.data.evidence;
+}
+
 export async function reportShiftIssueApi(
   shiftId: string,
   payload: {

@@ -71,3 +71,37 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     next(error);
   }
 }
+
+/**
+ * Best-effort optional authentication resolver for dual-mode endpoints such as
+ * POST /api/v1/auth/invitations/accept. Returns null when no valid active session exists;
+ * never falls back to client-supplied role/tenant headers.
+ */
+export async function resolveOptionalPrincipal(
+  req: Request
+): Promise<AuthenticatedPrincipal | null> {
+  const { token } = extractAccessToken(req);
+  if (!token) return null;
+
+  let claims;
+  try {
+    claims = await verifyAccessToken(token);
+  } catch {
+    return null;
+  }
+
+  const db = await getDatabaseClient();
+  if (!db) return null;
+
+  try {
+    return await loadPrincipalForSession(db, {
+      userId: claims.sub,
+      sessionId: claims.sid,
+      preferredRole: claims.role,
+      preferredWorkspace: claims.ws,
+      preferredOrgId: claims.org,
+    });
+  } catch {
+    return null;
+  }
+}

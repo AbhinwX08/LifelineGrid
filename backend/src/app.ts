@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
@@ -72,6 +74,36 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
   app.use(env.API_PREFIX, v1Router);
+
+  // Unknown API paths always return clean JSON 404 (never SPA HTML fallback).
+  app.use(env.API_PREFIX, notFoundHandler);
+
+  // Optional integrated single-origin frontend serving (SERVE_FRONTEND_DIST=true).
+  const candidateDist = env.FRONTEND_DIST_DIR
+    ? path.resolve(env.FRONTEND_DIST_DIR)
+    : path.resolve(process.cwd(), '..', 'frontend', 'dist');
+  const distIndexHtml = path.join(candidateDist, 'index.html');
+  if (env.SERVE_FRONTEND_DIST && fs.existsSync(distIndexHtml)) {
+    app.use(
+      express.static(candidateDist, {
+        index: false,
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
+    app.get('/{*splat}', (req, res, next) => {
+      if (req.path.startsWith(env.API_PREFIX)) {
+        next();
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(distIndexHtml);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

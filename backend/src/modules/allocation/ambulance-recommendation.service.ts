@@ -995,6 +995,7 @@ export async function acceptOrOverrideRecommendation(
       await tx.query(
         `UPDATE care_missions
          SET current_state = 'ASSIGNMENT_PENDING',
+             current_version_number = current_version_number + 1,
              responsible_dispatcher_id = COALESCE(responsible_dispatcher_id, $2),
              updated_at = $3
          WHERE id = $1`,

@@ -9,6 +9,7 @@ import {
   type HospitalSectionId,
 } from '../components/hospital/HospitalSidebar';
 import { HospitalTopBar } from '../components/hospital/HospitalTopBar';
+import { HospitalTrustHistoryCard } from '../components/hospital/HospitalTrustHistoryCard';
 import { MissionOperationsPanel } from '../components/missions/MissionOperationsPanel';
 import { HospitalIncomingReferralsPanel } from '../components/referrals/HospitalIncomingReferralsPanel';
 import { TrustnetPassportPanel } from '../components/trustnet/TrustnetPassportPanel';
@@ -392,10 +393,17 @@ export function HospitalDashboardPage() {
               <div className="lg-hosp-subview-light">
                 <TrustnetPassportPanel />
               </div>
+              {overview?.hospital.id ? (
+                <HospitalTrustHistoryCard
+                  hospitalId={overview.hospital.id}
+                  passportStatus={overview.trustnet.verification_status}
+                />
+              ) : null}
             </div>
           ) : null}
 
           {activeSection === 'reports' ? (
+            <div className="space-y-4">
             <div className="lg-hosp-panel space-y-4 p-6">
               <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
                 Reports &amp; Analytics
@@ -425,6 +433,13 @@ export function HospitalDashboardPage() {
               <p className="text-[11px] text-[#96b3c4]">
                 Counts derive from all persisted referral requests addressed to this hospital organisation.
               </p>
+            </div>
+            {overview?.hospital.id ? (
+              <HospitalTrustHistoryCard
+                hospitalId={overview.hospital.id}
+                passportStatus={overview.trustnet.verification_status}
+              />
+            ) : null}
             </div>
           ) : null}
 

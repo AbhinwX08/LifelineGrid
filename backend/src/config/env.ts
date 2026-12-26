@@ -55,10 +55,22 @@ const EnvSchema = z.object({
     .transform((v) => (v === undefined ? undefined : v === 'true')),
   AUTH_MAX_FAILED_LOGINS: z.coerce.number().int().min(3).max(20).default(5),
   AUTH_LOGIN_LOCK_WINDOW_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+  NOTIFICATION_PROVIDER_MODE: z.enum(['unconfigured', 'email_webhook']).default('unconfigured'),
+  NOTIFICATION_WEBHOOK_URL: z.string().trim().optional().default(''),
+  NOTIFICATION_API_KEY: z.string().optional().default(''),
+  NOTIFICATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5_000),
+  SERVE_FRONTEND_DIST: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+  FRONTEND_DIST_DIR: z.string().trim().optional().default(''),
   MAP_PROVIDER_MODE: z.enum(['unconfigured', 'osm_openfreemap', 'custom']).default('unconfigured'),
   ROUTING_PROVIDER_MODE: z.enum(['unconfigured', 'osrm', 'valhalla', 'custom']).default('unconfigured'),
   TRAFFIC_PROVIDER_MODE: z.enum(['unconfigured', 'simulated', 'external']).default('unconfigured'),
   TELEMETRY_MODE: z.enum(['simulation', 'live']).default('simulation'),
+  DEFAULT_PUBLIC_TENANT_CODE: z.string().trim().max(80).optional().default(''),
+  DEFAULT_PUBLIC_JURISDICTION_CODE: z.string().trim().max(40).optional().default(''),
 }).superRefine((data, ctx) => {
   if (data.REDIS_URL) {
     let validRedis = false;
@@ -76,6 +88,30 @@ const EnvSchema = z.object({
         code: z.ZodIssueCode.custom,
         path: ['REDIS_URL'],
         message: 'REDIS_URL must be a valid redis:// or rediss:// URL with a hostname.',
+      });
+    }
+  }
+
+  if (data.NOTIFICATION_PROVIDER_MODE === 'email_webhook') {
+    let validUrl = false;
+    try {
+      const parsed = new URL(data.NOTIFICATION_WEBHOOK_URL);
+      validUrl =
+        data.NODE_ENV === 'production'
+          ? parsed.protocol === 'https:' && parsed.hostname.length > 0
+          : (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+            parsed.hostname.length > 0;
+    } catch {
+      validUrl = false;
+    }
+    if (!validUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['NOTIFICATION_WEBHOOK_URL'],
+        message:
+          data.NODE_ENV === 'production'
+            ? 'NOTIFICATION_WEBHOOK_URL must be a valid https:// URL in production.'
+            : 'NOTIFICATION_WEBHOOK_URL must be a valid http:// or https:// URL when NOTIFICATION_PROVIDER_MODE=email_webhook.',
       });
     }
   }

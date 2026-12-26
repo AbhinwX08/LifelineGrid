@@ -33,6 +33,8 @@ Thumbs.db
 infrastructure/data/
 infrastructure/pglite-data/
 infrastructure/pglite-test-data/
+.pglite-*/
+backend/.pglite-*/
 backups/
 *.dump
 *.dump.sha256

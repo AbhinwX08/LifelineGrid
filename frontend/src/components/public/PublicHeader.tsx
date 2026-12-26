@@ -58,12 +58,12 @@ export function PublicHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#17445b]/80 bg-[#041220]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         {/* Left: Logo */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
           <HeaderHexLogo />
           <span className="leading-tight">
-            <span className="block font-display text-sm font-extrabold tracking-[0.14em] text-[#eef7fc]">
+            <span className="block font-display text-sm font-extrabold tracking-[0.14em] text-[#eef7fc] xl:text-base">
               LIFELINE
             </span>
             <span className="block font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">
@@ -73,14 +73,14 @@ export function PublicHeader() {
         </Link>
 
         {/* Center nav */}
-        <nav aria-label="Primary website navigation" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Primary website navigation" className="hidden items-center gap-1 lg:flex xl:gap-1.5">
           {NAV_LINKS.map((link) => {
             const active = pathname === '/' && link.label === 'Home';
             return (
               <a
                 key={link.label}
                 href={link.href}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors ${
+                className={`rounded-full px-2.5 py-1.5 text-xs font-semibold no-underline transition-colors xl:px-3.5 xl:py-2 xl:text-sm ${
                   active
                     ? 'border border-[#27e8f2]/45 bg-[#00d5e8]/15 text-[#eef7fc]'
                     : 'text-[#b7d0de] hover:bg-[#0d2b40] hover:text-[#eef7fc]'
@@ -93,8 +93,8 @@ export function PublicHeader() {
         </nav>
 
         {/* Right: real status + Get Started CTA */}
-        <div className="flex shrink-0 items-center gap-3">
-          <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold sm:inline-flex ${statusTone}`}>
+        <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
+          <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold xl:px-3 xl:text-xs sm:inline-flex ${statusTone}`}>
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 statusLabel === 'API Connected'

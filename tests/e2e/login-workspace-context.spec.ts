@@ -66,8 +66,14 @@ test('direct URLs cover all six workspaces, normalization, invalid fallback, and
     page.getByRole('heading', { name: 'Sign in to your Patient Workspace' })
   ).toBeVisible();
 
+  // Alias normalization for AMBULANCE_CREW -> Ambulance Crew Workspace
+  await page.goto('/login?workspace=AMBULANCE_CREW');
+  await expect(
+    page.getByRole('heading', { name: 'Sign in to your Ambulance Crew Workspace' })
+  ).toBeVisible();
+
   // Invalid / empty / non-canonical values fall back safely to generic login
-  for (const query of ['?workspace=', '?workspace=UNKNOWN', '?workspace=AMBULANCE_CREW', '?workspace=https://evil.test']) {
+  for (const query of ['?workspace=', '?workspace=UNKNOWN', '?workspace=INVALID_WS', '?workspace=https://evil.test']) {
     await page.goto(`/login${query}`);
     await expect(page.getByRole('heading', { name: 'Sign in to Lifeline Grid' })).toBeVisible();
     await expect(page.getByRole('note', { name: 'Selected workspace context' })).toHaveCount(0);

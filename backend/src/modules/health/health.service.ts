@@ -4,6 +4,10 @@ import {
   getRateLimitStorageHealth,
   type RateLimitStorageHealth,
 } from '../../config/redis.js';
+import {
+  getEventDistributionHealth,
+  type EventDistributionHealth,
+} from '../../config/redis-pubsub.js';
 
 export interface LivenessPayload {
   status: 'ok';
@@ -19,6 +23,7 @@ export interface ReadinessPayload {
   phase: string;
   database: DatabaseHealth;
   rateLimiting: RateLimitStorageHealth;
+  eventDistribution: EventDistributionHealth;
   integrations: {
     mapProvider: string;
     routingProvider: string;
@@ -41,11 +46,21 @@ export function getLivenessStatus(): LivenessPayload {
 export async function getReadinessStatus(): Promise<ReadinessPayload> {
   const database = await checkDatabaseHealth();
   const rateLimiting = getRateLimitStorageHealth();
+  const eventDistribution = getEventDistributionHealth();
 
   let status: ReadinessPayload['status'];
-  if (database.status === 'connected' && database.postgisAvailable && rateLimiting.store !== 'degraded') {
+  if (
+    database.status === 'connected' &&
+    database.postgisAvailable &&
+    rateLimiting.store !== 'degraded' &&
+    eventDistribution.mode !== 'degraded'
+  ) {
     status = 'ready';
-  } else if (database.status === 'not_configured' && rateLimiting.store !== 'degraded') {
+  } else if (
+    database.status === 'not_configured' &&
+    rateLimiting.store !== 'degraded' &&
+    eventDistribution.mode !== 'degraded'
+  ) {
     status = 'foundation_only';
   } else {
     status = 'degraded';
@@ -57,6 +72,7 @@ export async function getReadinessStatus(): Promise<ReadinessPayload> {
     phase: 'prompt-15-staging-hardened',
     database,
     rateLimiting,
+    eventDistribution,
     integrations: {
       mapProvider: env.MAP_PROVIDER_MODE,
       routingProvider: env.ROUTING_PROVIDER_MODE,

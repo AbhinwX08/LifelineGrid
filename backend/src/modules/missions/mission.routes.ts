@@ -7,7 +7,10 @@ import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { validateRequest } from '../../common/middleware/validate.js';
-import { SEED_IDS } from '../../db/seed-ids.js';
+import {
+  assertNoClientTenantOverride,
+  resolvePublicTenant,
+} from './public-tenant.service.js';
 import { MAX_SSE_CONNECTIONS, missionOutboxBus } from './mission.outbox.js';
 import {
   AddParticipantSchema,
@@ -303,6 +306,23 @@ missionsRouter.post(
     const missionId = String(req.params['missionId']);
     await getMissionDetail(db, principal, missionId);
 
+    const orgCheck = await db.query(
+      `SELECT 1 FROM organizations WHERE id = $1 AND tenant_id = $2`,
+      [req.body.organizationId, principal.tenantId]
+    );
+    if (!orgCheck.rows[0]) {
+      throw Errors.notFound('Participant organization not found in your tenant.');
+    }
+    if (req.body.userId) {
+      const userCheck = await db.query(
+        `SELECT 1 FROM users WHERE id = $1 AND tenant_id = $2`,
+        [req.body.userId, principal.tenantId]
+      );
+      if (!userCheck.rows[0]) {
+        throw Errors.notFound('Participant user not found in your tenant.');
+      }
+    }
+
     const inserted = await db.query(
       `INSERT INTO mission_participants (care_mission_id, organization_id, user_id, participant_role, access_scope)
        VALUES ($1,$2,$3,$4,$5)
@@ -448,14 +468,25 @@ missionsRouter.get('/:missionId/stream', async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
+  const seenEventIds = new Set<string>();
+  const MAX_STREAM_SEEN = 500;
+
   const unsubscribe = missionOutboxBus.subscribe(missionId, (event) => {
     if (event.tenantId !== principal.tenantId) return;
+    if (event.missionId !== missionId) return;
     if (
       principal.role === 'PATIENT' &&
       !['PUBLIC_STATUS', 'PATIENT_VISIBLE'].includes(event.visibilityScope)
     ) {
       return;
     }
+    if (seenEventIds.has(event.eventId)) return;
+    if (seenEventIds.size >= MAX_STREAM_SEEN) {
+      const oldest = seenEventIds.values().next().value;
+      if (oldest !== undefined) seenEventIds.delete(oldest);
+    }
+    seenEventIds.add(event.eventId);
+
     if (!res.writableEnded) {
       res.write(`id: ${event.eventId}\nevent: mission_event\ndata: ${JSON.stringify(event)}\n\n`);
     }
@@ -496,8 +527,10 @@ const intakeLimiter = createRateLimiter({
   limit: 15,
 });
 
-publicIntakeRouter.get('/stats', async (_req, res) => {
+publicIntakeRouter.get('/stats', async (req, res) => {
+  assertNoClientTenantOverride(req);
   const db = await requireDb();
+  const publicTenant = await resolvePublicTenant(db);
   const countsRes = await db.query<{
     organizations: string;
     hospitals: string;
@@ -513,11 +546,11 @@ publicIntakeRouter.get('/stats', async (_req, res) => {
        (SELECT COUNT(*)::text FROM referral_requests rr
         JOIN care_missions cm ON cm.id = rr.care_mission_id
         WHERE cm.tenant_id = $1) AS referrals`,
-    [SEED_IDS.tenantDemo]
+    [publicTenant.tenantId]
   );
   const row = countsRes.rows[0]!;
   sendSuccess(res, 200, {
-    dataOrigin: 'SYNTHETIC_DEMO_ENVIRONMENT',
+    dataOrigin: publicTenant.isDemo ? 'SYNTHETIC_DEMO_ENVIRONMENT' : 'CONFIGURED_PUBLIC_NETWORK',
     deploymentScope: 'TRICITY_REGIONAL_DEMO',
     disclaimer:
       'Synthetic demonstration metrics only. Not verified real-world operating statistics.',
@@ -532,9 +565,16 @@ publicIntakeRouter.get('/stats', async (_req, res) => {
 });
 
 publicIntakeRouter.get('/emergency-contacts', async (req, res) => {
+  assertNoClientTenantOverride(req);
   const db = await requireDb();
-  const jurisdiction =
-    typeof req.query['jurisdiction'] === 'string' ? req.query['jurisdiction'] : 'IN-DEMO-01';
+  let jurisdiction =
+    typeof req.query['jurisdiction'] === 'string' && req.query['jurisdiction'].trim().length > 0
+      ? req.query['jurisdiction'].trim().slice(0, 40)
+      : '';
+  if (!jurisdiction) {
+    const publicTenant = await resolvePublicTenant(db);
+    jurisdiction = publicTenant.jurisdictionCode;
+  }
   const contacts = await db.query(
     `SELECT jurisdiction_code, service_number, service_label, availability_note, priority_order
      FROM emergency_contact_configs
@@ -552,6 +592,10 @@ publicIntakeRouter.get('/emergency-contacts', async (req, res) => {
 publicIntakeRouter.post(
   '/intake',
   intakeLimiter,
+  (req, _res, next) => {
+    assertNoClientTenantOverride(req);
+    next();
+  },
   validateRequest({
     body: CreateMissionSchema.pick({
       categoryCode: true,
@@ -563,11 +607,12 @@ publicIntakeRouter.post(
   }),
   async (req, res) => {
     const db = await requireDb();
+    const publicTenant = await resolvePublicTenant(db);
     const result = await createCareMission(db, {
-      tenantId: SEED_IDS.tenantDemo,
+      tenantId: publicTenant.tenantId,
       actorUserId: null,
       actorRole: 'PUBLIC_CALLER',
-      jurisdictionCode: 'IN-DEMO-01',
+      jurisdictionCode: publicTenant.jurisdictionCode,
       source: 'PUBLIC_SYNTHETIC_INTAKE',
       categoryCode: req.body.categoryCode,
       location: req.body.location,

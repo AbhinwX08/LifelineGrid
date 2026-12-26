@@ -111,18 +111,27 @@ describe('LG-005: Redis-backed rate limiting with safe in-memory fallback', () =
     expect(devApi).toBe('lifeline-grid:development:api:');
   });
 
-  it('reports memory store truthfully when REDIS_URL is absent', async () => {
+  it('reports rate-limit storage truthfully based on whether REDIS_URL is configured', async () => {
+    const hasRedis = Boolean(process.env['REDIS_URL']);
     const health = getRateLimitStorageHealth();
-    expect(health.store).toBe('memory');
-    expect(health.redisConfigured).toBe(false);
-    expect(health.redisConnected).toBe(false);
-    expect(health.sharedAcrossInstances).toBe(false);
+    expect(health.redisConfigured).toBe(hasRedis);
+    if (hasRedis) {
+      expect(['redis', 'degraded']).toContain(health.store);
+    } else {
+      expect(health.store).toBe('memory');
+      expect(health.redisConnected).toBe(false);
+      expect(health.sharedAcrossInstances).toBe(false);
+    }
 
     const app = createApp();
     const readyRes = await request(app).get('/api/v1/health/ready');
     expect(readyRes.status).toBe(200);
-    expect(readyRes.body.data.rateLimiting.store).toBe('memory');
-    expect(readyRes.body.data.rateLimiting.sharedAcrossInstances).toBe(false);
+    if (hasRedis) {
+      expect(['redis', 'degraded']).toContain(readyRes.body.data.rateLimiting.store);
+    } else {
+      expect(readyRes.body.data.rateLimiting.store).toBe('memory');
+      expect(readyRes.body.data.rateLimiting.sharedAcrossInstances).toBe(false);
+    }
     expect(JSON.stringify(readyRes.body)).not.toContain('redis://');
     expect(JSON.stringify(readyRes.body)).not.toContain('rediss://');
 

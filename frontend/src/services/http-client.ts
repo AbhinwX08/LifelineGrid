@@ -21,8 +21,11 @@ function readCookie(name: string): string | null {
 
 function resolveApiUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  // In local dev via Vite proxy, prefer relative /api/v1 so HttpOnly cookies remain first-party.
-  if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
+  // Always use relative /api/v1 unless VITE_API_BASE_URL is explicitly configured,
+  // keeping HttpOnly auth & CSRF cookies strictly first-party on localhost, 127.0.0.1,
+  // Vite dev/preview proxies, and single-origin SERVE_FRONTEND_DIST builds.
+  const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (!configuredBase) {
     return `/api/v1${normalized}`;
   }
   return `${clientEnv.apiBaseUrl}${normalized}`;
@@ -116,20 +119,119 @@ function defaultErrorMessageForStatus(status: number): { code: string; message: 
   };
 }
 
+const REFRESH_TIMEOUT_MS = 10_000;
+
+const REFRESH_EXCLUDED_PREFIXES = [
+  '/auth/login',
+  '/auth/logout',
+  '/auth/refresh',
+  '/auth/password-reset',
+  '/auth/invitations/accept',
+  '/auth/me',
+] as const;
+
+type RefreshOutcome = 'refreshed' | 'unauthorized' | 'transient_error';
+
+let inFlightRefresh: Promise<RefreshOutcome> | null = null;
+let onSessionExpiredHandler: (() => void) | null = null;
+
+export function registerSessionExpiredHandler(handler: (() => void) | null): void {
+  onSessionExpiredHandler = handler;
+}
+
+export function resetAuthRefreshState(): void {
+  inFlightRefresh = null;
+}
+
+function shouldAttemptRefresh(path: string, status: number, retried: boolean): boolean {
+  if (status !== 401 || retried) return false;
+  const normalized = (path.startsWith('/') ? path : `/${path}`).split('?')[0] ?? '';
+  return !REFRESH_EXCLUDED_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
+
+async function performSingleRefresh(): Promise<RefreshOutcome> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(resolveApiUrl('/auth/refresh'), {
+      method: 'POST',
+      headers: buildRequestHeaders('POST', 'application/json', false),
+      credentials: 'include',
+      body: JSON.stringify({}),
+      signal: controller.signal,
+    });
+    if (response.ok) return 'refreshed';
+    if (response.status === 401 || response.status === 403) return 'unauthorized';
+    return 'transient_error';
+  } catch {
+    return 'transient_error';
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+}
+
+function attemptSingleFlightRefresh(): Promise<RefreshOutcome> {
+  if (!inFlightRefresh) {
+    inFlightRefresh = performSingleRefresh().finally(() => {
+      inFlightRefresh = null;
+    });
+  }
+  return inFlightRefresh;
+}
+
 async function requestJson<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
-  options?: { body?: unknown; signal?: AbortSignal }
+  options?: { body?: unknown; signal?: AbortSignal; _retried?: boolean }
 ): Promise<ApiSuccessEnvelope<T>> {
   const headers = buildRequestHeaders(method, 'application/json', options?.body !== undefined);
 
-  const response = await fetch(resolveApiUrl(path), {
-    method,
-    headers,
-    credentials: 'include',
-    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
-    signal: options?.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(resolveApiUrl(path), {
+      method,
+      headers,
+      credentials: 'include',
+      body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to reach the server. Check your connection and try again.'
+    );
+  }
+
+  if (shouldAttemptRefresh(path, response.status, Boolean(options?._retried))) {
+    const outcome = await attemptSingleFlightRefresh();
+    if (outcome === 'refreshed') {
+      return requestJson<T>(method, path, {
+        body: options?.body,
+        signal: options?.signal,
+        _retried: true,
+      });
+    }
+    if (outcome === 'unauthorized') {
+      onSessionExpiredHandler?.();
+      throw new ApiClientError(
+        401,
+        'SESSION_EXPIRED',
+        'Your session has expired. Please sign in again to continue.'
+      );
+    }
+    throw new ApiClientError(
+      503,
+      'REFRESH_UNAVAILABLE',
+      'Unable to verify your session right now due to a temporary network or server issue. Please try again.'
+    );
+  }
 
   let payload: ApiSuccessEnvelope<T> | ApiErrorEnvelope;
   try {
@@ -156,7 +258,7 @@ async function requestJson<T>(
 
 export async function apiGetBlob(
   path: string,
-  options?: ApiBlobOptions
+  options?: ApiBlobOptions & { _retried?: boolean }
 ): Promise<ApiBlobResponse> {
   const headers = buildRequestHeaders('GET', options?.accept ?? '*/*', false);
 
@@ -176,6 +278,26 @@ export async function apiGetBlob(
       0,
       'NETWORK_ERROR',
       'Unable to reach the server. Check your connection and try again.'
+    );
+  }
+
+  if (shouldAttemptRefresh(path, response.status, Boolean(options?._retried))) {
+    const outcome = await attemptSingleFlightRefresh();
+    if (outcome === 'refreshed') {
+      return apiGetBlob(path, { ...options, _retried: true });
+    }
+    if (outcome === 'unauthorized') {
+      onSessionExpiredHandler?.();
+      throw new ApiClientError(
+        401,
+        'SESSION_EXPIRED',
+        'Your session has expired. Please sign in again to continue.'
+      );
+    }
+    throw new ApiClientError(
+      503,
+      'REFRESH_UNAVAILABLE',
+      'Unable to verify your session right now due to a temporary network or server issue. Please try again.'
     );
   }
 

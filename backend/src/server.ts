@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { closeDatabasePool } from './config/database.js';
 import { closeRedisClient } from './config/redis.js';
+import { closeEventPubSub, startEventPubSub } from './config/redis-pubsub.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { missionOutboxBus } from './modules/missions/mission.outbox.js';
@@ -8,6 +9,7 @@ import { missionOutboxBus } from './modules/missions/mission.outbox.js';
 const app = createApp();
 
 const server = app.listen(env.PORT, env.HOST, () => {
+  void startEventPubSub();
   logger.info(
     {
       url: `http://${env.HOST}:${env.PORT}${env.API_PREFIX}`,
@@ -33,8 +35,8 @@ async function shutdown(signal: string): Promise<void> {
 
   server.close(async () => {
     try {
-      await Promise.all([closeDatabasePool(), closeRedisClient()]);
-      logger.info('Database pool and Redis client closed. Exiting cleanly.');
+      await Promise.all([closeDatabasePool(), closeEventPubSub(), closeRedisClient()]);
+      logger.info('Database pool and Redis clients closed. Exiting cleanly.');
       process.exit(0);
     } catch (error) {
       logger.error({ err: error }, 'Error during graceful shutdown');
