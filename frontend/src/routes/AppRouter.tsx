@@ -27,8 +27,23 @@ const StyleGuidePage = lazy(() =>
 const WorkspaceSelectorPage = lazy(() =>
   import('../pages/WorkspaceSelectorPage').then((m) => ({ default: m.WorkspaceSelectorPage }))
 );
-const WorkspaceShellPage = lazy(() =>
-  import('../pages/WorkspaceShellPage').then((m) => ({ default: m.WorkspaceShellPage }))
+const PatientDashboardPage = lazy(() =>
+  import('../pages/PatientDashboardPage').then((m) => ({ default: m.PatientDashboardPage }))
+);
+const DispatcherDashboardPage = lazy(() =>
+  import('../pages/DispatcherDashboardPage').then((m) => ({ default: m.DispatcherDashboardPage }))
+);
+const HospitalDashboardPage = lazy(() =>
+  import('../pages/HospitalDashboardPage').then((m) => ({ default: m.HospitalDashboardPage }))
+);
+const ClinicianDashboardPage = lazy(() =>
+  import('../pages/ClinicianDashboardPage').then((m) => ({ default: m.ClinicianDashboardPage }))
+);
+const AmbulanceDashboardPage = lazy(() =>
+  import('../pages/AmbulanceDashboardPage').then((m) => ({ default: m.AmbulanceDashboardPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import('../pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
 
 function RouteFallback() {
@@ -70,7 +85,7 @@ export function AppRouter() {
             path="/patient/*"
             element={
               <ProtectedRoute requiredWorkspace="PATIENT">
-                <WorkspaceShellPage workspaceType="PATIENT" />
+                <PatientDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -78,7 +93,7 @@ export function AppRouter() {
             path="/dispatcher/*"
             element={
               <ProtectedRoute requiredWorkspace="DISPATCHER">
-                <WorkspaceShellPage workspaceType="DISPATCHER" />
+                <DispatcherDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -86,7 +101,7 @@ export function AppRouter() {
             path="/ambulance/*"
             element={
               <ProtectedRoute requiredWorkspace="AMBULANCE">
-                <WorkspaceShellPage workspaceType="AMBULANCE" />
+                <AmbulanceDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -94,7 +109,7 @@ export function AppRouter() {
             path="/hospital/*"
             element={
               <ProtectedRoute requiredWorkspace="HOSPITAL">
-                <WorkspaceShellPage workspaceType="HOSPITAL" />
+                <HospitalDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -102,7 +117,7 @@ export function AppRouter() {
             path="/clinician/*"
             element={
               <ProtectedRoute requiredWorkspace="CLINICIAN">
-                <WorkspaceShellPage workspaceType="CLINICIAN" />
+                <ClinicianDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -110,7 +125,7 @@ export function AppRouter() {
             path="/admin/*"
             element={
               <ProtectedRoute requiredWorkspace="ADMIN">
-                <WorkspaceShellPage workspaceType="ADMIN" />
+                <AdminDashboardPage />
               </ProtectedRoute>
             }
           />

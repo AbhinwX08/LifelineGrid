@@ -1,5 +1,9 @@
 import { env } from '../../config/env.js';
 import { checkDatabaseHealth, type DatabaseHealth } from '../../config/database.js';
+import {
+  getRateLimitStorageHealth,
+  type RateLimitStorageHealth,
+} from '../../config/redis.js';
 
 export interface LivenessPayload {
   status: 'ok';
@@ -14,6 +18,7 @@ export interface ReadinessPayload {
   service: string;
   phase: string;
   database: DatabaseHealth;
+  rateLimiting: RateLimitStorageHealth;
   integrations: {
     mapProvider: string;
     routingProvider: string;
@@ -35,11 +40,12 @@ export function getLivenessStatus(): LivenessPayload {
 
 export async function getReadinessStatus(): Promise<ReadinessPayload> {
   const database = await checkDatabaseHealth();
+  const rateLimiting = getRateLimitStorageHealth();
 
   let status: ReadinessPayload['status'];
-  if (database.status === 'connected' && database.postgisAvailable) {
+  if (database.status === 'connected' && database.postgisAvailable && rateLimiting.store !== 'degraded') {
     status = 'ready';
-  } else if (database.status === 'not_configured') {
+  } else if (database.status === 'not_configured' && rateLimiting.store !== 'degraded') {
     status = 'foundation_only';
   } else {
     status = 'degraded';
@@ -50,6 +56,7 @@ export async function getReadinessStatus(): Promise<ReadinessPayload> {
     service: 'lifeline-grid-api',
     phase: 'prompt-15-staging-hardened',
     database,
+    rateLimiting,
     integrations: {
       mapProvider: env.MAP_PROVIDER_MODE,
       routingProvider: env.ROUTING_PROVIDER_MODE,

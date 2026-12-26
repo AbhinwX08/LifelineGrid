@@ -1,7 +1,7 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { createRateLimiter } from './common/middleware/rate-limit.js';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errorHandler } from './common/middleware/error-handler.js';
@@ -47,15 +47,15 @@ export function createApp(): Express {
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token'],
+      exposedHeaders: ['Content-Disposition'],
     })
   );
 
   app.use(
-    rateLimit({
+    createRateLimiter({
+      name: 'api',
       windowMs: env.RATE_LIMIT_WINDOW_MS,
       limit: env.RATE_LIMIT_MAX_REQUESTS,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
       message: {
         success: false,
         error: {

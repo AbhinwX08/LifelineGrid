@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, HelpCircle, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Check, FolderOpen, HelpCircle, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   acceptReferralApi,
@@ -10,6 +10,7 @@ import {
   type CapacityConfirmationState,
   type ReferralRecord,
 } from '../../services/referrals.service';
+import { HospitalReferralFolder } from '../hospital/HospitalReferralFolder';
 import { LoadingState } from '../ui/LoadingState';
 import { ReferralStatusBadge } from './ReferralStatusBadge';
 
@@ -38,6 +39,7 @@ export function HospitalIncomingReferralsPanel() {
   const [sortOrder, setSortOrder] = useState('NEWEST');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [expandedDocsId, setExpandedDocsId] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<{ id: string; kind: 'ACCEPT' | 'DECLINE' | 'CLARIFY' } | null>(null);
   const [instructions, setInstructions] = useState('');
   const [capConfirm, setCapConfirm] = useState<CapacityConfirmationState>('UNCONFIRMED');
@@ -268,6 +270,35 @@ export function HospitalIncomingReferralsPanel() {
                   <div>Arrival State: <span className="font-mono text-[var(--color-navy)]">{r.arrivalStatus}</span></div>
                   <div>Sent by: <span className="text-[var(--color-navy)]">{r.sendingOrganizationName ?? 'Dispatch'}</span></div>
                 </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={expandedDocsId === r.id}
+                    onClick={() => setExpandedDocsId((prev) => (prev === r.id ? null : r.id))}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--brand-teal)]/55 bg-[var(--brand-pale-teal)] px-3 py-1.5 text-xs font-bold text-[var(--status-verified-fg)]"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {expandedDocsId === r.id ? 'Hide Incoming Documents' : 'Incoming Referral Documents'}
+                  </button>
+                </div>
+
+                {expandedDocsId === r.id ? (
+                  <div className="mt-3">
+                    <HospitalReferralFolder
+                      referral={r}
+                      receivingHospitalName={hospital?.name ?? r.receivingHospitalName ?? 'Receiving Hospital'}
+                      actionable={actionable}
+                      busy={busyId === r.id}
+                      onRequestClarification={() => setActiveAction({ id: r.id, kind: 'CLARIFY' })}
+                      onAcceptReferral={() => setActiveAction({ id: r.id, kind: 'ACCEPT' })}
+                      onDeclineReferral={() => setActiveAction({ id: r.id, kind: 'DECLINE' })}
+                      onRefresh={() => {
+                        if (hospital) void loadQueue(hospital.id);
+                      }}
+                    />
+                  </div>
+                ) : null}
 
                 {actionable ? (
                   <div className="mt-3 flex flex-wrap gap-2">

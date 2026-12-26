@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { closeDatabasePool } from './config/database.js';
+import { closeRedisClient } from './config/redis.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { missionOutboxBus } from './modules/missions/mission.outbox.js';
@@ -32,8 +33,8 @@ async function shutdown(signal: string): Promise<void> {
 
   server.close(async () => {
     try {
-      await closeDatabasePool();
-      logger.info('Database pool closed. Exiting cleanly.');
+      await Promise.all([closeDatabasePool(), closeRedisClient()]);
+      logger.info('Database pool and Redis client closed. Exiting cleanly.');
       process.exit(0);
     } catch (error) {
       logger.error({ err: error }, 'Error during graceful shutdown');

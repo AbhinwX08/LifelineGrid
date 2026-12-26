@@ -30,6 +30,14 @@ const EnvSchema = z.object({
     ),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(100),
+  RATE_LIMIT_KEY_PREFIX: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[a-zA-Z0-9:_-]+$/, 'RATE_LIMIT_KEY_PREFIX may only contain letters, digits, :, _, and -.')
+    .default('lifeline-grid'),
+  REDIS_URL: z.string().trim().optional().default(''),
   DATABASE_ENGINE: z.enum(['none', 'postgres', 'pglite']).optional(),
   DATABASE_URL: z.string().optional().default(''),
   DATABASE_TEST_URL: z.string().optional().default(''),
@@ -52,6 +60,26 @@ const EnvSchema = z.object({
   TRAFFIC_PROVIDER_MODE: z.enum(['unconfigured', 'simulated', 'external']).default('unconfigured'),
   TELEMETRY_MODE: z.enum(['simulation', 'live']).default('simulation'),
 }).superRefine((data, ctx) => {
+  if (data.REDIS_URL) {
+    let validRedis = false;
+    try {
+      const parsed = new URL(data.REDIS_URL);
+      validRedis =
+        (parsed.protocol === 'redis:' || parsed.protocol === 'rediss:') &&
+        parsed.hostname.length > 0;
+    } catch {
+      validRedis = false;
+    }
+    if (!validRedis) {
+      // Never echo the raw REDIS_URL (it may contain credentials).
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['REDIS_URL'],
+        message: 'REDIS_URL must be a valid redis:// or rediss:// URL with a hostname.',
+      });
+    }
+  }
+
   if (data.NODE_ENV !== 'production') {
     return;
   }

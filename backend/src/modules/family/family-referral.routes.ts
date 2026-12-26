@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { createRateLimiter } from '../../common/middleware/rate-limit.js';
 import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
 import { Errors } from '../../common/errors/app-error.js';
@@ -24,11 +24,10 @@ async function requireDb() {
   return db;
 }
 
-const familyRateLimiter = rateLimit({
+const familyRateLimiter = createRateLimiter({
+  name: 'public-family',
   windowMs: 60_000,
   limit: 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
 });
 
 // Public limited-access family endpoints (authenticated via high-entropy hashed token!)

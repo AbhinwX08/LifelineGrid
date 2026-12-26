@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { createRateLimiter } from '../../common/middleware/rate-limit.js';
 import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
@@ -490,11 +490,45 @@ missionsRouter.get('/:missionId/stream', async (req, res) => {
 // -----------------------------------------------------------------------------
 export const publicIntakeRouter = Router();
 
-const intakeLimiter = rateLimit({
+const intakeLimiter = createRateLimiter({
+  name: 'public-intake',
   windowMs: 60_000,
   limit: 15,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
+});
+
+publicIntakeRouter.get('/stats', async (_req, res) => {
+  const db = await requireDb();
+  const countsRes = await db.query<{
+    organizations: string;
+    hospitals: string;
+    ambulances: string;
+    missions: string;
+    referrals: string;
+  }>(
+    `SELECT
+       (SELECT COUNT(*)::text FROM organizations WHERE tenant_id = $1) AS organizations,
+       (SELECT COUNT(*)::text FROM hospitals WHERE tenant_id = $1) AS hospitals,
+       (SELECT COUNT(*)::text FROM ambulances WHERE tenant_id = $1) AS ambulances,
+       (SELECT COUNT(*)::text FROM care_missions WHERE tenant_id = $1) AS missions,
+       (SELECT COUNT(*)::text FROM referral_requests rr
+        JOIN care_missions cm ON cm.id = rr.care_mission_id
+        WHERE cm.tenant_id = $1) AS referrals`,
+    [SEED_IDS.tenantDemo]
+  );
+  const row = countsRes.rows[0]!;
+  sendSuccess(res, 200, {
+    dataOrigin: 'SYNTHETIC_DEMO_ENVIRONMENT',
+    deploymentScope: 'TRICITY_REGIONAL_DEMO',
+    disclaimer:
+      'Synthetic demonstration metrics only. Not verified real-world operating statistics.',
+    counts: {
+      organizations: Number(row.organizations),
+      hospitals: Number(row.hospitals),
+      ambulances: Number(row.ambulances),
+      missions: Number(row.missions),
+      referrals: Number(row.referrals),
+    },
+  });
 });
 
 publicIntakeRouter.get('/emergency-contacts', async (req, res) => {

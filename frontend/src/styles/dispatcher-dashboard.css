@@ -1,0 +1,72 @@
+/* ============================================================================
+ * Lifeline Grid — Dispatcher Command Centre Theme (Dark Cyan/Navy)
+ * Scoped strictly under .lg-dispatch-shell so Patient & other 5 interfaces
+ * remain completely untouched.
+ * ============================================================================ */
+
+.lg-dispatch-shell {
+  background:
+    radial-gradient(circle at 54% 42%, rgba(0, 213, 232, 0.08) 0%, transparent 52%),
+    radial-gradient(circle at 12% 96%, rgba(0, 191, 166, 0.14) 0%, transparent 45%),
+    linear-gradient(145deg, #03111d 0%, #051828 52%, #041421 100%);
+  color: #eaf7fc;
+  font-family: var(--font-sans);
+}
+
+.lg-dispatch-sidebar {
+  background:
+    radial-gradient(circle at 20% 94%, rgba(0, 213, 232, 0.28) 0%, transparent 52%),
+    radial-gradient(circle at 60% 6%, rgba(0, 191, 166, 0.16) 0%, transparent 40%),
+    linear-gradient(180deg, #04212e 0%, #041b27 65%, #03141e 100%);
+  border-right: 1px solid rgba(23, 68, 91, 0.72);
+}
+
+.lg-dispatch-nav-active {
+  background: linear-gradient(90deg, rgba(0, 191, 166, 0.32) 0%, rgba(0, 213, 232, 0.14) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.48);
+  box-shadow: 0 0 18px -6px rgba(0, 213, 232, 0.55);
+  color: #eaf7fc;
+}
+
+.lg-dispatch-panel {
+  background: linear-gradient(160deg, rgba(9, 35, 55, 0.92) 0%, rgba(6, 26, 43, 0.94) 100%);
+  border: 1px solid #17445b;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 32px -18px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(39, 232, 242, 0.08);
+}
+
+.lg-dispatch-panel-elevated {
+  background: linear-gradient(160deg, rgba(13, 43, 64, 0.95) 0%, rgba(8, 31, 49, 0.96) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.28);
+  border-radius: 16px;
+  box-shadow: 0 0 24px -14px rgba(0, 213, 232, 0.4);
+}
+
+.lg-dispatch-kpi {
+  background: linear-gradient(155deg, rgba(11, 39, 59, 0.92) 0%, rgba(6, 24, 39, 0.94) 100%);
+  border: 1px solid #17445b;
+  border-radius: 14px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lg-dispatch-kpi:hover {
+  border-color: rgba(39, 232, 242, 0.52);
+  box-shadow: 0 0 20px -10px rgba(0, 213, 232, 0.45);
+}
+
+.lg-dispatch-btn-cyan {
+  background: linear-gradient(95deg, #009fae 0%, #00c4b8 100%);
+  color: #031520;
+  box-shadow: 0 8px 22px -10px rgba(0, 213, 232, 0.65);
+}
+
+.lg-dispatch-btn-cyan:hover {
+  background: linear-gradient(95deg, #11b8c6 0%, #23d8cc 100%);
+}
+
+/* Override light-surface embedded legacy panels cleanly inside dark dispatcher sub-views */
+.lg-dispatch-subview-wrap {
+  color: #172332;
+}

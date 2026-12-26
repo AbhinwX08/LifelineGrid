@@ -1,0 +1,552 @@
+/* ============================================================================
+ * Lifeline Grid — Frosted Clinical Folder Styles
+ * Adapted from Frosted Folder Lookbook (@kedhareswer) into Lifeline Grid's
+ * clinical design system (tokens.css: Midnight #101C2C, Navy #172A40,
+ * Deep Blue #203C56, Teal #00A99D, Bright Teal #23C7B7, Pale Teal #DDF5F1,
+ * Ivory #F7F8F5, White #FFFFFF).
+ * ============================================================================ */
+
+.lg-fcf-root {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--fcf-bg, #0d1d2e);
+  color: #eaf7fc;
+  font-family: var(--font-sans, 'DM Sans', system-ui, sans-serif);
+  isolation: isolate;
+  border: 1px solid rgba(35, 199, 183, 0.24);
+}
+
+.lg-fcf-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 52% at 50% 48%, rgba(0, 169, 157, 0.16), transparent 72%),
+    radial-gradient(90% 70% at 50% 100%, rgba(16, 28, 44, 0.55), transparent 70%);
+}
+
+.lg-fcf-rig {
+  position: absolute;
+  inset: 0;
+  perspective: 1900px;
+}
+
+.lg-fcf-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  perspective: 2600px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-fcf-back {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fcf-tint, #00a99d) 44%, #101c2c),
+    #172a40 36%,
+    #101c2c 74%,
+    color-mix(in srgb, var(--fcf-tint, #00a99d) 48%, #101c2c)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fcf-tint, #00a99d) 48%, transparent),
+    0 34px 70px -28px rgba(0, 0, 0, 0.82);
+}
+
+.lg-fcf-tab {
+  position: absolute;
+  z-index: 1;
+  left: 100%;
+  top: 52%;
+  width: 3.6%;
+  height: 24%;
+  margin-left: -1px;
+  border-radius: 0 7px 7px 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fcf-tint, #00a99d) 65%, #101c2c),
+    color-mix(in srgb, var(--fcf-tint, #00a99d) 36%, #101c2c)
+  );
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--fcf-tint, #23c7b7) 75%, #ffffff);
+}
+
+.lg-fcf-paper {
+  position: absolute;
+  z-index: 1;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #eef4f5, #dce6e9);
+  box-shadow:
+    0 0 0 1px rgba(16, 28, 44, 0.14),
+    0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+
+.lg-fcf-ruled::after {
+  content: '';
+  position: absolute;
+  inset: 9% 11% 12%;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 4.5%,
+    rgba(23, 42, 64, 0.08) 4.5% 4.9%
+  );
+}
+
+.lg-fcf-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lg-fcf-sheet:focus-visible .lg-fcf-in {
+  outline: 2px solid #23c7b7;
+  outline-offset: 2px;
+}
+
+.lg-fcf-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--fcf-m, 10px);
+  background: var(--fcf-paper, #f7f8f5);
+  color: #172332;
+  border-radius: 6px;
+  border: 1px solid rgba(23, 42, 64, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.45) inset,
+    0 12px 26px -12px rgba(0, 0, 0, 0.65);
+  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.34s, border-color 0.25s;
+}
+
+.lg-fcf-sheet[data-selected='true'] .lg-fcf-in {
+  border-color: #00a99d;
+  box-shadow:
+    0 0 0 2px #23c7b7,
+    0 24px 44px -14px rgba(0, 169, 157, 0.45);
+}
+
+.lg-fcf-open .lg-fcf-sheet:hover .lg-fcf-in {
+  transform: translateY(-8px);
+  box-shadow:
+    0 0 0 1px rgba(0, 169, 157, 0.5),
+    0 26px 46px -14px rgba(0, 0, 0, 0.72);
+}
+
+.lg-fcf-sheet-body {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #dce3e8;
+  padding: 8px;
+}
+
+.lg-fcf-sheet-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-bottom: 1px solid #eef2f3;
+  padding-bottom: 4px;
+}
+
+.lg-fcf-sheet-code {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: clamp(7.5px, 0.52em + 2.5px, 9px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #066c5f;
+  white-space: nowrap;
+}
+
+.lg-fcf-sheet-badge {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: clamp(6.5px, 0.42em + 2.2px, 8px);
+  font-weight: 700;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 1px 5px;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-sheet-badge[data-tone='verified'] {
+  background: #ddf5ef;
+  color: #066c5f;
+}
+
+.lg-fcf-sheet-badge[data-tone='partial'] {
+  background: #fff1d6;
+  color: #8a5104;
+}
+
+.lg-fcf-sheet-badge[data-tone='unavailable'] {
+  background: #e9edf0;
+  color: #526273;
+}
+
+.lg-fcf-sheet-lines {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  align-content: start;
+}
+
+.lg-fcf-line-item {
+  border-left: 2px solid #00a99d;
+  padding-left: 5px;
+  line-height: 1.2;
+}
+
+.lg-fcf-line-label {
+  display: block;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: clamp(6.5px, 0.4em + 2px, 8px);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5a6a7b;
+}
+
+.lg-fcf-line-val {
+  display: block;
+  font-size: clamp(8px, 0.55em + 2.5px, 10.5px);
+  font-weight: 600;
+  color: #172332;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-cap {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding-top: 6px;
+  color: #172332;
+  font-size: var(--fcf-c, 11px);
+  line-height: 1.25;
+}
+
+.lg-fcf-name {
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-det {
+  grid-column: 1 / -1;
+  font-size: 0.8em;
+  color: #526273;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-cover {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  border-radius: 3px 12px 12px 3px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fcf-tint, #00a99d) 32%, transparent),
+      transparent 9%,
+      transparent 93%,
+      color-mix(in srgb, var(--fcf-tint, #00a99d) 28%, transparent)
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fcf-tint, #00a99d) 50%, rgba(16, 28, 44, 0.72)),
+      rgba(16, 38, 56, 0.94) 18%,
+      rgba(12, 26, 42, 0.97) 58%,
+      rgba(14, 34, 50, 0.94) 82%,
+      color-mix(in srgb, var(--fcf-tint, #00a99d) 58%, rgba(16, 28, 44, 0.78))
+    );
+  -webkit-backdrop-filter: blur(7px) saturate(1.12);
+  backdrop-filter: blur(7px) saturate(1.12);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fcf-tint, #23c7b7) 60%, transparent),
+    inset 0 0 42px color-mix(in srgb, var(--fcf-tint, #00a99d) 20%, transparent);
+}
+
+.lg-fcf-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .45 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.lg-fcf-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      102deg,
+      transparent 22%,
+      rgba(221, 245, 241, var(--fcf-fl, 0)) 50%,
+      transparent 78%
+    ),
+    radial-gradient(
+      60% 46% at var(--fcf-lx, 50%) var(--fcf-ly, 38%),
+      rgba(35, 199, 183, 0.24),
+      rgba(35, 199, 183, 0.05) 46%,
+      transparent 70%
+    );
+}
+
+.lg-fcf-face {
+  position: absolute;
+  inset: 0;
+}
+
+.lg-fcf-brand-row {
+  position: absolute;
+  left: 14%;
+  right: 10%;
+  top: 9.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.lg-fcf-brand-tag {
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-size: var(--fcf-s, 9px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ddf5f1;
+}
+
+.lg-fcf-status-chip {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: clamp(6.5px, calc(var(--fcf-s, 8px) * 0.9), 8.5px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(35, 199, 183, 0.55);
+  background: rgba(0, 169, 157, 0.22);
+  color: #ddf5f1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-head {
+  position: absolute;
+  left: 14%;
+  right: 12%;
+  top: 29%;
+  display: grid;
+  row-gap: 0.6em;
+  color: rgba(221, 245, 241, 0.9);
+  font-size: var(--fcf-s, 9px);
+  line-height: 1.3;
+}
+
+.lg-fcf-title {
+  margin: 0 0 0.2em;
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-size: var(--fcf-t, 14px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.lg-fcf-ref {
+  margin: 0;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #23c7b7;
+}
+
+.lg-fcf-head p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-fcf-meta-grid {
+  display: grid;
+  gap: 0.35em;
+  margin-top: 0.45em;
+  padding-top: 0.65em;
+  border-top: 1px solid rgba(221, 245, 241, 0.16);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.88em;
+  letter-spacing: 0.06em;
+  color: rgba(221, 245, 241, 0.78);
+}
+
+.lg-fcf-foot {
+  position: absolute;
+  left: 13.5%;
+  right: 9%;
+  bottom: 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lg-fcf-foot p {
+  margin: 0;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  text-transform: uppercase;
+  font-size: clamp(7px, var(--fcf-s, 8px), 9px);
+  letter-spacing: 0.16em;
+  color: rgba(221, 245, 241, 0.78);
+}
+
+.lg-fcf-wordmark {
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-size: clamp(10px, calc(var(--fcf-t, 14px) * 0.9), 15px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ddf5f1;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.lg-fcf-spine {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px 0 0 4px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(247, 248, 245, 0.92),
+    rgba(200, 232, 232, 0.6) 30%,
+    rgba(238, 249, 250, 0.76) 34%,
+    rgba(146, 208, 214, 0.48) 64%,
+    rgba(221, 245, 241, 0.56) 68%,
+    rgba(0, 169, 157, 0.34)
+  );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.8),
+    -10px 0 24px -12px rgba(35, 199, 183, 0.35);
+}
+
+.lg-fcf-pclip {
+  position: absolute;
+  left: 5.6%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+
+.lg-fcf-bclip {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+
+.lg-fcf-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0 14px;
+  border: 1px solid rgba(35, 199, 183, 0.38);
+  background: rgba(16, 28, 44, 0.78);
+  cursor: pointer;
+  color: #ddf5f1;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.lg-fcf-hint:hover {
+  color: #ffffff;
+  border-color: #23c7b7;
+  background: rgba(0, 169, 157, 0.25);
+}
+
+.lg-fcf-hint:focus-visible {
+  outline: 2px solid #23c7b7;
+  outline-offset: 2px;
+}
+
+.lg-fcf-hint i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #23c7b7;
+  box-shadow: 0 0 10px #23c7b7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-fcf-in,
+  .lg-fcf-hint {
+    transition: none;
+  }
+  .lg-fcf-open .lg-fcf-sheet:hover .lg-fcf-in {
+    transform: none;
+  }
+}

@@ -5,6 +5,7 @@ import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireRoles } from '../../common/middleware/authorize.js';
 import { getCommandCentreMapData, getCommandCentreOverview } from './command-centre.service.js';
+import { getOperationalTrends, type TrendPeriod } from './command-centre.trends.js';
 
 async function requireDb() {
   const db = await getDatabaseClient();
@@ -28,4 +29,14 @@ commandCentreRouter.get('/map', async (req, res) => {
   const zoneCode = typeof req.query['zoneCode'] === 'string' ? req.query['zoneCode'] : undefined;
   const mapData = await getCommandCentreMapData(db, principal, { zoneCode });
   sendSuccess(res, 200, mapData);
+});
+
+commandCentreRouter.get('/trends', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const raw = typeof req.query['period'] === 'string' ? req.query['period'] : 'Monthly';
+  const period: TrendPeriod =
+    raw === 'Weekly' || raw === 'Yearly' ? raw : 'Monthly';
+  const trends = await getOperationalTrends(db, principal, period);
+  sendSuccess(res, 200, trends);
 });

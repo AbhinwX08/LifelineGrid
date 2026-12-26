@@ -18,7 +18,7 @@ async function signIn(page: Page, email: string) {
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
 }
 
-test('Prompt 13C public website, dropdowns, 112/108, 6 viewports & axe-core checks', async ({ page }) => {
+test('public website, navigation, 112/108, 6 dashboards, 6 viewports & axe-core checks', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
   const serverErrors: string[] = [];
@@ -28,22 +28,18 @@ test('Prompt 13C public website, dropdowns, 112/108, 6 viewports & axe-core chec
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('A Smarter');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Emergency');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Response Network');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('EVERY SECOND');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('TO CARE.');
   await expect(page.getByRole('link', { name: /Get Started/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Explore Features/i })).toBeVisible();
-  await expect(page.getByText('Connected Coordination')).toBeVisible();
-  await expect(page.getByText('Operational Visibility')).toBeVisible();
-  await expect(page.getByText('Evidence-Based Trust')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Explore the Ecosystem/i })).toBeVisible();
+  await expect(page.getByText('Six Powerful Dashboards')).toBeVisible();
+  await expect(page.getByText('DEMO ENVIRONMENT', { exact: true })).toBeVisible();
   await expect(page.getByText('Call 112 (National)')).toBeVisible();
   await expect(page.getByText('Call 108 (Ambulance)')).toBeVisible();
 
-  // Verify dropdown opens and closes via Escape
-  await page.getByRole('button', { name: 'Solutions' }).click();
-  await expect(page.getByRole('menuitem', { name: /TRUSTNET/i })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('menuitem', { name: /TRUSTNET/i })).toHaveCount(0);
+  // Interactive 6-step response journey selection
+  await page.getByRole('button', { name: /4\. Hospital Preparation/i }).click();
+  await expect(page.getByText(/Stage 4:/i)).toBeVisible();
 
   // Accessibility check on landing page
   const axeLanding = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -95,23 +91,23 @@ test('dispatcher Command Centre, charts, map & reload persistence remain intact'
   await signIn(page, 'dispatch.maya@demo.lifeline.test');
   await page.goto('/dispatcher');
 
-  await expect(page.getByText('Tricity Emergency Command Centre')).toBeVisible();
-  await expect(page.getByText('Fleet Readiness Breakdown')).toBeVisible();
-  await expect(page.getByText('Tricity Interactive Operations Map')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Emergency Operations Center' })).toBeVisible();
+  await expect(page.getByText('Dispatch Recommendation')).toBeVisible();
+  await expect(page.getByText('Fleet Overview')).toBeVisible();
   await expect(page.getByText('SIMULATED LOCATION')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Tricity Emergency Command Centre')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Emergency Operations Center' })).toBeVisible();
   await page.waitForTimeout(450);
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'dispatcher-1280.png'), fullPage: false });
 });
 
 test('all remaining five workspaces authenticate cleanly', async ({ page }) => {
   const accounts = [
-    { email: 'patient.kiran@demo.lifeline.test', route: '/patient', heading: 'Patient & Caller Portal' },
-    { email: 'crew.c3@demo.lifeline.test', route: '/ambulance', heading: 'Ambulance & Crew Operations' },
-    { email: 'ed.northgate@demo.lifeline.test', route: '/hospital', heading: 'Hospital Operations' },
-    { email: 'clinician.sanjay@demo.lifeline.test', route: '/clinician', heading: 'Clinician Referral Workspace' },
-    { email: 'admin@demo.lifeline.test', route: '/admin', heading: 'Platform Governance & Admin' },
+    { email: 'patient.kiran@demo.lifeline.test', route: '/patient', heading: /Your Health\. Your Safety\./i, signOut: /logout/i },
+    { email: 'crew.c3@demo.lifeline.test', route: '/ambulance', heading: 'Ambulance Crew Dashboard', signOut: /sign out/i, openMenu: /crew profile menu/i },
+    { email: 'ed.northgate@demo.lifeline.test', route: '/hospital', heading: /Northgate/i, signOut: /sign out/i, openMenu: /hospital profile menu/i },
+    { email: 'clinician.sanjay@demo.lifeline.test', route: '/clinician', heading: 'Clinical Intelligence Workspace', signOut: /sign out/i, openMenu: /clinician profile menu/i },
+    { email: 'admin@demo.lifeline.test', route: '/admin', heading: 'Command Centre', signOut: /sign out/i, openMenu: /admin profile menu/i },
   ];
 
   for (const acct of accounts) {
@@ -119,7 +115,10 @@ test('all remaining five workspaces authenticate cleanly', async ({ page }) => {
     await signIn(page, acct.email);
     await page.goto(acct.route);
     await expect(page.getByRole('heading', { name: acct.heading })).toBeVisible();
-    await page.getByRole('button', { name: /sign out/i }).click();
+    if ('openMenu' in acct && acct.openMenu) {
+      await page.getByRole('button', { name: acct.openMenu }).click();
+    }
+    await page.getByRole('button', { name: acct.signOut }).click();
     await page.waitForURL((url) => url.pathname.startsWith('/login'), { timeout: 10_000 });
   }
 });

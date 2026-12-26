@@ -76,7 +76,7 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
     ['facility:read', 'hospitals', 'View hospitals, capabilities, and capacity'],
     ['facility:update:own', 'hospitals', 'Update own facility availability observations'],
     ['referral:author', 'referrals', 'Author and version clinical referral packets'],
-    ['referral:review', 'referrals', 'Review referral packet versions'],
+    ['referral.review', 'referrals', 'Review referral packet versions'],
     ['referral:decide', 'referrals', 'Accept, decline, or request clarification on referrals'],
     ['handover:acknowledge', 'referrals', 'Acknowledge patient handover at receiving facility'],
     ['sync:submit', 'sync', 'Submit offline sync event batches'],
@@ -119,7 +119,7 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
       'referral:decide',
       'handover:acknowledge',
     ],
-    CLINICIAN: ['mission:read:all', 'facility:read', 'referral:author', 'referral:review'],
+    CLINICIAN: ['mission:read:all', 'facility:read', 'referral:author', 'referral.review'],
     ADMIN: permissions.map(([code]) => code),
   };
 

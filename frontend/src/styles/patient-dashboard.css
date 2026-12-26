@@ -1,0 +1,98 @@
+/* ============================================================================
+ * Lifeline Grid — Patient Dashboard Visual Theme (Reference-Inspired)
+ * Scoped strictly under .lg-patient-shell so other 5 workspaces & landing
+ * page remain completely untouched.
+ * ============================================================================ */
+
+.lg-patient-shell {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(217, 244, 242, 0.45) 38%, transparent 66%),
+    radial-gradient(circle at 92% 88%, rgba(35, 199, 183, 0.22) 0%, transparent 45%),
+    linear-gradient(135deg, #e7f8f7 0%, #d4efef 52%, #e6f6f6 100%);
+  color: #102533;
+  font-family: var(--font-sans);
+}
+
+.lg-patient-sidebar {
+  background:
+    radial-gradient(circle at 20% 98%, rgba(35, 199, 183, 0.28) 0%, transparent 52%),
+    radial-gradient(circle at 80% 4%, rgba(0, 169, 157, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, #07333f 0%, #062530 62%, #051c24 100%);
+  box-shadow: 6px 0 28px -12px rgba(4, 26, 33, 0.45);
+}
+
+.lg-patient-nav-active {
+  background: linear-gradient(90deg, #077d73 0%, #00a99d 100%);
+  box-shadow: 0 8px 20px -6px rgba(0, 169, 157, 0.55);
+  color: #ffffff;
+}
+
+.lg-patient-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(235, 249, 248, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 22px;
+  box-shadow:
+    0 14px 32px -18px rgba(7, 44, 54, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+}
+
+.lg-patient-hero {
+  background: linear-gradient(115deg, #f3fcfb 0%, #e1f5f4 54%, #cdeeee 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 26px;
+  box-shadow: 0 18px 40px -22px rgba(7, 51, 63, 0.28);
+}
+
+.lg-patient-hero-img {
+  mask-image: linear-gradient(to left, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 58%, transparent 100%);
+}
+
+.lg-patient-status-card {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(35, 199, 183, 0.22) 0%, transparent 45%),
+    linear-gradient(160deg, #0b414e 0%, #072833 78%, #061f28 100%);
+  border: 1px solid rgba(119, 224, 214, 0.22);
+  border-radius: 24px;
+  box-shadow: 0 18px 36px -16px rgba(4, 26, 33, 0.48);
+  color: #f4fbfb;
+}
+
+.lg-patient-cta-emergency {
+  background: linear-gradient(95deg, #d7263d 0%, #ef3e52 100%);
+  box-shadow: 0 10px 24px -8px rgba(215, 38, 61, 0.52);
+  color: #ffffff;
+}
+
+.lg-patient-cta-emergency:hover {
+  background: linear-gradient(95deg, #be1e33 0%, #d92f44 100%);
+}
+
+.lg-patient-cta-teal {
+  background: linear-gradient(95deg, #077d73 0%, #009c91 100%);
+  box-shadow: 0 10px 22px -10px rgba(7, 125, 115, 0.5);
+  color: #ffffff;
+}
+
+.lg-patient-cta-teal:hover {
+  background: linear-gradient(95deg, #066960 0%, #00857b 100%);
+}
+
+.lg-patient-orbit-card {
+  background:
+    radial-gradient(circle at 50% 52%, rgba(35, 199, 183, 0.28) 0%, rgba(167, 232, 228, 0.26) 44%, rgba(235, 249, 248, 0.92) 78%),
+    linear-gradient(160deg, #dff6f5 0%, #bcece9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  box-shadow: 0 14px 32px -18px rgba(7, 44, 54, 0.22);
+}
+
+.lg-patient-prepared-card {
+  background:
+    radial-gradient(circle at 92% 76%, rgba(0, 169, 157, 0.34) 0%, transparent 52%),
+    linear-gradient(135deg, #d8f5f3 0%, #9ce0dc 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  box-shadow: 0 14px 32px -18px rgba(7, 44, 54, 0.24);
+}

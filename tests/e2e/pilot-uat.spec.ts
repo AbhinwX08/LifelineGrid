@@ -87,43 +87,43 @@ test('Pilot UAT-2: All 6 workspaces render live DB data, pass axe-core critical 
       key: 'patient',
       email: 'patient.kiran@demo.lifeline.test',
       route: '/patient',
-      heading: 'Patient & Caller Portal',
-      viewports: [1280, 390, 375],
+      heading: 'Your Health. Your Safety.',
+      viewports: [1440, 1280, 768, 375],
     },
     {
       key: 'dispatcher',
       email: 'dispatch.maya@demo.lifeline.test',
       route: '/dispatcher',
-      heading: 'Tricity Emergency Command Centre',
+      heading: 'Emergency Operations Center',
       viewports: [1440, 1280, 1024, 768, 375],
     },
     {
       key: 'ambulance',
       email: 'crew.c3@demo.lifeline.test',
       route: '/ambulance',
-      heading: 'Ambulance & Crew Operations',
-      viewports: [1280, 390, 375],
+      heading: 'Ambulance Crew Dashboard',
+      viewports: [1440, 1280, 1024, 768, 375],
     },
     {
       key: 'hospital',
       email: 'ed.northgate@demo.lifeline.test',
       route: '/hospital',
-      heading: 'Hospital Operations',
-      viewports: [1280, 768, 375],
+      heading: 'Emergency Department',
+      viewports: [1440, 1280, 1024, 768, 375],
     },
     {
       key: 'clinician',
       email: 'clinician.sanjay@demo.lifeline.test',
       route: '/clinician',
-      heading: 'Clinician Referral Workspace',
-      viewports: [1280, 375],
+      heading: 'Clinical Intelligence Workspace',
+      viewports: [1440, 1280, 1024, 768, 375],
     },
     {
       key: 'admin',
       email: 'admin@demo.lifeline.test',
       route: '/admin',
-      heading: 'Platform Governance & Admin',
-      viewports: [1440, 1280, 768, 375],
+      heading: 'Command Centre',
+      viewports: [1440, 1280, 1024, 768, 375],
     },
   ];
 
@@ -154,7 +154,18 @@ test('Pilot UAT-2: All 6 workspaces render live DB data, pass axe-core critical 
 
     // Verify clean sign out
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.getByRole('button', { name: /sign out/i }).click();
+    if (ws.key === 'dispatcher') {
+      await page.getByRole('button', { name: /dispatcher profile menu/i }).click();
+    } else if (ws.key === 'hospital') {
+      await page.getByRole('button', { name: /hospital profile menu/i }).click();
+    } else if (ws.key === 'clinician') {
+      await page.getByRole('button', { name: /clinician profile menu/i }).click();
+    } else if (ws.key === 'ambulance') {
+      await page.getByRole('button', { name: /crew profile menu/i }).click();
+    } else if (ws.key === 'admin') {
+      await page.getByRole('button', { name: /admin profile menu/i }).click();
+    }
+    await page.getByRole('button', { name: ws.key === 'patient' ? /logout/i : /sign out/i }).click();
     await page.waitForURL((url) => url.pathname.startsWith('/login'), { timeout: 10_000 });
   }
 
@@ -169,8 +180,8 @@ test('Pilot UAT-3: Dispatcher Command Centre provenance, List View toggle, and o
   await page.goto('/dispatcher');
 
   await expect(page.getByText('SIMULATED LOCATION').first()).toBeVisible();
-  await expect(page.getByText('Fleet Readiness Breakdown')).toBeVisible();
-  await expect(page.getByText('District Coverage Guard')).toBeVisible();
+  await expect(page.getByText('Fleet Overview')).toBeVisible();
+  await expect(page.getByText('TRUSTNET Verification')).toBeVisible();
 
   // Toggle map List View if button exists
   const listViewBtn = page.getByRole('button', { name: /list view/i }).first();

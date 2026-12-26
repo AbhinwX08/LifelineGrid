@@ -1,0 +1,62 @@
+/* ============================================================================
+ * Lifeline Grid — Hospital Operations Command Centre Theme (Dark Navy/Cyan)
+ * Scoped strictly under .lg-hosp-shell so all other 6 interfaces stay intact.
+ * ============================================================================ */
+
+.lg-hosp-shell {
+  background:
+    radial-gradient(circle at 48% 36%, rgba(0, 213, 232, 0.08) 0%, transparent 54%),
+    radial-gradient(circle at 6% 96%, rgba(0, 191, 166, 0.16) 0%, transparent 45%),
+    linear-gradient(150deg, #03111d 0%, #061a2b 52%, #031320 100%);
+  color: #eaf7fc;
+  font-family: var(--font-sans);
+}
+
+.lg-hosp-sidebar {
+  background:
+    radial-gradient(circle at 30% 96%, rgba(0, 213, 232, 0.25) 0%, transparent 54%),
+    linear-gradient(180deg, #041d29 0%, #041824 68%, #03111b 100%);
+  border-right: 1px solid rgba(23, 68, 91, 0.72);
+}
+
+.lg-hosp-nav-active {
+  background: linear-gradient(90deg, rgba(0, 191, 166, 0.34) 0%, rgba(0, 213, 232, 0.16) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.5);
+  box-shadow: 0 0 18px -6px rgba(0, 213, 232, 0.52);
+  color: #eaf7fc;
+}
+
+.lg-hosp-panel {
+  background: linear-gradient(160deg, rgba(9, 35, 55, 0.92) 0%, rgba(6, 26, 43, 0.94) 100%);
+  border: 1px solid #17445b;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 32px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(39, 232, 242, 0.08);
+}
+
+.lg-hosp-panel-glow {
+  background: linear-gradient(160deg, rgba(11, 41, 63, 0.95) 0%, rgba(6, 26, 43, 0.96) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.3);
+  border-radius: 16px;
+  box-shadow: 0 0 26px -14px rgba(0, 213, 232, 0.42);
+}
+
+.lg-hosp-kpi {
+  background: linear-gradient(155deg, rgba(11, 39, 59, 0.92) 0%, rgba(6, 24, 39, 0.95) 100%);
+  border: 1px solid #17445b;
+  border-radius: 14px;
+  transition: border-color 150ms ease;
+}
+
+.lg-hosp-kpi:hover {
+  border-color: rgba(39, 232, 242, 0.52);
+}
+
+.lg-hosp-campus-grade {
+  filter: brightness(0.62) contrast(1.18) saturate(1.12) hue-rotate(-6deg);
+}
+
+.lg-hosp-subview-light {
+  color: #172332;
+}

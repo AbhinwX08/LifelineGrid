@@ -1,0 +1,231 @@
+/* ============================================================================
+ * Lifeline Grid — Cinematic Scroll Story
+ * Adapted from Stone House Scroll Hero (@systra-tools) choreography principles:
+ * rising stacked scene sheets, masked headline reveals, smooth spring-driven
+ * scroll progression, zero audio, zero scroll hijacking, responsive vertical
+ * fallback on mobile & prefers-reduced-motion.
+ * ============================================================================ */
+
+.lg-story-section {
+  position: relative;
+  background: linear-gradient(180deg, #071422 0%, #101c2c 18%, #101c2c 86%, #071422 100%);
+  color: #f7f8f5;
+  font-family: var(--font-sans, 'DM Sans', system-ui, sans-serif);
+}
+
+.lg-story-intro {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(56px, 8svh, 96px) 24px clamp(32px, 5svh, 52px);
+}
+
+.lg-story-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.lg-story-headline {
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-size: clamp(2rem, 4.1vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  color: #ffffff;
+  margin: 0;
+}
+
+.lg-story-headline-accent {
+  color: #23c7b7;
+}
+
+.lg-story-sub {
+  margin: 16px 0 0;
+  max-width: 62ch;
+  font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+  line-height: 1.65;
+  color: #b8c8d6;
+}
+
+/* Desktop sticky storytelling stage — comfortable length, never locks scroll */
+.lg-story-track {
+  position: relative;
+  height: 330svh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.lg-story-sticky {
+  position: sticky;
+  top: 72px;
+  height: calc(100svh - 96px);
+  max-height: 680px;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4.5fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+.lg-story-frame {
+  position: relative;
+  height: min(68svh, 520px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(35, 199, 183, 0.28);
+  background: #0c1a29;
+  box-shadow: 0 28px 70px -28px rgba(0, 0, 0, 0.78);
+}
+
+.lg-story-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.lg-story-sheet-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  will-change: transform;
+}
+
+.lg-story-sheet-gradient {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(16, 28, 44, 0.18) 0%, rgba(16, 28, 44, 0.45) 55%, rgba(10, 20, 32, 0.9) 100%);
+  pointer-events: none;
+}
+
+.lg-story-sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: #07111c;
+  pointer-events: none;
+}
+
+.lg-story-sheet-caption {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lg-story-index-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lg-story-progress-bar {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(221, 245, 241, 0.14);
+  overflow: hidden;
+}
+
+.lg-story-progress-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #00a99d 0%, #23c7b7 100%);
+}
+
+.lg-story-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.lg-story-item-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: rgba(221, 245, 241, 0.48);
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.lg-story-item-btn:hover {
+  color: #eaf7fc;
+  background: rgba(23, 42, 64, 0.55);
+}
+
+.lg-story-item-btn:focus-visible {
+  outline: 2px solid #23c7b7;
+  outline-offset: 2px;
+}
+
+.lg-story-item-btn[data-active='true'] {
+  color: #ffffff;
+  background: rgba(23, 42, 64, 0.9);
+  border-color: rgba(35, 199, 183, 0.48);
+}
+
+.lg-story-item-num {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: #23c7b7;
+  min-width: 24px;
+}
+
+.lg-story-item-title {
+  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.lg-story-desc-box {
+  min-height: 78px;
+}
+
+.lg-story-desc-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #ddf5f1;
+}
+
+/* Mobile & reduced-motion vertical sequence */
+.lg-story-vertical {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px 56px;
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 640px) {
+  .lg-story-vertical {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-story-item-btn,
+  .lg-story-desc-stack p {
+    transition: none;
+  }
+}

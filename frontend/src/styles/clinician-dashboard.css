@@ -1,0 +1,83 @@
+/* ============================================================================
+ * Lifeline Grid — Clinical Intelligence Workspace Theme
+ * Scoped strictly under .lg-clin-shell so the other 6 interfaces stay intact.
+ * ============================================================================ */
+
+.lg-clin-shell {
+  background:
+    radial-gradient(circle at 46% 32%, rgba(0, 213, 232, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 86% 24%, rgba(124, 92, 252, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 6% 96%, rgba(0, 191, 166, 0.14) 0%, transparent 42%),
+    linear-gradient(155deg, #03111d 0%, #061a2b 52%, #031320 100%);
+  color: #eaf7fc;
+  font-family: var(--font-sans);
+}
+
+.lg-clin-sidebar {
+  background:
+    radial-gradient(circle at 30% 96%, rgba(124, 92, 252, 0.2) 0%, transparent 48%),
+    radial-gradient(circle at 20% 98%, rgba(0, 213, 232, 0.18) 0%, transparent 52%),
+    linear-gradient(180deg, #041d2a 0%, #041724 68%, #03111b 100%);
+  border-right: 1px solid rgba(23, 68, 91, 0.72);
+}
+
+.lg-clin-nav-active {
+  background: linear-gradient(90deg, rgba(0, 191, 166, 0.32) 0%, rgba(0, 213, 232, 0.16) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.54);
+  box-shadow: 0 0 18px -6px rgba(0, 213, 232, 0.54);
+  color: #eaf7fc;
+}
+
+.lg-clin-panel {
+  background: linear-gradient(160deg, rgba(9, 35, 55, 0.92) 0%, rgba(6, 26, 43, 0.94) 100%);
+  border: 1px solid #17445b;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 32px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(39, 232, 242, 0.08);
+}
+
+.lg-clin-panel-glow {
+  background: linear-gradient(160deg, rgba(11, 41, 63, 0.95) 0%, rgba(6, 26, 43, 0.96) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.32);
+  border-radius: 16px;
+  box-shadow: 0 0 26px -14px rgba(0, 213, 232, 0.42);
+}
+
+/* Restrained violet/indigo accent strictly for VITALIS deterministic record-summary panel */
+.lg-clin-vitalis-panel {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(124, 92, 252, 0.24) 0%, transparent 52%),
+    linear-gradient(155deg, rgba(24, 29, 64, 0.94) 0%, rgba(11, 24, 48, 0.96) 100%);
+  border: 1px solid rgba(139, 114, 255, 0.46);
+  border-radius: 16px;
+  box-shadow:
+    0 14px 32px -18px rgba(0, 0, 0, 0.8),
+    0 0 24px -14px rgba(124, 92, 252, 0.5);
+}
+
+.lg-clin-vitalis-btn {
+  background: linear-gradient(90deg, #5b46d9 0%, #6d3dd6 100%);
+  color: #ffffff;
+  transition: filter 150ms ease;
+}
+
+.lg-clin-vitalis-btn:hover {
+  filter: brightness(1.08);
+}
+
+.lg-clin-campus-grade {
+  filter: brightness(0.56) contrast(1.18) saturate(1.14) hue-rotate(-6deg);
+}
+
+.lg-clin-action-btn {
+  background: linear-gradient(90deg, rgba(13, 47, 72, 0.92) 0%, rgba(9, 35, 55, 0.92) 100%);
+  border: 1px solid rgba(39, 232, 242, 0.22);
+  color: #eaf7fc;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.lg-clin-action-btn:hover {
+  border-color: rgba(39, 232, 242, 0.55);
+  background: linear-gradient(90deg, rgba(0, 169, 157, 0.22) 0%, rgba(13, 47, 72, 0.96) 100%);
+}

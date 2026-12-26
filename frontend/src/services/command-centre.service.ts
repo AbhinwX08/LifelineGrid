@@ -147,3 +147,48 @@ export async function fetchCommandCentreMapApi(
   const res = await apiGet<CommandCentreMapData>(`/command-centre/map${qs}`, signal);
   return res.data;
 }
+
+export type TrendPeriod = 'Weekly' | 'Monthly' | 'Yearly';
+
+export interface OperationalTrendSeries {
+  key: string;
+  title: string;
+  unit: string;
+  definition: string;
+  labels: string[];
+  data: number[];
+  total: number;
+  peak: number;
+  sourceTable: string;
+}
+
+export interface OperationalTrendsPayload {
+  period: TrendPeriod;
+  dataOrigin: 'DATABASE_SYNTHETIC_DEMO';
+  timeZone: 'UTC';
+  capturedAt: string;
+  metrics: {
+    missionsCreated: OperationalTrendSeries;
+    referralsAccepted: OperationalTrendSeries;
+    trustnetActivity: OperationalTrendSeries;
+  };
+  referralAcceptance: {
+    acceptedCount: number;
+    totalCount: number;
+    declinedCount: number;
+    pendingCount: number;
+    ratePercent: number | null;
+    denominatorRule: string;
+  };
+}
+
+export async function fetchCommandCentreTrendsApi(
+  period: TrendPeriod,
+  signal?: AbortSignal
+): Promise<OperationalTrendsPayload> {
+  const res = await apiGet<OperationalTrendsPayload>(
+    `/command-centre/trends?period=${encodeURIComponent(period)}`,
+    signal
+  );
+  return res.data;
+}

@@ -14,6 +14,10 @@ export const LOG_REDACT_PATHS = [
   '*.csrfToken',
   '*.secret',
   '*.apiKey',
+  'redisUrl',
+  'REDIS_URL',
+  '*.redisUrl',
+  '*.REDIS_URL',
   'req.body.password',
   'req.body.token',
 ];

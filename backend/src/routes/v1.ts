@@ -22,9 +22,15 @@ import {
   publicFamilyRouter,
 } from '../modules/family/family-referral.routes.js';
 import { adminGovernanceRouter } from '../modules/admin/admin-governance.routes.js';
+import { adminEcosystemRouter } from '../modules/admin/admin-ecosystem.routes.js';
+import { cliniciansRouter } from '../modules/clinicians/clinician.routes.js';
 import { commandCentreRouter } from '../modules/command-centre/command-centre.routes.js';
+import { coordinationRouter } from '../modules/coordination/clinical-coordination.routes.js';
+import { fleetCrewRouter } from '../modules/fleet/crew.routes.js';
 import { healthRouter } from '../modules/health/health.routes.js';
+import { hospitalOpsRouter } from '../modules/hospitals/hospital-ops.routes.js';
 import { missionsRouter, publicIntakeRouter } from '../modules/missions/mission.routes.js';
+import { patientsRouter } from '../modules/patients/patient.routes.js';
 import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
 import {
   createPlannedModuleRouter,
@@ -40,9 +46,14 @@ v1Router.use('/auth', authRouter);
 v1Router.use('/organizations', organizationsRouter);
 v1Router.use('/workspaces', workspacesRouter);
 v1Router.use('/users', usersRouter);
+v1Router.use('/patients', patientsRouter);
 v1Router.use('/admin', adminAuthRouter);
 v1Router.use('/admin', adminGovernanceRouter);
+v1Router.use('/admin', adminEcosystemRouter);
+v1Router.use('/clinicians', cliniciansRouter);
 v1Router.use('/command-centre', commandCentreRouter);
+v1Router.use('/coordination', coordinationRouter);
+v1Router.use('/fleet', fleetCrewRouter);
 v1Router.use('/missions/:missionId/recommendations', missionRecommendationsRouter);
 v1Router.use('/missions/:missionId/hospitals', missionHospitalsRouter);
 v1Router.use('/missions/:missionId/referrals', missionReferralsRouter);
@@ -53,6 +64,7 @@ v1Router.use('/public', publicIntakeRouter);
 v1Router.use('/family-referrals', familyReferralRouter);
 v1Router.use('/trustnet', trustnetRouter);
 v1Router.use('/coverage', coverageRouter);
+v1Router.use('/hospitals', hospitalOpsRouter);
 v1Router.use('/hospitals', hospitalReferralsRouter);
 v1Router.use('/referrals', referralsRouter);
 
@@ -61,11 +73,14 @@ for (const mod of PLATFORM_MODULES) {
     mod.key === 'health' ||
     mod.key === 'auth' ||
     mod.key === 'admin' ||
+    mod.key === 'patients' ||
     mod.key === 'missions' ||
     mod.key === 'trustnet' ||
     mod.key === 'allocation' ||
     mod.key === 'referrals' ||
-    mod.key === 'hospitals'
+    mod.key === 'hospitals' ||
+    mod.key === 'clinicians' ||
+    mod.key === 'fleet'
   ) {
     continue;
   }

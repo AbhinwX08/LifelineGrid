@@ -7,7 +7,13 @@ export function PublicLayout() {
   const isFullBleedHome = pathname === '/';
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[var(--text-primary)]">
+    <div
+      className={`flex min-h-screen flex-col ${
+        isFullBleedHome
+          ? 'lg-pub-dark text-[#eef7fc]'
+          : 'bg-white text-[var(--text-primary)]'
+      }`}
+    >
       <PublicHeader />
       <main
         className={
