@@ -32,6 +32,8 @@ jobs:
         run: npm run db:reset:tricity
 
       - name: Run backend test suite
+        env:
+          DEMO_CLOCK_MODE: fixed
         run: npm test
 
       - name: Run frontend unit tests
@@ -103,7 +105,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/down/0005_down.sql -f database/migrations/down/0000_down.sql
 
       - name: Re-run full migration sequence, seed & backend integration tests
-        run: npm run db:reset && npm --workspace=backend run test -- tests/database.test.ts tests/health.test.ts tests/prompt07-security-hardening.test.ts
+        run: npm run db:reset && DEMO_CLOCK_MODE=fixed npm --workspace=backend run test -- tests/database.test.ts tests/health.test.ts tests/prompt07-security-hardening.test.ts
 
   redis-integration:
     runs-on: ubuntu-latest
@@ -135,7 +137,16 @@ jobs:
         run: npm ci
 
       - name: Verify Redis health
-        run: redis-cli ping
+        working-directory: backend
+        run: >-
+          node --input-type=module -e
+          "import { createClient } from 'redis';
+          const c = createClient({ url: process.env.REDIS_URL });
+          await c.connect();
+          const pong = await c.ping();
+          console.log('REDIS_PING:', pong);
+          await c.quit();
+          if (pong !== 'PONG') process.exit(1);"
 
       - name: Build backend
         run: npm run build:backend

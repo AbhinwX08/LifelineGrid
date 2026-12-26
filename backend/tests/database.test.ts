@@ -10,7 +10,7 @@ import {
   getPatientMissionOverview,
 } from '../src/db/repositories/dashboard-read-models.js';
 import { runSeeds } from '../src/db/seed.js';
-import { deterministicUuid, SEED_IDS, SIM_CLOCK } from '../src/db/seed-ids.js';
+import { addMinutes, deterministicUuid, SEED_IDS, SIM_CLOCK } from '../src/db/seed-ids.js';
 import { evaluateEvidenceFreshness } from '../src/db/trustnet-evaluator.js';
 
 describe('Lifeline Grid real PostgreSQL database suite (PGlite WASM)', () => {
@@ -285,40 +285,95 @@ describe('Lifeline Grid real PostgreSQL database suite (PGlite WASM)', () => {
   // -------------------------------------------------------------------------
   it('evaluates TRUSTNET freshness states dynamically against policy thresholds', () => {
     const now = new Date(SIM_CLOCK);
-    expect(
-      evaluateEvidenceFreshness(
-        {
-          storedState: 'VERIFIED_CURRENT',
-          verifiedAt: '2026-12-24T09:40:00.000Z',
-          expiresAt: '2026-12-24T10:40:00.000Z',
-          maxVerifiedAgeMinutes: 60,
-          staleAfterMinutes: 90,
-          hardBlockIfExpired: true,
-        },
-        now
-      ).effectiveState
-    ).toBe('VERIFIED_CURRENT');
 
+    // 4a. Currently verified record (20m old, 40m remaining)
     expect(
       evaluateEvidenceFreshness(
         {
           storedState: 'VERIFIED_CURRENT',
-          verifiedAt: '2026-12-24T07:00:00.000Z',
-          expiresAt: '2026-12-24T08:00:00.000Z',
+          verifiedAt: addMinutes(SIM_CLOCK, -20),
+          expiresAt: addMinutes(SIM_CLOCK, 40),
           maxVerifiedAgeMinutes: 60,
           staleAfterMinutes: 90,
           hardBlockIfExpired: true,
         },
         now
       )
-    ).toMatchObject({ effectiveState: 'STALE', blocksEligibility: true });
+    ).toMatchObject({ effectiveState: 'VERIFIED_CURRENT', isCurrent: true, blocksEligibility: false });
 
+    // 4b. Record approaching expiration (55m old, 5m remaining) stays valid until expiry
+    expect(
+      evaluateEvidenceFreshness(
+        {
+          storedState: 'VERIFIED_CURRENT',
+          verifiedAt: addMinutes(SIM_CLOCK, -55),
+          expiresAt: addMinutes(SIM_CLOCK, 5),
+          maxVerifiedAgeMinutes: 60,
+          staleAfterMinutes: 90,
+          hardBlockIfExpired: true,
+        },
+        now
+      )
+    ).toMatchObject({ effectiveState: 'VERIFIED_CURRENT', isCurrent: true, blocksEligibility: false });
+
+    // 4c. Expired record (180m old, expired 120m ago)
+    expect(
+      evaluateEvidenceFreshness(
+        {
+          storedState: 'VERIFIED_CURRENT',
+          verifiedAt: addMinutes(SIM_CLOCK, -180),
+          expiresAt: addMinutes(SIM_CLOCK, -120),
+          maxVerifiedAgeMinutes: 60,
+          staleAfterMinutes: 90,
+          hardBlockIfExpired: true,
+        },
+        now
+      )
+    ).toMatchObject({ effectiveState: 'STALE', isCurrent: false, blocksEligibility: true });
+
+    // 4d. Stale record exceeding maxVerifiedAgeMinutes even without explicit expiresAt
+    expect(
+      evaluateEvidenceFreshness(
+        {
+          storedState: 'VERIFIED_CURRENT',
+          verifiedAt: addMinutes(SIM_CLOCK, -61),
+          expiresAt: null,
+          maxVerifiedAgeMinutes: 60,
+          staleAfterMinutes: 90,
+          hardBlockIfExpired: true,
+        },
+        now
+      )
+    ).toMatchObject({ effectiveState: 'STALE', isCurrent: false, blocksEligibility: true });
+
+    // 4e. Dynamic evaluation as the reference clock advances across policy boundary
+    const dynamicRecord = {
+      storedState: 'VERIFIED_CURRENT' as const,
+      verifiedAt: SIM_CLOCK,
+      expiresAt: addMinutes(SIM_CLOCK, 60),
+      maxVerifiedAgeMinutes: 60,
+      staleAfterMinutes: 90,
+      hardBlockIfExpired: true,
+    };
+    expect(evaluateEvidenceFreshness(dynamicRecord, new Date(addMinutes(SIM_CLOCK, 30))).effectiveState).toBe(
+      'VERIFIED_CURRENT'
+    );
+    expect(evaluateEvidenceFreshness(dynamicRecord, new Date(addMinutes(SIM_CLOCK, 59))).effectiveState).toBe(
+      'VERIFIED_CURRENT'
+    );
+    expect(evaluateEvidenceFreshness(dynamicRecord, new Date(addMinutes(SIM_CLOCK, 61)))).toMatchObject({
+      effectiveState: 'STALE',
+      isCurrent: false,
+      blocksEligibility: true,
+    });
+
+    // 4f. Self-reported assertion remains REPORTED (never auto-promoted to VERIFIED_CURRENT)
     expect(
       evaluateEvidenceFreshness(
         {
           storedState: 'REPORTED',
-          verifiedAt: '2026-12-24T09:50:00.000Z',
-          expiresAt: '2026-12-24T10:50:00.000Z',
+          verifiedAt: addMinutes(SIM_CLOCK, -10),
+          expiresAt: addMinutes(SIM_CLOCK, 50),
           maxVerifiedAgeMinutes: 60,
           staleAfterMinutes: 90,
           hardBlockIfExpired: true,
@@ -327,6 +382,7 @@ describe('Lifeline Grid real PostgreSQL database suite (PGlite WASM)', () => {
       ).effectiveState
     ).toBe('REPORTED');
 
+    // 4g. Suspended resource stays hard-blocked regardless of timestamps
     expect(
       evaluateEvidenceFreshness(
         {

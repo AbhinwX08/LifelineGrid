@@ -26,6 +26,17 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    profiles: ["fullstack"]
+    image: redis:8-alpine
+    container_name: lifeline-grid-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     profiles: ["fullstack"]
     build:
@@ -36,6 +47,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
@@ -43,6 +56,7 @@ services:
       TRUST_PROXY: 1
       DATABASE_ENGINE: postgres
       DATABASE_URL: postgresql://${POSTGRES_USER:-lifeline}:${POSTGRES_PASSWORD:-change_me_local_dev_only}@postgres:5432/${POSTGRES_DB:-lifeline_grid}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET (>=32 random chars) before starting fullstack profile}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-info}

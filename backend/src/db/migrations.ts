@@ -114,6 +114,26 @@ export async function resetDevelopmentSchema(
     throw new Error(`Rollback directory not found: ${downDir}`);
   }
 
+  // On a brand-new empty database there is no schema_migrations table or tables to roll back yet.
+  const migrationsTableCheck = await client.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = 'schema_migrations'
+     ) AS exists`
+  );
+  if (!migrationsTableCheck.rows[0]?.exists) {
+    logger.info(
+      { engine: client.engine },
+      'Skipping rollback step on empty database (schema_migrations does not exist yet)'
+    );
+    return;
+  }
+
+  const appliedRows = await client.query<{ version: string }>(
+    `SELECT version FROM schema_migrations`
+  );
+  const appliedPrefixes = new Set(appliedRows.rows.map((row) => row.version.slice(0, 4)));
+
   const downFiles = fs
     .readdirSync(downDir)
     .filter((f) => f.endsWith('.sql'))
@@ -122,6 +142,10 @@ export async function resetDevelopmentSchema(
 
   await client.withTransaction(async (tx) => {
     for (const file of downFiles) {
+      const prefix = file.slice(0, 4);
+      if (!appliedPrefixes.has(prefix)) {
+        continue;
+      }
       const sql = fs.readFileSync(path.join(downDir, file), 'utf8');
       await tx.exec(sql);
     }
