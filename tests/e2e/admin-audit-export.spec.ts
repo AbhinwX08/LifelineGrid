@@ -45,7 +45,8 @@ test('split-origin Vite preview (:4173 -> :4000) downloads redacted CSV cleanly 
 
   const exportResponse = await exportResponsePromise;
   expect(exportResponse.status()).toBe(200);
-  expect(exportResponse.url()).toBe(`${BACKEND_ORIGIN}/api/v1/admin/audit/export`);
+  // http-client uses relative /api/v1 so HttpOnly auth/CSRF cookies stay first-party via the Vite preview proxy (:4173 -> :4000).
+  expect(exportResponse.url()).toBe(`${PREVIEW_ORIGIN}/api/v1/admin/audit/export`);
   expect(exportResponse.headers()['content-type']).toContain('text/csv');
   expect(exportResponse.headers()['content-disposition']).toContain('lifeline-audit-redacted.csv');
 

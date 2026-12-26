@@ -52,7 +52,44 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright E2E + accessibility checks
-        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://localhost:4173
+          E2E_BACKEND_ORIGIN: http://localhost:4000
+          CORS_ORIGINS: http://localhost:4173,http://127.0.0.1:4173
+          RATE_LIMIT_MAX_REQUESTS: "1000"
+          HOST: 127.0.0.1
+          PORT: "4000"
+        run: |
+          set -euo pipefail
+          (cd backend && exec node dist/server.js) > /tmp/ci-backend.log 2>&1 &
+          BACKEND_PID=$!
+
+          (cd frontend && exec ../node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort) > /tmp/ci-preview.log 2>&1 &
+          PREVIEW_PID=$!
+
+          cleanup() {
+            EXIT_CODE=$?
+            kill "$BACKEND_PID" "$PREVIEW_PID" 2>/dev/null || true
+            wait "$BACKEND_PID" "$PREVIEW_PID" 2>/dev/null || true
+            if [ "$EXIT_CODE" -ne 0 ]; then
+              echo "--- BACKEND LOG ---"
+              cat /tmp/ci-backend.log || true
+              echo "--- PREVIEW LOG ---"
+              cat /tmp/ci-preview.log || true
+            fi
+          }
+          trap cleanup EXIT
+
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:4000/api/v1/health/ready > /dev/null && curl -sf http://localhost:4173/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:4000/api/v1/health/ready > /dev/null
+          curl -sf http://localhost:4173/ > /dev/null
+
+          npx playwright test
 
       - name: Upload Playwright screenshots & report
         if: always()
