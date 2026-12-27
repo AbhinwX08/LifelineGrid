@@ -61,13 +61,14 @@ export function DashboardNavPillItem({
         'group relative flex max-w-full cursor-pointer items-center rounded-full border border-transparent transition-colors duration-200',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]/70',
         compact
-          ? 'h-[32px] min-w-[32px] px-2'
-          : 'h-[38px] min-w-[38px] px-2.5',
-        forceExpanded
-          ? 'w-full justify-between'
+          ? forceCollapsed
+            ? 'h-[40px] w-[42px] justify-center px-0'
+            : 'h-[38px] min-w-[38px] px-2.5'
           : forceCollapsed
-            ? 'w-[38px] justify-center px-0'
-            : 'w-fit',
+            ? 'h-[46px] w-[46px] justify-center px-0'
+            : 'h-[46px] min-w-[46px] px-3',
+        forceExpanded && 'w-full justify-between',
+        !forceExpanded && !forceCollapsed && 'w-fit',
         isActive ? 'text-white' : inactiveButtonClassName
       )}
     >
@@ -92,8 +93,8 @@ export function DashboardNavPillItem({
       <span className="relative z-10 flex min-w-0 items-center">
         <span className="relative inline-flex shrink-0 items-center justify-center">
           <Icon
-            size={compact ? 16 : 19}
-            strokeWidth={2}
+            size={compact ? 20 : 24}
+            strokeWidth={2.1}
             aria-hidden="true"
             className={cn(
               'shrink-0 transition-colors duration-200',
@@ -131,7 +132,7 @@ export function DashboardNavPillItem({
           <span
             className={cn(
               'truncate whitespace-nowrap pr-1 font-semibold leading-none select-none',
-              compact ? 'text-[11.5px]' : 'text-[12px]',
+              compact ? 'text-[12.5px]' : 'text-[13px]',
               isActive ? activeLabelClassName : 'text-current'
             )}
           >

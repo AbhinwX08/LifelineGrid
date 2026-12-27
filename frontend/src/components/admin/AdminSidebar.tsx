@@ -143,7 +143,7 @@ export function AdminSidebar({
       <aside
         aria-label="Admin Command Centre navigation"
         className={`lg-admin-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
-          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+          collapsed ? 'lg:w-[76px]' : 'lg:w-[204px]'
         } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-2.5">
@@ -168,7 +168,7 @@ export function AdminSidebar({
                     {group.label}
                   </p>
                 )}
-                <div className={`flex flex-col gap-0.5 ${collapsed ? 'lg:items-center' : 'items-start'}`}>
+                <div className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`}>
                   {group.items.map(({ id, label, icon }) => (
                     <DashboardNavPillItem
                       key={id}

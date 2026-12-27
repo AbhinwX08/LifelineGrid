@@ -110,7 +110,7 @@ export function PatientSidebar({
       <aside
         aria-label="Patient Dashboard navigation"
         className={`lg-patient-sidebar flex-col justify-between text-white transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
-          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+          collapsed ? 'lg:w-[76px]' : 'lg:w-[196px]'
         } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="flex flex-col p-3">
@@ -136,7 +136,7 @@ export function PatientSidebar({
             />
           </div>
 
-          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Patient sections">
+          <nav className={`flex flex-col gap-1.5 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Patient sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}

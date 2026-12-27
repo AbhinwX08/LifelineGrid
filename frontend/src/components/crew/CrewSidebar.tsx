@@ -92,7 +92,7 @@ export function CrewSidebar({
       <aside
         aria-label="Ambulance Crew navigation"
         className={`lg-crew-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
-          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+          collapsed ? 'lg:w-[76px]' : 'lg:w-[196px]'
         } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-3">
@@ -113,7 +113,7 @@ export function CrewSidebar({
             <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Crew workspace sections">
+          <nav className={`flex flex-col gap-1.5 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Crew workspace sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}

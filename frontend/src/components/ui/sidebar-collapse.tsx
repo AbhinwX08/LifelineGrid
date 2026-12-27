@@ -40,16 +40,16 @@ export function SidebarCollapseButton({
       aria-expanded={!collapsed}
       title={label}
       className={cn(
-        'hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#27e8f2]/40 bg-[#0c3148] text-[#bfeef7] shadow-sm transition-colors',
+        'hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#27e8f2]/45 bg-[#0c3148] text-[#bfeef7] shadow-sm transition-colors',
         'hover:border-[#27e8f2] hover:bg-[#124563] hover:text-white',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]/80 lg:inline-flex',
         className
       )}
     >
       {collapsed ? (
-        <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+        <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
       ) : (
-        <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+        <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
       )}
     </button>
   );
