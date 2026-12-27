@@ -1,19 +1,66 @@
-import { ArrowRight, Droplet, HeartPulse, Thermometer } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Droplet,
+  HeartPulse,
+  Thermometer,
+  Wind,
+} from 'lucide-react';
+import type {
+  MetricSummaryCard,
+  PatientVitalsLatestPayload,
+} from '../../services/vitals.service';
+import {
+  formatMetricValue,
+  FreshnessBadge,
+  HealthSourceBadge,
+  VitalSparkline,
+} from '../vitals/VitalsDisplay';
+import { formatIstTime } from '../../utils/datetime';
 
 interface PatientHealthOverviewCardProps {
+  vitals: PatientVitalsLatestPayload | null;
+  loading?: boolean;
+  error?: string | null;
   onViewDetails: () => void;
 }
 
+function DeltaPill({ card }: { card: MetricSummaryCard }) {
+  if (card.delta === null) return <span className="font-mono text-[10px] text-[#6d8591]">—</span>;
+  const sign = card.delta > 0 ? '+' : '';
+  const rounded = card.key === 'temperature_c' ? card.delta.toFixed(1) : Math.round(card.delta);
+  return (
+    <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-[#3c5966]">
+      {sign}
+      {rounded} prev
+    </span>
+  );
+}
+
 /**
- * Health Overview card strictly honoring operational truthfulness:
- * No connected wearable/vitals feed exists yet in the backend schema,
- * so zero fabricated medical readings are displayed.
+ * Centralized database-driven Health Overview (5 primary metric cards).
+ * Displays only persisted backend readings with explicit source & freshness indicators.
  */
-export function PatientHealthOverviewCard({ onViewDetails }: PatientHealthOverviewCardProps) {
+export function PatientHealthOverviewCard({
+  vitals,
+  loading = false,
+  error = null,
+  onViewDetails,
+}: PatientHealthOverviewCardProps) {
+  const cards = vitals
+    ? ([
+        { card: vitals.metrics.heartRate, Icon: HeartPulse, color: '#077d73' },
+        { card: vitals.metrics.spo2, Icon: Droplet, color: '#d7263d' },
+        { card: vitals.metrics.bloodPressure, Icon: Activity, color: '#0b6c7a' },
+        { card: vitals.metrics.temperature, Icon: Thermometer, color: '#c25412' },
+        { card: vitals.metrics.respiratoryRate, Icon: Wind, color: '#245d9b' },
+      ] as const)
+    : [];
+
   return (
     <section className="lg-patient-card relative flex flex-col justify-between overflow-hidden p-5">
       <div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <HeartPulse className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
             <h3 className="font-display text-sm font-bold text-[#102533]">Health Overview</h3>
@@ -28,57 +75,80 @@ export function PatientHealthOverviewCard({ onViewDetails }: PatientHealthOvervi
           </button>
         </div>
 
-        {/* Reference-matched 3-metric circular structure with honest unavailable values */}
-        <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-          <div className="flex flex-col items-center">
-            <div className="flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border-[5px] border-[#00a99d]/25 bg-white/80">
-              <HeartPulse className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
-              <span className="mt-0.5 font-mono text-sm font-bold text-[#102533]">—</span>
-              <span className="text-[9px] font-medium text-[#526273]">BPM</span>
-            </div>
-            <p className="mt-2 text-xs font-semibold text-[#172a40]">Heart Rate</p>
+        {/* Source & Simulator Status Bar */}
+        {vitals ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <HealthSourceBadge sourceType={vitals.sourceType} />
+            <FreshnessBadge freshness={vitals.overallFreshness} />
+            {vitals.simulator.active ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#077d73]/25 bg-[#e6faf8] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#06655d]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#00a99d]" aria-hidden="true" />
+                Live Sim ({Math.round(vitals.simulator.intervalMs / 1000)}s)
+              </span>
+            ) : null}
           </div>
+        ) : null}
 
-          <div className="flex flex-col items-center">
-            <div className="flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border border-[#d7263d]/18 bg-white/65">
-              <Droplet className="h-4 w-4 text-[#d7263d]" aria-hidden="true" />
-              <span className="mt-0.5 font-mono text-sm font-bold text-[#102533]">—</span>
-              <span className="text-[9px] font-medium text-[#526273]">%</span>
-            </div>
-            <p className="mt-2 text-xs font-semibold text-[#172a40]">SpO₂</p>
+        {error ? (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-[#b42332]/25 bg-[#fce8e9] px-3 py-2 text-xs text-[#b42332]"
+          >
+            {error}
+          </p>
+        ) : loading && !vitals ? (
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-[#e3f2f1]" />
+            ))}
           </div>
+        ) : !vitals || !vitals.hasReadings ? (
+          <p className="mt-4 rounded-xl border border-[#077d73]/18 bg-white/70 px-3 py-3 text-center text-[11px] font-medium text-[#46606d]">
+            No health readings recorded yet. Open View Details to log a manual reading.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            {cards.map(({ card, Icon, color }, idx) => (
+              <div
+                key={card.key}
+                className={`flex flex-col justify-between rounded-2xl border border-white/90 bg-white/82 p-3 shadow-xs ${
+                  idx === 4 ? 'col-span-2' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-1 text-[11px] font-semibold text-[#172a40]">
+                    <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
+                    <span className="truncate">{card.label}</span>
+                  </span>
+                  <DeltaPill card={card} />
+                </div>
 
-          <div className="flex flex-col items-center">
-            <div className="flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border border-[#d76a26]/20 bg-white/65">
-              <Thermometer className="h-4 w-4 text-[#c25412]" aria-hidden="true" />
-              <span className="mt-0.5 font-mono text-sm font-bold text-[#102533]">—</span>
-              <span className="text-[9px] font-medium text-[#526273]">°C</span>
-            </div>
-            <p className="mt-2 text-xs font-semibold text-[#172a40]">Body Temp</p>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="font-mono text-lg leading-none font-bold text-[#102533] tabular-nums">
+                    {formatMetricValue(card)}
+                  </span>
+                  <span className="text-[10px] font-medium text-[#526273]">{card.unit}</span>
+                </div>
+
+                <div className="mt-1">
+                  <VitalSparkline points={card.sparkline} color={color} height={24} />
+                </div>
+
+                <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-[#526273]">
+                  <span className="truncate font-mono">{formatIstTime(card.recordedAt)}</span>
+                  <span className="font-semibold uppercase">{card.freshness}</span>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
 
-        <p className="mt-4 rounded-xl border border-[#077d73]/18 bg-white/70 px-3 py-2 text-center text-[11px] font-medium text-[#46606d]">
-          No health readings available. Wearable vitals integration is not connected.
-        </p>
+        {vitals?.isSimulatedDemo ? (
+          <p className="mt-3 rounded-xl border border-[#c27b0e]/25 bg-[#fff8ea] px-3 py-1.5 text-[11px] font-medium text-[#8a5104]">
+            SIMULATED DEMO DATA — Synthetic readings persisted in the database for prototype demonstration.
+          </p>
+        ) : null}
       </div>
-
-      {/* Subtle aqua bottom wave accent echoing reference */}
-      <svg
-        viewBox="0 0 360 36"
-        className="pointer-events-none mt-2 h-6 w-full"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M0,20 C75,38 145,2 225,22 C285,36 330,10 360,18 L360,36 L0,36 Z"
-          fill="rgba(0, 169, 157, 0.22)"
-        />
-        <path
-          d="M0,26 C90,10 180,38 270,18 C315,10 340,22 360,26 L360,36 L0,36 Z"
-          fill="rgba(35, 199, 183, 0.30)"
-        />
-      </svg>
     </section>
   );
 }

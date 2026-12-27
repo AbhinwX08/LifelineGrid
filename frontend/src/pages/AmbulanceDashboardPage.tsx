@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTime } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -299,6 +300,13 @@ export function AmbulanceDashboardPage() {
           ) : activeSection === 'mission' ? (
             /* 2. ACTIVE MISSION DETAIL & EVENT LOG */
             <div className="space-y-4">
+              {mission?.id ? (
+                <MissionPatientVitalsStrip
+                  missionId={mission.id}
+                  missionCodeLabel={mission.missionCode}
+                  dark
+                />
+              ) : null}
               <section className="lg-crew-panel p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
                   <div className="flex items-center gap-2">

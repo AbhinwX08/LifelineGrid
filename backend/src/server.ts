@@ -10,6 +10,10 @@ import {
   recoverOrphanedSimulationRuns,
   stopAllSimulationTimers,
 } from './modules/simulation/simulation.service.js';
+import {
+  startVitalsDemoSimulator,
+  stopVitalsDemoSimulator,
+} from './modules/patients/vitals-simulator.js';
 
 const app = createApp();
 
@@ -17,6 +21,7 @@ const server = app.listen(env.PORT, env.HOST, () => {
   void startEventPubSub();
   if (env.NODE_ENV !== 'test') {
     domainOutboxRelay.start();
+    void startVitalsDemoSimulator();
     void getDatabaseClient()
       .then((db) => (db ? recoverOrphanedSimulationRuns(db) : null))
       .catch((err) =>
@@ -50,6 +55,7 @@ async function shutdown(signal: string): Promise<void> {
   );
 
   // Stop outbox relay, simulation timers, and close live SSE streams immediately.
+  stopVitalsDemoSimulator();
   stopAllSimulationTimers();
   domainOutboxRelay.stop();
   missionOutboxBus.shutdownAllStreams();

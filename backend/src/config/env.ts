@@ -87,6 +87,17 @@ const EnvSchema = z.object({
     .transform((v) => v === 'true'),
   TRAFFIC_PROVIDER_MODE: z.enum(['unconfigured', 'simulated', 'external']).default('unconfigured'),
   TELEMETRY_MODE: z.enum(['simulation', 'live']).default('simulation'),
+  VITALS_SIMULATOR_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('true')
+    .transform((v) => v === 'true'),
+  VITALS_SIMULATOR_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(15_000)
+    .max(300_000)
+    .default(45_000),
   ALLOCATION_MAX_FALLBACK_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   ALLOCATION_RESPONSE_TIMEOUT_SECONDS: z.coerce.number().int().min(15).max(900).default(120),
   ALLOCATION_RELIABILITY_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),

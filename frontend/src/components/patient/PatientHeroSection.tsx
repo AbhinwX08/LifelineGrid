@@ -1,13 +1,38 @@
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Check,
   MapPin,
-  ShieldPlus,
   Siren,
   Truck,
 } from 'lucide-react';
 import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import type { OperationalMissionRow } from '../../services/mission-lifecycle.service';
+
+const HospitalCampus3D = lazy(() => import('./HospitalCampus3D'));
+
+class CampusErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  override state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  override render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
+function StaticCampusFallback({ className }: { className?: string }) {
+  return (
+    <img
+      src="/assets/patient/hero-hospital.jpg"
+      alt="Connected hospital campus and emergency ambulance illustration"
+      className={className}
+    />
+  );
+}
 
 interface PatientHeroSectionProps {
   activeMission: OperationalMissionRow | null;
@@ -53,6 +78,20 @@ function resolveStepIndex(stage: string | undefined): number {
   }
 }
 
+function useIsDesktopHero(): boolean {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+}
+
 export function PatientHeroSection({
   activeMission,
   loadingMission,
@@ -60,6 +99,7 @@ export function PatientHeroSection({
   onFindHospitals,
   onOpenEmergencySection,
 }: PatientHeroSectionProps) {
+  const isDesktopHero = useIsDesktopHero();
   const currentIdx = resolveStepIndex(activeMission?.canonicalStage);
   const etaMinutes =
     activeMission?.etaMaxSeconds != null
@@ -69,24 +109,28 @@ export function PatientHeroSection({
   return (
     <section className="grid gap-4 xl:grid-cols-[1fr_308px]">
       {/* Main Pale-Aqua Hero Banner */}
-      <div className="lg-patient-hero relative flex flex-col justify-between overflow-hidden p-5 sm:p-7 md:min-h-[258px]">
-        {/* Background Blended 3D Hospital Illustration (Right Side on md+) */}
-        <img
-          src="/assets/patient/hero-hospital.jpg"
-          alt="Connected hospital campus and emergency ambulance illustration"
-          className="lg-patient-hero-img pointer-events-none absolute right-0 bottom-0 hidden h-full w-[58%] object-cover object-center opacity-95 md:block"
-        />
-
-        {/* Subtle glowing shield badge overlapping transition edge (xl+ where hero width gives generous clearance) */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[47%] hidden -translate-y-1/2 items-center justify-center rounded-2xl border border-white/80 bg-[#5ee7dc]/35 p-2.5 text-[#077d73] shadow-[0_0_24px_rgba(35,199,183,0.45)] backdrop-blur-sm xl:flex"
-        >
-          <ShieldPlus className="h-6 w-6" />
-        </span>
+      <div className="lg-patient-hero relative flex flex-col justify-between overflow-hidden p-5 sm:p-7 md:min-h-[304px] xl:min-h-[336px]">
+        {/* Interactive 3D Hospital Campus Miniature — Single WebGL Instance */}
+        {isDesktopHero ? (
+          <div className="absolute right-0 bottom-0 h-full w-[58%]">
+            <CampusErrorBoundary
+              fallback={
+                <StaticCampusFallback className="lg-patient-hero-img h-full w-full object-cover object-center opacity-95" />
+              }
+            >
+              <Suspense
+                fallback={
+                  <StaticCampusFallback className="lg-patient-hero-img h-full w-full object-cover object-center opacity-90" />
+                }
+              >
+                <HospitalCampus3D className="h-full w-full" />
+              </Suspense>
+            </CampusErrorBoundary>
+          </div>
+        ) : null}
 
         {/* Left Text & Primary CTAs */}
-        <div className="relative z-10 max-w-[390px]">
+        <div className="relative z-10 max-w-[385px]">
           <MarkerText as="div" gap={180}>
             <h2 className="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-[#102533] sm:text-[38px]">
               Your Health. Your Safety.{' '}
@@ -128,14 +172,18 @@ export function PatientHeroSection({
           </div>
         </div>
 
-        {/* Mobile/Compact Illustration Preview */}
-        <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/75 md:hidden">
-          <img
-            src="/assets/patient/hero-hospital.jpg"
-            alt="Connected hospital campus and emergency ambulance illustration"
-            className="h-40 w-full object-cover"
-          />
-        </div>
+        {/* Mobile/Compact Interactive 3D Campus Preview — Single WebGL Instance */}
+        {!isDesktopHero ? (
+          <div className="relative mt-5 h-60 overflow-hidden rounded-2xl border border-white/75 bg-[#e3f6f5]/60">
+            <CampusErrorBoundary
+              fallback={<StaticCampusFallback className="h-full w-full object-cover" />}
+            >
+              <Suspense fallback={<StaticCampusFallback className="h-full w-full object-cover" />}>
+                <HospitalCampus3D compact className="h-full w-full" />
+              </Suspense>
+            </CampusErrorBoundary>
+          </div>
+        ) : null}
       </div>
 
       {/* Right Dark-Teal Emergency Request Status Card */}

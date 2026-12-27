@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { PatientCareOrbitCard } from '../components/patient/PatientCareOrbitCard';
 import { PatientEmergencyContactsCard } from '../components/patient/PatientEmergencyContactsCard';
 import { PatientHealthOverviewCard } from '../components/patient/PatientHealthOverviewCard';
+import { PatientHealthView } from '../components/patient/PatientHealthView';
+import {
+  fetchMyLatestVitalsApi,
+  type PatientVitalsLatestPayload,
+} from '../services/vitals.service';
 import { PatientHeroSection } from '../components/patient/PatientHeroSection';
 import { PatientMedicalRecordsCard } from '../components/patient/PatientMedicalRecordsCard';
 import { PatientNearbyHospitalsCard } from '../components/patient/PatientNearbyHospitalsCard';
@@ -66,6 +71,8 @@ export function PatientDashboardPage() {
   );
   const [notifications, setNotifications] = useState<PatientNotificationRecord[]>([]);
   const [deliveryMode, setDeliveryMode] = useState('IN_APP_ONLY');
+  const [vitals, setVitals] = useState<PatientVitalsLatestPayload | null>(null);
+  const [vitalsError, setVitalsError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -76,7 +83,7 @@ export function PatientDashboardPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [healthRes, profileRes, missionsRes, contactsRes, hospRes, notifRes] =
+      const [healthRes, profileRes, missionsRes, contactsRes, hospRes, notifRes, vitalsRes] =
         await Promise.allSettled([
           fetchReadiness(signal),
           fetchPatientProfileApi(signal),
@@ -84,6 +91,7 @@ export function PatientDashboardPage() {
           fetchEmergencyContactsApi(signal),
           fetchNearbyHospitalsApi(null, signal),
           fetchPatientNotificationsApi(signal),
+          fetchMyLatestVitalsApi(signal),
         ]);
 
       if (signal?.aborted) return;
@@ -116,6 +124,16 @@ export function PatientDashboardPage() {
       if (notifRes.status === 'fulfilled') {
         setNotifications(notifRes.value.notifications);
         setDeliveryMode(notifRes.value.deliveryMode);
+      }
+      if (vitalsRes.status === 'fulfilled') {
+        setVitals(vitalsRes.value);
+        setVitalsError(null);
+      } else if (!signal?.aborted) {
+        setVitalsError(
+          vitalsRes.reason instanceof Error
+            ? vitalsRes.reason.message
+            : 'Unable to load latest vitals.'
+        );
       }
     } catch (err) {
       if (!signal?.aborted) {
@@ -242,6 +260,9 @@ export function PatientDashboardPage() {
               {/* Middle Row: Health Overview | Nearby Hospitals | Your Care Orbit */}
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <PatientHealthOverviewCard
+                  vitals={vitals}
+                  loading={loading}
+                  error={vitalsError}
                   onViewDetails={() => setActiveSection('records')}
                 />
                 <PatientNearbyHospitalsCard
@@ -290,7 +311,20 @@ export function PatientDashboardPage() {
           ) : null}
 
           {activeSection === 'records' ? (
-            <PatientRecordsView missions={missions} />
+            <div className="space-y-5">
+              <PatientHealthView
+                vitals={vitals}
+                onRefreshLatest={() => {
+                  void fetchMyLatestVitalsApi()
+                    .then((v) => {
+                      setVitals(v);
+                      setVitalsError(null);
+                    })
+                    .catch(() => undefined);
+                }}
+              />
+              <PatientRecordsView missions={missions} />
+            </div>
           ) : null}
 
           {activeSection === 'hospitals' ? (

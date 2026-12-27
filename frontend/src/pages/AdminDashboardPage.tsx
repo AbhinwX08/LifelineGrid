@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AdminVitalsOversightCard } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { LiveSimulationPanel } from '../components/simulation/LiveSimulationPanel';
@@ -332,6 +333,8 @@ export function AdminDashboardPage() {
                 onOpenAudit={() => setActiveSection('audit-logs')}
                 onOpenAlerts={() => setActiveSection('security-events')}
               />
+
+              <AdminVitalsOversightCard />
             </div>
           ) : activeSection === 'analytics' ? (
             <div className="space-y-4">

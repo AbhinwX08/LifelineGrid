@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { HospitalBedLedgerPanel } from '../components/hospital/HospitalBedLedgerPanel';
@@ -205,6 +206,14 @@ export function HospitalDashboardPage() {
                   onOpenIncoming={() => setActiveSection('incoming')}
                 />
               </div>
+
+              {activeIncoming[0]?.careMissionId ? (
+                <MissionPatientVitalsStrip
+                  missionId={activeIncoming[0].careMissionId}
+                  missionCodeLabel={activeIncoming[0].missionCode ?? null}
+                  dark
+                />
+              ) : null}
 
               <HospitalBottomRow
                 departments={depts}

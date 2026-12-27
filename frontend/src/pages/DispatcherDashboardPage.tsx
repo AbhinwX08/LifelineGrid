@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { RecommendationPanel } from '../components/allocation/RecommendationPanel';
@@ -270,14 +271,21 @@ export function DispatcherDashboardPage() {
           {activeSection === 'incidents' ? (
             <div className="lg-dispatch-subview-wrap space-y-5">
               {selectedMissionId && (
-                <div className="grid gap-4 xl:grid-cols-2">
-                  <MissionViabilityPanel missionId={selectedMissionId} canReevaluate />
-                  <RouteIntelligencePanel
+                <>
+                  <MissionPatientVitalsStrip
                     missionId={selectedMissionId}
-                    canManageRoute
-                    canRequestTrafficAssistance
+                    missionCodeLabel={selectedMission?.missionCode ?? null}
+                    dark
                   />
-                </div>
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    <MissionViabilityPanel missionId={selectedMissionId} canReevaluate />
+                    <RouteIntelligencePanel
+                      missionId={selectedMissionId}
+                      canManageRoute
+                      canRequestTrafficAssistance
+                    />
+                  </div>
+                </>
               )}
               <MissionOperationsPanel workspaceType="DISPATCHER" />
               <DispatcherFamilyRequestsPanel />

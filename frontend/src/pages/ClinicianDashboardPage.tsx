@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTimeSeconds } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -234,6 +235,14 @@ export function ClinicianDashboardPage() {
                   />
                 </div>
               </div>
+
+              {activeMissionId ? (
+                <MissionPatientVitalsStrip
+                  missionId={activeMissionId}
+                  missionCodeLabel={selectedPacket?.mission_code ?? null}
+                  dark
+                />
+              ) : null}
 
               <ClinicianBottomRow
                 departments={overview?.departments ?? []}

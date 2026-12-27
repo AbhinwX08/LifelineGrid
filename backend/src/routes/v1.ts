@@ -48,6 +48,7 @@ import {
   viabilityMonitoringRouter,
 } from '../modules/missions/mission-viability.routes.js';
 import { patientsRouter } from '../modules/patients/patient.routes.js';
+import { vitalsRouter } from '../modules/patients/patient-vitals.routes.js';
 import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
 import {
   createPlannedModuleRouter,
@@ -69,6 +70,7 @@ v1Router.use('/organizations', organizationsRouter);
 v1Router.use('/workspaces', workspacesRouter);
 v1Router.use('/users', usersRouter);
 v1Router.use('/patients', patientsRouter);
+v1Router.use('/vitals', vitalsRouter);
 v1Router.use('/admin/hospitals', hospitalCapabilityAdminRouter);
 v1Router.use('/admin', adminAuthRouter);
 v1Router.use('/admin', adminGovernanceRouter);
