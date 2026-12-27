@@ -193,7 +193,7 @@ export function DemoAccountExplorer({
         }}
         primaryActionLabel="Use Account"
         primaryActionDoneLabel="Ready"
-        autoRotateMs={6000}
+        autoRotateMs={2000}
         ariaLabel="Demo workspace accounts orbiting carousel"
         className="my-5"
       />

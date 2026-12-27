@@ -62,7 +62,7 @@ export function OrbitCarousel({
   onPrimaryAction,
   primaryActionLabel = 'Use Account',
   primaryActionDoneLabel = 'Selected',
-  autoRotateMs = 6000,
+  autoRotateMs = 2000,
   ariaLabel = 'Orbiting demo accounts carousel',
   className,
 }: OrbitCarouselProps) {
@@ -123,14 +123,18 @@ export function OrbitCarousel({
     [onChangeIndex, safeIndex, total]
   );
 
-  // Pause-aware auto-rotation (disabled when user hovers, focuses, or prefers reduced motion)
+  // Pause-aware auto-rotation (every ~2s by default).
+  // Uses a ref-backed index so the interval never resets/duplicates across activeIndex updates.
+  const activeIndexRef = useState(() => ({ value: safeIndex }))[0];
+  activeIndexRef.value = safeIndex;
+
   useEffect(() => {
     if (isPaused || reducedMotion || total <= 1 || autoRotateMs <= 0) return;
     const timer = window.setInterval(() => {
-      onChangeIndex((safeIndex + 1) % total);
+      onChangeIndex((activeIndexRef.value + 1) % total);
     }, autoRotateMs);
     return () => window.clearInterval(timer);
-  }, [autoRotateMs, isPaused, onChangeIndex, reducedMotion, safeIndex, total]);
+  }, [activeIndexRef, autoRotateMs, isPaused, onChangeIndex, reducedMotion, total]);
 
   if (!activeItem || total === 0) return null;
   const ActiveIcon = activeItem.icon;
@@ -175,13 +179,13 @@ export function OrbitCarousel({
         <AnimatePresence mode="wait">
           <motion.div
             key={activeItem.id}
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 10 }}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -10 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={
               reducedMotion
                 ? { duration: 0.01 }
-                : { type: 'spring', stiffness: 320, damping: 26 }
+                : { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }
             }
             className={cn(
               'relative z-10 rounded-[var(--radius-lg)] border border-[var(--color-teal)]/50 bg-white text-center shadow-md',
@@ -266,7 +270,7 @@ export function OrbitCarousel({
               transition={
                 reducedMotion
                   ? { duration: 0.01 }
-                  : { type: 'spring', stiffness: 165, damping: 22 }
+                  : { type: 'spring', stiffness: 320, damping: 30, mass: 0.75 }
               }
               style={{
                 width: nodeSize,
@@ -283,7 +287,7 @@ export function OrbitCarousel({
                 transition={
                   reducedMotion
                     ? { duration: 0.01 }
-                    : { type: 'spring', stiffness: 165, damping: 22 }
+                    : { type: 'spring', stiffness: 320, damping: 30, mass: 0.75 }
                 }
                 className="h-full w-full"
               >
@@ -294,7 +298,7 @@ export function OrbitCarousel({
                   title={`${item.title} · ${item.subtitle}`}
                   onClick={() => onChangeIndex(idx)}
                   className={cn(
-                    'flex h-full w-full cursor-pointer items-center justify-center rounded-full border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-teal)]',
+                    'flex h-full w-full cursor-pointer items-center justify-center rounded-full border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-teal)]',
                     isActive
                       ? 'scale-110 border-2 border-[var(--color-teal)] bg-[var(--color-teal-soft)] text-[var(--color-teal-ink)] shadow-md ring-4 ring-[var(--color-teal)]/15'
                       : 'border-[var(--color-border)] bg-white text-[var(--color-navy)] shadow-sm hover:scale-110 hover:border-[var(--color-teal)]/70 hover:text-[var(--color-teal-ink)]'
