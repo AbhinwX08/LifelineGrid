@@ -2,15 +2,15 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { DemoAccountExplorer } from '../components/auth/DemoAccountExplorer';
 import {
   DEMO_ACCESS_PASSWORD,
   DEMO_ACCOUNTS_CATALOG,
@@ -25,7 +25,6 @@ import {
   isSafeInternalRoute,
   parseWorkspaceParam,
   resolvePostLoginRedirect,
-  WORKSPACE_CONTEXT_MAP,
   type PostLoginResolution,
 } from '../utils/workspace-context';
 
@@ -67,7 +66,6 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showAllDemoAccounts, setShowAllDemoAccounts] = useState(false);
   const [mismatch, setMismatch] = useState<{
     resolution: PostLoginResolution;
     authorizedSummary: string;
@@ -78,24 +76,6 @@ export function LoginPage() {
     setMismatch(null);
     setError(null);
   }, [selectedWorkspace?.type]);
-
-  const orderedAccounts = useMemo(() => {
-    if (!selectedWorkspace) {
-      return showAllDemoAccounts
-        ? DEMO_ACCOUNTS_CATALOG
-        : DEMO_ACCOUNTS_CATALOG.filter((acct) => acct.isPrimary || acct.route === '/select-workspace');
-    }
-    const matching = DEMO_ACCOUNTS_CATALOG.filter((acct) =>
-      matchesWorkspaceAccount(acct, selectedWorkspace.type)
-    );
-    if (!showAllDemoAccounts) {
-      return matching;
-    }
-    const others = DEMO_ACCOUNTS_CATALOG.filter(
-      (acct) => !matchesWorkspaceAccount(acct, selectedWorkspace.type)
-    );
-    return [...matching, ...others];
-  }, [selectedWorkspace, showAllDemoAccounts]);
 
   function fillDemoAccount(account: DemoAccountEntry, withPassword = true) {
     setEmail(account.email);
@@ -346,113 +326,11 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8 lg:col-span-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold text-[var(--color-navy)]">
-              {selectedWorkspace
-                ? `${selectedWorkspace.label} Demo Accounts`
-                : 'Local Demo Accounts'}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-              Default local demo password:{' '}
-              <code className="rounded bg-[var(--color-offwhite)] px-1.5 py-0.5 font-mono text-xs font-bold text-[var(--color-navy)]">
-                {DEMO_ACCESS_PASSWORD}
-              </code>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="warning" label="Demo Seeded Network" />
-            <button
-              type="button"
-              onClick={() => setShowAllDemoAccounts((prev) => !prev)}
-              className="min-h-[34px] cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-1 text-xs font-bold text-[var(--color-navy)] hover:bg-[var(--color-offwhite)]"
-            >
-              {showAllDemoAccounts
-                ? selectedWorkspace
-                  ? 'Show Workspace Accounts Only'
-                  : 'Show Primary Summary'
-                : `Show All ${DEMO_ACCOUNTS_CATALOG.length} Demo Accounts`}
-            </button>
-          </div>
-        </div>
-
-        <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-          Click any account row or <strong>Use</strong> button to populate both email and password cleanly—still authenticated through full server password hashing and role checks.
-        </p>
-
-        <div className="mt-4 overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[var(--color-offwhite)]">
-              <tr className="border-b border-[var(--color-border)] text-xs uppercase tracking-wide text-[var(--color-ink-muted)]">
-                <th className="px-3 py-2.5 font-bold">Role &amp; Organization</th>
-                <th className="px-3 py-2.5 font-bold">Demo Email</th>
-                <th className="px-3 py-2.5 font-bold">Workspace</th>
-                <th className="px-3 py-2.5 text-right font-bold">Fill</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--color-border)] bg-white">
-              {orderedAccounts.map((acct) => {
-                const isSelectedMatch = selectedWorkspace
-                  ? matchesWorkspaceAccount(acct, selectedWorkspace.type)
-                  : Boolean(acct.isPrimary);
-                const wsLabel = WORKSPACE_CONTEXT_MAP[acct.workspace]?.label ?? acct.workspace;
-                const isActiveInput = email.trim().toLowerCase() === acct.email;
-                return (
-                  <tr
-                    key={acct.email}
-                    className={`transition-colors hover:bg-[var(--color-offwhite)] ${
-                      isSelectedMatch ? 'bg-[var(--color-teal-soft)]/35' : ''
-                    }`}
-                  >
-                    <td className="px-3 py-3 align-top">
-                      <p className="font-semibold text-[var(--color-navy)]">{acct.roleLabel}</p>
-                      <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-                        {acct.organizationHint}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3 align-top">
-                      <button
-                        type="button"
-                        onClick={() => fillDemoAccount(acct, true)}
-                        className="cursor-pointer break-all text-left font-mono text-xs font-semibold text-[var(--color-teal-ink)] underline-offset-2 hover:underline"
-                      >
-                        {acct.email}
-                      </button>
-                    </td>
-                    <td className="px-3 py-3 align-top">
-                      <span className="inline-flex rounded bg-[var(--color-offwhite)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--color-ink)]">
-                        {acct.route}
-                      </span>
-                      <span className="mt-1 block text-xs text-[var(--color-ink-muted)]">
-                        {wsLabel}
-                        {acct.additionalWorkspaces?.length
-                          ? ` + ${acct.additionalWorkspaces.join(', ')}`
-                          : ''}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-right align-top">
-                      <button
-                        type="button"
-                        aria-label={`Fill credentials for ${acct.email}`}
-                        onClick={() => fillDemoAccount(acct, true)}
-                        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-bold transition-colors ${
-                          isActiveInput
-                            ? 'bg-[var(--color-teal)] text-[#041220]'
-                            : 'border border-[var(--color-border)] bg-[var(--color-offwhite)] text-[var(--color-navy)] hover:border-[var(--color-navy)]'
-                        }`}
-                      >
-                        {isActiveInput ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                        <span>{isActiveInput ? 'Ready' : 'Use'}</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <DemoAccountExplorer
+        selectedWorkspace={selectedWorkspace}
+        activeEmail={email}
+        onUseAccount={(acct) => fillDemoAccount(acct, true)}
+      />
     </div>
   );
 }
