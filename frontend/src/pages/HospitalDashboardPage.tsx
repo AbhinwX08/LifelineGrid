@@ -201,7 +201,7 @@ export function HospitalDashboardPage() {
                 <HospitalRightColumn
                   departments={depts}
                   incomingReferrals={activeIncoming}
-                  onOpenEd={() => setActiveSection('ed')}
+                  onOpenEd={() => setActiveSection('incoming')}
                   onOpenIncoming={() => setActiveSection('incoming')}
                 />
               </div>
@@ -222,7 +222,7 @@ export function HospitalDashboardPage() {
             </>
           ) : null}
 
-          {(activeSection === 'ed' || activeSection === 'incoming') ? (
+          {activeSection === 'incoming' ? (
             <div className="lg-hosp-subview-light space-y-4">
               <HospitalIncomingReferralsPanel />
               <MissionOperationsPanel workspaceType="HOSPITAL" />

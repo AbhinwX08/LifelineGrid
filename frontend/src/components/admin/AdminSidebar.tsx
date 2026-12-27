@@ -1,5 +1,6 @@
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
+import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   Activity,
   Ambulance,
@@ -112,6 +113,7 @@ export function AdminSidebar({
   mobileOpen,
   onToggleMobile,
 }: AdminSidebarProps) {
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_admin');
   const select = (id: AdminSectionId) => {
     onSelectSection(id);
     if (mobileOpen) onToggleMobile();
@@ -140,26 +142,33 @@ export function AdminSidebar({
 
       <aside
         aria-label="Admin Command Centre navigation"
-        className={`lg-admin-sidebar flex-col justify-between lg:flex lg:w-[196px] lg:shrink-0 ${
-          mobileOpen ? 'flex w-full' : 'hidden'
-        }`}
+        className={`lg-admin-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+        } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-2.5">
-          <div className="mb-2.5 hidden items-center gap-2 px-1.5 pt-1 lg:flex">
-            <AdminHexLogo />
-            <div className="leading-tight">
-              <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">LIFELINE</p>
-              <p className="font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">GRID</p>
+          <div className={`mb-2.5 hidden items-center pt-1 lg:flex ${collapsed ? 'flex-col gap-2' : 'justify-between gap-2 px-1.5'}`}>
+            <div className={`flex items-center gap-2 ${collapsed ? 'flex-col gap-0' : ''}`}>
+              <AdminHexLogo />
+              {!collapsed && (
+                <div className="leading-tight">
+                  <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">LIFELINE</p>
+                  <p className="font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">GRID</p>
+                </div>
+              )}
             </div>
+            <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
           <nav className="space-y-2" aria-label="Admin workspace sections">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
-                <p className="px-2 pb-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-[#91a5b8]">
-                  {group.label}
-                </p>
-                <div className="flex flex-col items-start gap-0.5">
+                {!collapsed && (
+                  <p className="px-2 pb-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-[#91a5b8]">
+                    {group.label}
+                  </p>
+                )}
+                <div className={`flex flex-col gap-0.5 ${collapsed ? 'lg:items-center' : 'items-start'}`}>
                   {group.items.map(({ id, label, icon }) => (
                     <DashboardNavPillItem
                       key={id}
@@ -176,6 +185,7 @@ export function AdminSidebar({
                       inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
                       compact
                       forceExpanded={mobileOpen}
+                      forceCollapsed={collapsed && !mobileOpen}
                     />
                   ))}
                 </div>
@@ -184,13 +194,15 @@ export function AdminSidebar({
           </nav>
         </div>
 
-        <div className="hidden border-t border-[#17445b]/60 p-3 lg:block">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#00c99a]/35 bg-[#072622]/75 px-3 py-2">
+        <div className={`hidden border-t border-[#17445b]/60 lg:block ${collapsed ? 'p-2.5' : 'p-3'}`}>
+          <div className={`flex items-center rounded-xl border border-[#00c99a]/35 bg-[#072622]/75 ${collapsed ? 'justify-center p-2' : 'gap-2.5 px-3 py-2'}`} title="Lifeline Grid — Powered by TRUSTNET">
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#7ef2d4]" aria-hidden="true" />
-            <div className="leading-tight">
-              <p className="font-display text-[11px] font-bold text-[#eaf7fc]">Lifeline Grid</p>
-              <p className="text-[10px] text-[#7ef2d4]">Powered by TRUSTNET</p>
-            </div>
+            {!collapsed && (
+              <div className="leading-tight">
+                <p className="font-display text-[11px] font-bold text-[#eaf7fc]">Lifeline Grid</p>
+                <p className="text-[10px] text-[#7ef2d4]">Powered by TRUSTNET</p>
+              </div>
+            )}
           </div>
         </div>
       </aside>

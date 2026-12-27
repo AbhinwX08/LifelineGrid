@@ -20,6 +20,8 @@ export interface DashboardNavPillItemProps {
   compact?: boolean;
   /** Keep full label expanded inside mobile drawer menus while desktop rails animate compactly. */
   forceExpanded?: boolean;
+  /** Force icon-only collapsed rail mode regardless of active state. */
+  forceCollapsed?: boolean;
 }
 
 /**
@@ -42,9 +44,10 @@ export function DashboardNavPillItem({
   inactiveButtonClassName = 'text-[#afc2d3] hover:bg-[#14253a]/85 hover:text-[#d5e4f1]',
   compact = false,
   forceExpanded = false,
+  forceCollapsed = false,
 }: DashboardNavPillItemProps) {
   const reducedMotion = useReducedMotion();
-  const expanded = isActive || forceExpanded;
+  const expanded = forceCollapsed ? false : isActive || forceExpanded;
 
   return (
     <motion.button
@@ -60,7 +63,11 @@ export function DashboardNavPillItem({
         compact
           ? 'h-[32px] min-w-[32px] px-2'
           : 'h-[38px] min-w-[38px] px-2.5',
-        forceExpanded ? 'w-full justify-between' : 'w-fit',
+        forceExpanded
+          ? 'w-full justify-between'
+          : forceCollapsed
+            ? 'w-[38px] justify-center px-0'
+            : 'w-fit',
         isActive ? 'text-white' : inactiveButtonClassName
       )}
     >

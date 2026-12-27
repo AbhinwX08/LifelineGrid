@@ -1,5 +1,6 @@
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
+import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   Activity,
   ClipboardCheck,
@@ -69,6 +70,7 @@ export function ClinicianSidebar({
   mobileOpen,
   onToggleMobile,
 }: ClinicianSidebarProps) {
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_clinician');
   const select = (id: ClinicianSectionId) => {
     onSelectSection(id);
     if (mobileOpen) onToggleMobile();
@@ -97,18 +99,25 @@ export function ClinicianSidebar({
 
       <aside
         aria-label="Clinical Intelligence navigation"
-        className={`lg-clin-sidebar flex-col justify-between lg:flex lg:w-[188px] lg:shrink-0 ${
-          mobileOpen ? 'flex w-full' : 'hidden'
-        }`}
+        className={`lg-clin-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[188px]'
+        } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-2.5">
-          <div className="mb-3.5 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
-            <ClinicianHexLogo />
-            <p className="mt-1 font-display text-sm font-extrabold tracking-[0.16em] text-[#eaf7fc]">LIFELINE</p>
-            <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.34em] text-[#27e8f2]">GRID</p>
+          <div className={`mb-3.5 hidden items-center pt-1 lg:flex ${collapsed ? 'flex-col gap-2' : 'justify-between gap-2 px-1'}`}>
+            <div className={`flex items-center gap-2 ${collapsed ? 'flex-col gap-0' : ''}`}>
+              <ClinicianHexLogo />
+              {!collapsed && (
+                <div className="leading-tight">
+                  <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">LIFELINE</p>
+                  <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">GRID</p>
+                </div>
+              )}
+            </div>
+            <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          <nav className="flex flex-col items-start gap-1" aria-label="Clinician workspace sections">
+          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Clinician workspace sections">
             {NAV_ITEMS.map(({ id, label, icon }) => {
               const badge =
                 id === 'patients' && patientCount > 0
@@ -134,21 +143,26 @@ export function ClinicianSidebar({
                   inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
                   compact
                   forceExpanded={mobileOpen}
+                  forceCollapsed={collapsed && !mobileOpen}
                 />
               );
             })}
           </nav>
         </div>
 
-        <div className="hidden border-t border-[#17445b]/60 p-4 lg:block">
-          <div className="rounded-xl border border-[#4a3f8f]/50 bg-[#0d1c34]/90 p-3 text-center">
+        <div className={`hidden border-t border-[#17445b]/60 lg:block ${collapsed ? 'p-2.5' : 'p-4'}`}>
+          <div className={`rounded-xl border border-[#4a3f8f]/50 bg-[#0d1c34]/90 text-center ${collapsed ? 'p-2' : 'p-3'}`} title="Lifeline Grid — Clinical Intelligence">
             <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-[#7c5cfc]/45 bg-[#7c5cfc]/15 text-[#c4b5fd]">
               <Stethoscope className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
-            <p className="mt-2 font-display text-xs font-bold text-[#eaf7fc]">Lifeline Grid</p>
-            <p className="mt-0.5 text-[10px] leading-snug text-[#96b3c4]">
-              Advanced Healthcare Intelligence
-            </p>
+            {!collapsed && (
+              <>
+                <p className="mt-2 font-display text-xs font-bold text-[#eaf7fc]">Lifeline Grid</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-[#96b3c4]">
+                  Advanced Healthcare Intelligence
+                </p>
+              </>
+            )}
           </div>
         </div>
       </aside>

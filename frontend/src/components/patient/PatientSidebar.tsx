@@ -1,5 +1,6 @@
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
+import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   Bell,
   FileText,
@@ -72,6 +73,7 @@ export function PatientSidebar({
   onToggleMobile,
   onLogout,
 }: PatientSidebarProps) {
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_patient');
   const initials = getInitials(patientName);
   const cleanName = patientName.replace(/\s*\[DEMO\]/i, '');
 
@@ -107,23 +109,34 @@ export function PatientSidebar({
       {/* Sidebar rail (always visible lg+, collapsible drawer on mobile) */}
       <aside
         aria-label="Patient Dashboard navigation"
-        className={`lg-patient-sidebar flex-col justify-between text-white lg:flex lg:w-[196px] lg:shrink-0 ${
-          mobileOpen ? 'flex w-full' : 'hidden'
-        }`}
+        className={`lg-patient-sidebar flex-col justify-between text-white transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+        } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="flex flex-col p-3">
           {/* Desktop Brand Header */}
-          <div className="mb-4 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
-            <LifelineHexLogo />
-            <p className="mt-1 font-display text-sm font-extrabold tracking-[0.14em] text-white">
-              LIFELINE
-            </p>
-            <p className="-mt-1 font-display text-[10px] font-bold tracking-[0.34em] text-[#7EF0E5]">
-              GRID
-            </p>
+          <div className={`mb-4 hidden items-center pt-1 lg:flex ${collapsed ? 'flex-col gap-2' : 'justify-between gap-2'}`}>
+            <div className={`flex items-center gap-2 ${collapsed ? 'flex-col gap-0' : ''}`}>
+              <LifelineHexLogo />
+              {!collapsed && (
+                <div className="leading-tight">
+                  <p className="font-display text-sm font-extrabold tracking-[0.14em] text-white">
+                    LIFELINE
+                  </p>
+                  <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.3em] text-[#7EF0E5]">
+                    GRID
+                  </p>
+                </div>
+              )}
+            </div>
+            <SidebarCollapseButton
+              collapsed={collapsed}
+              onToggle={toggleCollapsed}
+              className="border-white/25 bg-white/10 text-[#d3ebea] hover:border-[#7EF0E5]/60 hover:bg-white/20 hover:text-white"
+            />
           </div>
 
-          <nav className="flex flex-col items-start gap-1" aria-label="Patient sections">
+          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Patient sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}
@@ -140,6 +153,7 @@ export function PatientSidebar({
                 activeLabelClassName="text-white"
                 inactiveButtonClassName="text-[#d3ebea] hover:bg-white/10 hover:text-white"
                 forceExpanded={mobileOpen}
+                forceCollapsed={collapsed && !mobileOpen}
               />
             ))}
           </nav>
@@ -147,28 +161,32 @@ export function PatientSidebar({
 
         {/* Bottom Patient Identity & Logout */}
         <div className="border-t border-white/12 p-3">
-          <div className="flex items-center gap-2.5 rounded-2xl bg-white/8 p-2.5">
+          <div className={`flex items-center rounded-2xl bg-white/8 ${collapsed ? 'justify-center p-1.5' : 'gap-2.5 p-2.5'}`} title={cleanName}>
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#7EF0E5]/55 bg-[#0a4a57] font-display text-xs font-bold text-white"
               aria-hidden="true"
             >
               {initials}
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-white">{cleanName}</p>
-              <p className="truncate font-mono text-[10px] text-[#9ad5d2]">
-                {patientRefCode ? `ID: ${patientRefCode}` : 'Patient Account'}
-              </p>
-            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-white">{cleanName}</p>
+                <p className="truncate font-mono text-[10px] text-[#9ad5d2]">
+                  {patientRefCode ? `ID: ${patientRefCode}` : 'Patient Account'}
+                </p>
+              </div>
+            )}
           </div>
 
           <button
             type="button"
             onClick={onLogout}
-            className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+            aria-label="Logout"
+            title="Logout"
+            className={`mt-3 flex w-full cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 ${collapsed ? 'px-0' : 'gap-2 px-4'}`}
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Logout</span>
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {!collapsed && <span>Logout</span>}
           </button>
         </div>
       </aside>

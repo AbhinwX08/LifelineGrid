@@ -1,5 +1,6 @@
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
+import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   Activity,
   BarChart3,
@@ -12,14 +13,12 @@ import {
   Scissors,
   Settings,
   Siren,
-  Truck,
   UserCheck,
   X,
 } from 'lucide-react';
 
 export type HospitalSectionId =
   | 'overview'
-  | 'ed'
   | 'incoming'
   | 'admissions'
   | 'beds'
@@ -43,8 +42,7 @@ const NAV_ITEMS: ReadonlyArray<{
   icon: typeof Home;
 }> = [
   { id: 'overview', label: 'Overview', icon: Home },
-  { id: 'ed', label: 'Emergency Department', icon: Siren },
-  { id: 'incoming', label: 'Incoming Ambulances', icon: Truck },
+  { id: 'incoming', label: 'ED & Incoming', icon: Siren },
   { id: 'admissions', label: 'Patient Admissions', icon: UserCheck },
   { id: 'beds', label: 'Bed Management', icon: BedDouble },
   { id: 'icu', label: 'ICU Management', icon: HeartPulse },
@@ -65,6 +63,7 @@ export function HospitalSidebar({
   mobileOpen,
   onToggleMobile,
 }: HospitalSidebarProps) {
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_hospital');
   const select = (id: HospitalSectionId) => {
     onSelectSection(id);
     if (mobileOpen) onToggleMobile();
@@ -93,18 +92,25 @@ export function HospitalSidebar({
 
       <aside
         aria-label="Hospital Operations navigation"
-        className={`lg-hosp-sidebar flex-col justify-between lg:flex lg:w-[196px] lg:shrink-0 ${
-          mobileOpen ? 'flex w-full' : 'hidden'
-        }`}
+        className={`lg-hosp-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[196px]'
+        } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-2.5">
-          <div className="mb-3.5 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
-            <HospitalHexLogo />
-            <p className="mt-1 font-display text-sm font-extrabold tracking-[0.16em] text-[#eaf7fc]">LIFELINE</p>
-            <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.34em] text-[#27e8f2]">GRID</p>
+          <div className={`mb-3.5 hidden items-center pt-1 lg:flex ${collapsed ? 'flex-col gap-2' : 'justify-between gap-2 px-1'}`}>
+            <div className={`flex items-center gap-2 ${collapsed ? 'flex-col gap-0' : ''}`}>
+              <HospitalHexLogo />
+              {!collapsed && (
+                <div className="leading-tight">
+                  <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">LIFELINE</p>
+                  <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">GRID</p>
+                </div>
+              )}
+            </div>
+            <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          <nav className="flex flex-col items-start gap-1" aria-label="Hospital sections">
+          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Hospital sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}
@@ -116,23 +122,26 @@ export function HospitalSidebar({
                 layoutId="lg-hosp-active-pill"
                 activePillClassName="lg-hosp-nav-active"
                 activeIconClassName="text-[#27e8f2]"
-                inactiveIconClassName={id === 'ed' ? 'text-[#ff7888]' : 'text-[#96b3c4]'}
+                inactiveIconClassName={id === 'incoming' ? 'text-[#ff7888]' : 'text-[#96b3c4]'}
                 activeLabelClassName="text-[#eaf7fc]"
                 inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
                 compact
                 forceExpanded={mobileOpen}
+                forceCollapsed={collapsed && !mobileOpen}
               />
             ))}
           </nav>
         </div>
 
-        <div className="hidden border-t border-[#17445b]/60 p-4 lg:block">
-          <div className="rounded-xl border border-[#17445b] bg-[#061c2a]/90 p-3 text-center">
+        <div className={`hidden border-t border-[#17445b]/60 lg:block ${collapsed ? 'p-2.5' : 'p-4'}`}>
+          <div className={`rounded-xl border border-[#17445b] bg-[#061c2a]/90 text-center ${collapsed ? 'p-2' : 'p-3'}`} title="Better Care. Together.">
             <Activity className="mx-auto h-5 w-5 text-[#27e8f2]" aria-hidden="true" />
-            <p className="mt-1.5 font-display text-xs font-bold text-[#eaf7fc]">
-              Better Care.
-              <span className="block text-[#27e8f2]">Together.</span>
-            </p>
+            {!collapsed && (
+              <p className="mt-1.5 font-display text-xs font-bold text-[#eaf7fc]">
+                Better Care.
+                <span className="block text-[#27e8f2]">Together.</span>
+              </p>
+            )}
           </div>
         </div>
       </aside>

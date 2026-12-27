@@ -1,5 +1,6 @@
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
+import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   BarChart3,
   Building2,
@@ -52,6 +53,7 @@ export function DispatcherSidebar({
   mobileOpen,
   onToggleMobile,
 }: DispatcherSidebarProps) {
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_dispatcher');
   const select = (id: DispatcherSectionId) => {
     onSelectSection(id);
     if (mobileOpen) onToggleMobile();
@@ -86,22 +88,29 @@ export function DispatcherSidebar({
       {/* Fixed Rail on Desktop, Drawer on Mobile */}
       <aside
         aria-label="Emergency Operations Center navigation"
-        className={`lg-dispatch-sidebar flex-col justify-between lg:flex lg:w-[180px] lg:shrink-0 ${
-          mobileOpen ? 'flex w-full' : 'hidden'
-        }`}
+        className={`lg-dispatch-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-[180px]'
+        } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-3">
-          <div className="mb-4 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
-            <DispatchHexLogo />
-            <p className="mt-1 font-display text-sm font-extrabold tracking-[0.16em] text-[#eaf7fc]">
-              LIFELINE
-            </p>
-            <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.34em] text-[#27e8f2]">
-              GRID
-            </p>
+          <div className={`mb-4 hidden items-center pt-1 lg:flex ${collapsed ? 'flex-col gap-2' : 'justify-between gap-2'}`}>
+            <div className={`flex items-center gap-2 ${collapsed ? 'flex-col gap-0' : ''}`}>
+              <DispatchHexLogo />
+              {!collapsed && (
+                <div className="leading-tight">
+                  <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">
+                    LIFELINE
+                  </p>
+                  <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">
+                    GRID
+                  </p>
+                </div>
+              )}
+            </div>
+            <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          <nav className="flex flex-col items-start gap-1" aria-label="Dispatcher sections">
+          <nav className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Dispatcher sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}
@@ -117,21 +126,24 @@ export function DispatcherSidebar({
                 activeLabelClassName="text-[#eaf7fc]"
                 inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
                 forceExpanded={mobileOpen}
+                forceCollapsed={collapsed && !mobileOpen}
               />
             ))}
           </nav>
         </div>
 
         {/* Bottom Tagline Matching Reference */}
-        <div className="hidden border-t border-[#17445b]/60 px-4 py-6 text-center lg:block">
-          <p className="font-display text-sm leading-snug font-bold text-[#eaf7fc]">
-            Saving Lives.
-            <span className="block text-[#27e8f2]">Together.</span>
-          </p>
-          <p className="mt-2 font-mono text-[9px] tracking-wider text-[#96b3c4] uppercase">
-            Synthetic Demo Mode
-          </p>
-        </div>
+        {!collapsed && (
+          <div className="hidden border-t border-[#17445b]/60 px-4 py-6 text-center lg:block">
+            <p className="font-display text-sm leading-snug font-bold text-[#eaf7fc]">
+              Saving Lives.
+              <span className="block text-[#27e8f2]">Together.</span>
+            </p>
+            <p className="mt-2 font-mono text-[9px] tracking-wider text-[#96b3c4] uppercase">
+              Synthetic Demo Mode
+            </p>
+          </div>
+        )}
       </aside>
     </>
   );
