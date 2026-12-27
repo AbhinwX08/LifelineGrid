@@ -11,6 +11,7 @@ import {
   type PatientSectionId,
 } from '../components/patient/PatientSidebar';
 import { PatientStayPreparedCard } from '../components/patient/PatientStayPreparedCard';
+import { PatientTrackingAndSharingPanel } from '../components/patient/PatientTrackingAndSharingPanel';
 import {
   PatientContactsView,
   PatientEmergencyView,
@@ -280,7 +281,12 @@ export function PatientDashboardPage() {
           ) : null}
 
           {activeSection === 'emergency' ? (
-            <PatientEmergencyView missions={missions} />
+            <div className="space-y-4">
+              <PatientTrackingAndSharingPanel
+                missionId={activeMission?.id ?? missions[0]?.id ?? null}
+              />
+              <PatientEmergencyView missions={missions} />
+            </div>
           ) : null}
 
           {activeSection === 'records' ? (

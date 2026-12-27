@@ -11,6 +11,7 @@ import { validateMissionTransition } from '../missions/mission.state-machine.js'
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import { estimateTravelFeasibility } from '../allocation/travel-estimation.service.js';
+import { reserveHospitalBedInTx } from '../hospitals/bed-ledger.service.js';
 import {
   ACTIONABLE_BY_HOSPITAL_STATUSES,
   ACTIVE_PENDING_STATUSES,
@@ -1002,6 +1003,11 @@ export async function acceptReferral(
     expectedVersion?: number;
     receivingInstructions?: string;
     capacityConfirmationState?: CapacityConfirmationState;
+    reserveBed?: boolean;
+    departmentId?: string;
+    bedCategory?: 'GENERAL' | 'ED' | 'ICU' | 'HDU' | 'ISOLATION' | 'PEDIATRIC';
+    reservationTtlMinutes?: number;
+    reservationIdempotencyKey?: string;
   }
 ) {
   const hospital = await resolveUserHospital(db, principal);
@@ -1066,12 +1072,21 @@ export async function acceptReferral(
       });
     }
 
-    const tokRes = await tx.query<{ id: string }>(
-      `SELECT id FROM referral_tokens WHERE referral_request_id = $1 ORDER BY created_at DESC LIMIT 1`,
+    const tokRes = await tx.query<{ id: string; token_state: string }>(
+      `SELECT id, token_state FROM referral_tokens WHERE referral_request_id = $1 ORDER BY version_number DESC, created_at DESC LIMIT 1`,
       [referralId]
     );
     if (!tokRes.rows[0]) {
       throw Errors.internal('Referral token missing for referral.');
+    }
+    if (
+      ['WITHDRAWN', 'CANCELLED', 'EXPIRED', 'SUPERSEDED'].includes(tokRes.rows[0].token_state)
+    ) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'REFERRAL_TOKEN_REVOKED',
+        message: `Referral cannot be accepted because its active token is ${tokRes.rows[0].token_state}.`,
+      });
     }
 
     // Separate fact: acceptance does NOT automatically prove confirmed capacity!
@@ -1200,19 +1215,64 @@ export async function acceptReferral(
       idempotencyBaseKey: `ref-accepted:${referralId}`,
     });
 
+    // Optional atomic bed reservation routed through canonical bed-ledger.service.ts
+    // inside the SAME transaction: if ledger lacks beds, acceptance rolls back!
+    let reservedBedId: string | null = null;
+    if (input.reserveBed) {
+      if (!input.departmentId || !input.bedCategory) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: 'departmentId and bedCategory are required when reserveBed=true.',
+        });
+      }
+      const bedResult = await reserveHospitalBedInTx(tx, principal, hospital.id, {
+        departmentId: input.departmentId,
+        bedCategory: input.bedCategory,
+        careMissionId: ref.care_mission_id,
+        referralRequestId: referralId,
+        ttlMinutes: input.reservationTtlMinutes,
+        idempotencyKey: input.reservationIdempotencyKey ?? null,
+        notes: `Atomic hold for referral ${referralId}`,
+      });
+      reservedBedId = bedResult.reservation.id;
+    }
+
     await tx.query(
-      `INSERT INTO audit_events (tenant_id, actor_user_id, actor_role, organization_id, action, entity_type, entity_id, reason, source, event_timestamp)
-       VALUES ($1,$2,$3,$4,'REFERRAL_ACCEPTED','referral_requests',$5,$6,'REFERRAL_ORCHESTRATOR',$7)`,
+      `INSERT INTO audit_events (tenant_id, actor_user_id, actor_role, organization_id, action, entity_type, entity_id, new_state_ref, reason, source, event_timestamp)
+       VALUES ($1,$2,$3,$4,'REFERRAL_ACCEPTED','referral_requests',$5,$6::jsonb,$7,'REFERRAL_ORCHESTRATOR',$8)`,
       [
         principal.tenantId,
         principal.userId,
         principal.role,
         hospital.organization_id,
         referralId,
+        JSON.stringify({
+          hospitalId: hospital.id,
+          capacityConfirmationState: capState,
+          bedReservationId: reservedBedId,
+        }),
         `Explicit hospital acceptance by ${hospital.name} (capacity state: ${capState}).`,
         nowIso,
       ]
     );
+
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: 'referral.accepted',
+      channelScope: 'MISSION',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: ref.care_mission_id,
+      payload: {
+        referralId,
+        hospitalId: hospital.id,
+        hospitalName: hospital.name,
+        capacityConfirmationState: capState,
+        bedReservationId: reservedBedId,
+      },
+      isSimulated: false,
+      occurredAt: nowIso,
+    });
   });
 
   for (const ev of outboxEvents) {
@@ -1967,4 +2027,138 @@ export async function getMyNotifications(
     [principal.tenantId, principal.userId]
   );
   return res.rows;
+}
+
+async function recordHospitalReferralMilestone(
+  db: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  referralId: string,
+  kind: 'RECEIVED' | 'REVIEW_STARTED',
+  note?: string
+) {
+  const hospital = await resolveUserHospital(db, principal);
+  const nowIso = new Date().toISOString();
+  const outboxEvents: OutboxBroadcast[] = [];
+
+  await db.withTransaction(async (tx) => {
+    const rRes = await tx.query<{
+      id: string;
+      care_mission_id: string;
+      receiving_hospital_id: string | null;
+      status: ReferralStatus;
+      tenant_id: string;
+      responsible_dispatcher_id: string | null;
+      created_by_user_id: string;
+    }>(
+      `SELECT rr.id, rr.care_mission_id, rr.receiving_hospital_id, rr.status,
+              cm.tenant_id, cm.responsible_dispatcher_id, rr.created_by_user_id
+       FROM referral_requests rr
+       JOIN care_missions cm ON cm.id = rr.care_mission_id
+       WHERE rr.id = $1`,
+      [referralId]
+    );
+    const ref = rRes.rows[0];
+    if (!ref || ref.tenant_id !== principal.tenantId) {
+      throw Errors.notFound('Referral not found.');
+    }
+    if (ref.receiving_hospital_id !== hospital.id) {
+      throw Errors.forbidden('You cannot act on a referral addressed to another hospital.');
+    }
+    if (!ACTIONABLE_BY_HOSPITAL_STATUSES.has(ref.status)) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'INVALID_REFERRAL_STATE',
+        message: `Cannot record ${kind} for referral in state ${ref.status}.`,
+      });
+    }
+
+    const missionEventType = kind === 'RECEIVED' ? 'referral_received' : 'referral_review_started';
+    const domainEventType = kind === 'RECEIVED' ? 'referral.received' : 'referral.review.started';
+    const auditAction =
+      kind === 'RECEIVED' ? 'REFERRAL_RECEIPT_ACKNOWLEDGED' : 'REFERRAL_REVIEW_STARTED';
+    const reason =
+      note?.trim() ||
+      (kind === 'RECEIVED'
+        ? `${hospital.name} acknowledged receipt of referral.`
+        : `${hospital.name} began operational review of referral.`);
+
+    outboxEvents.push(
+      await appendReferralMissionEvent(tx, {
+        missionId: ref.care_mission_id,
+        tenantId: principal.tenantId,
+        eventType: missionEventType,
+        actorUserId: principal.userId,
+        actorRole: principal.role,
+        organizationId: hospital.organization_id,
+        payload: { referralId, hospitalId: hospital.id, hospitalName: hospital.name },
+        reason,
+        visibilityScope: 'CARE_TEAM',
+        occurredAt: nowIso,
+      })
+    );
+
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: domainEventType,
+      channelScope: 'MISSION',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: ref.care_mission_id,
+      payload: { referralId, hospitalId: hospital.id, hospitalName: hospital.name },
+      isSimulated: false,
+      occurredAt: nowIso,
+    });
+
+    await tx.query(
+      `INSERT INTO audit_events (
+         tenant_id, actor_user_id, actor_role, organization_id,
+         action, entity_type, entity_id, reason, source, event_timestamp
+       ) VALUES ($1,$2,$3,$4,$5,'referral_requests',$6,$7,'REFERRAL_ORCHESTRATOR',$8)`,
+      [
+        principal.tenantId,
+        principal.userId,
+        principal.role,
+        hospital.organization_id,
+        auditAction,
+        referralId,
+        reason,
+        nowIso,
+      ]
+    );
+
+    const recipients = [ref.responsible_dispatcher_id ?? '', ref.created_by_user_id].filter(Boolean);
+    await dispatchInAppNotifications(tx, {
+      tenantId: principal.tenantId,
+      careMissionId: ref.care_mission_id,
+      referralRequestId: referralId,
+      recipientOrganizationId: hospital.organization_id,
+      recipientUserIds: recipients,
+      eventType: auditAction,
+      title: `${hospital.name}: ${kind === 'RECEIVED' ? 'Referral Received' : 'Review Started'}`,
+      body: reason,
+      idempotencyBaseKey: `ref-${kind.toLowerCase()}:${referralId}`,
+    });
+  });
+
+  for (const ev of outboxEvents) {
+    missionOutboxBus.publish(ev);
+  }
+  return getReferralDetailInternal(db, referralId);
+}
+
+export function acknowledgeReferralReceipt(
+  db: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  referralId: string,
+  note?: string
+) {
+  return recordHospitalReferralMilestone(db, principal, referralId, 'RECEIVED', note);
+}
+
+export function startReferralReview(
+  db: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  referralId: string,
+  note?: string
+) {
+  return recordHospitalReferralMilestone(db, principal, referralId, 'REVIEW_STARTED', note);
 }

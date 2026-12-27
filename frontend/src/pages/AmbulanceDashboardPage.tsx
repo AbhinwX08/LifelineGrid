@@ -37,6 +37,7 @@ import { CrewTopBar, type CrewConnectionLabel } from '../components/crew/CrewTop
 import { CrewMissionAndPatientCards } from '../components/crew/CrewMissionAndPatientCards';
 import { CrewBodyAndVitalsPanel } from '../components/crew/CrewBodyAndVitalsPanel';
 import { CrewMissionMapPanel } from '../components/crew/CrewMissionMapPanel';
+import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
 import { CrewBottomRow } from '../components/crew/CrewBottomRow';
 import { CrewClinicalCoordinationPanel } from '../components/crew/CrewClinicalCoordinationPanel';
 import '../styles/crew-dashboard.css';
@@ -382,8 +383,17 @@ export function AmbulanceDashboardPage() {
               </section>
             </div>
           ) : activeSection === 'navigation' ? (
-            /* 3. DEDICATED NAVIGATION VIEW (full height) */
-            <CrewMissionMapPanel mission={mission} vehicle={workspace.vehicle} compact={false} />
+            /* 3. DEDICATED NAVIGATION VIEW (full height + route intelligence) */
+            <div className="space-y-4">
+              <CrewMissionMapPanel mission={mission} vehicle={workspace.vehicle} compact={false} />
+              {mission?.id && (
+                <RouteIntelligencePanel
+                  missionId={mission.id}
+                  canManageRoute
+                  canRequestTrafficAssistance={false}
+                />
+              )}
+            </div>
           ) : activeSection === 'patient' ? (
             /* 4. DEDICATED PATIENT INFORMATION VIEW */
             <section className="lg-crew-panel p-5">

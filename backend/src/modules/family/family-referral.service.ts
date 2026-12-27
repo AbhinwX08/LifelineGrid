@@ -155,7 +155,11 @@ export async function getFamilyMissionStatusByToken(db: DatabaseClient, rawToken
             cm.latest_eta_min_seconds, cm.latest_eta_max_seconds,
             cm.latest_eta_source, cm.latest_eta_is_simulated,
             cm.updated_at,
-            EXISTS (SELECT 1 FROM ambulance_assignments aa WHERE aa.care_mission_id = cm.id) AS has_ambulance,
+            EXISTS (
+              SELECT 1 FROM ambulance_assignments aa
+              WHERE aa.care_mission_id = cm.id
+                AND aa.assignment_status NOT IN ('DECLINED', 'CANCELLED')
+            ) AS has_ambulance,
             rr.status AS referral_status,
             CASE WHEN rr.status IN ('ACCEPTED','HANDOVER_ACKNOWLEDGED') THEN h.name ELSE NULL END AS accepted_hospital_name,
             fr.request_reference AS open_second_referral_ref,

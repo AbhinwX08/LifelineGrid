@@ -1,0 +1,325 @@
+import { RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  configureBedLedgerApi,
+  fetchBedLedgerSummaryApi,
+  reconcileBedLedgerApi,
+  transitionBedReservationApi,
+  type BedCategory,
+  type BedLedgerSummaryPayload,
+  type HospitalDepartmentCapacity,
+} from '../../services/hospital-ops.service';
+
+const BED_CATEGORIES: BedCategory[] = ['ED', 'ICU', 'GENERAL', 'HDU', 'ISOLATION', 'PEDIATRIC'];
+
+export function HospitalBedLedgerPanel({
+  departments,
+}: {
+  departments: HospitalDepartmentCapacity[];
+}) {
+  const [summary, setSummary] = useState<BedLedgerSummaryPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [cfgDept, setCfgDept] = useState('');
+  const [cfgCat, setCfgCat] = useState<BedCategory>('ICU');
+  const [cfgTotal, setCfgTotal] = useState('4');
+
+  const deptMap = new Map(departments.map((d) => [d.department_id, d.display_name]));
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setErr(null);
+    try {
+      const data = await fetchBedLedgerSummaryApi(signal);
+      setSummary(data);
+    } catch (e) {
+      if (!signal?.aborted) {
+        setErr(e instanceof Error ? e.message : 'Unable to load atomic bed ledger.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  useEffect(() => {
+    if (!cfgDept && departments[0]) {
+      setCfgDept(departments[0].department_id);
+    }
+  }, [cfgDept, departments]);
+
+  async function handleConfigure(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cfgDept) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await configureBedLedgerApi({
+        departmentId: cfgDept,
+        bedCategory: cfgCat,
+        totalBeds: Number(cfgTotal),
+        reason: 'Configured via hospital bed management dashboard',
+      });
+      setMsg(`Updated ${cfgCat} ledger capacity to ${cfgTotal}.`);
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Unable to configure bed ledger.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTransition(
+    reservationId: string,
+    action: 'ADMIT' | 'DISCHARGE' | 'RELEASE' | 'CANCEL'
+  ) {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await transitionBedReservationApi(reservationId, action);
+      setMsg(`Reservation ${action.toLowerCase()} completed.`);
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Unable to update reservation.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReconcile() {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const rep = await reconcileBedLedgerApi();
+      setMsg(
+        `Reconciled ${rep.checkedLedgers} ledger(s): ${rep.expiredReleasedCount} expired hold(s) released (${rep.isConsistent ? 'consistent' : 'discrepancy found'}).`
+      );
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Unable to reconcile bed ledger.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="lg-hosp-panel space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
+            Atomic Bed Ledger &amp; Reservations
+          </h2>
+          <p className="text-xs text-[#96b3c4]">
+            {summary?.disclaimer ??
+              'Synthetic demonstration bed ledger — reservation does not equal admission.'}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={busy || loading || !summary?.available}
+            onClick={() => void handleReconcile()}
+            className="cursor-pointer rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-1.5 text-xs font-semibold text-[#7ef2d4] disabled:opacity-40"
+          >
+            Reconcile Expired
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void load()}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-1.5 text-xs text-[#eaf7fc] disabled:opacity-40"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {err ? (
+        <p role="alert" className="rounded-lg bg-[#ff4d61]/18 p-2.5 text-xs text-[#ff9aa6]">
+          {err}
+        </p>
+      ) : null}
+      {msg ? (
+        <p role="status" className="rounded-lg bg-[#00c99a]/18 p-2.5 text-xs text-[#7ef2d4]">
+          {msg}
+        </p>
+      ) : null}
+
+      {summary && !summary.available ? (
+        <div className="rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3 text-xs text-[#fde68a]">
+          <strong>LEDGER_UNAVAILABLE:</strong> Migration <code>0017_hospital_bed_ledger.sql</code> is
+          not applied in this database environment. Capacity is intentionally not fabricated.
+        </div>
+      ) : null}
+
+      {summary?.available ? (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {[
+              ['Registered', summary.totals.totalBeds, 'text-[#eaf7fc]'],
+              ['Occupied', summary.totals.occupiedBeds, 'text-[#a9c2d0]'],
+              ['Reserved', summary.totals.reservedBeds, 'text-[#fbbf24]'],
+              ['Available', summary.totals.availableBeds, 'text-[#7ef2d4]'],
+              ['Expired Holds', summary.totals.expiredPendingCount, 'text-[#ff9aa6]'],
+            ].map(([label, val, color]) => (
+              <div
+                key={String(label)}
+                className="rounded-lg border border-[#17445b]/80 bg-[#061a2b]/80 p-3"
+              >
+                <p className="font-mono text-[10px] uppercase text-[#96b3c4]">{label}</p>
+                <p className={`mt-1 font-mono text-lg font-bold ${color}`}>{val}</p>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleConfigure} className="grid gap-2 sm:grid-cols-[1fr_130px_90px_auto]">
+            <select
+              value={cfgDept}
+              onChange={(e) => setCfgDept(e.target.value)}
+              className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+            >
+              {departments.map((d) => (
+                <option key={d.department_id} value={d.department_id}>
+                  {d.display_name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={cfgCat}
+              onChange={(e) => setCfgCat(e.target.value as BedCategory)}
+              className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+            >
+              {BED_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={0}
+              max={5000}
+              value={cfgTotal}
+              onChange={(e) => setCfgTotal(e.target.value)}
+              className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+            />
+            <button
+              type="submit"
+              disabled={busy || !cfgDept}
+              className="cursor-pointer rounded-lg bg-[#00c99a] px-3 py-1.5 text-xs font-bold text-[#04241c] disabled:opacity-40"
+            >
+              Save Ledger
+            </button>
+          </form>
+
+          {summary.ledgers.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-[#eaf7fc]">
+                <thead>
+                  <tr className="border-b border-[#17445b] font-mono text-[10px] uppercase text-[#96b3c4]">
+                    <th className="py-2 pr-3">Department</th>
+                    <th className="py-2 pr-3">Category</th>
+                    <th className="py-2 pr-3">Total</th>
+                    <th className="py-2 pr-3">Occupied</th>
+                    <th className="py-2 pr-3">Reserved</th>
+                    <th className="py-2">Available</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#17445b]/60">
+                  {summary.ledgers.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-2 pr-3">{deptMap.get(l.department_id) ?? l.department_id}</td>
+                      <td className="py-2 pr-3 font-mono">{l.bed_category}</td>
+                      <td className="py-2 pr-3 font-mono">{l.total_beds}</td>
+                      <td className="py-2 pr-3 font-mono">{l.occupied_beds}</td>
+                      <td className="py-2 pr-3 font-mono text-[#fbbf24]">{l.reserved_beds}</td>
+                      <td className="py-2 font-mono font-bold text-[#7ef2d4]">{l.available_beds}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-xs text-[#96b3c4]">No category bed ledgers configured yet.</p>
+          )}
+
+          {summary.activeReservations.length > 0 ? (
+            <div className="space-y-2 pt-2">
+              <h3 className="font-mono text-[11px] font-bold uppercase text-[#96b3c4]">
+                Active Reservations &amp; Admitted Beds
+              </h3>
+              {summary.activeReservations.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#17445b]/80 bg-[#061a2b]/70 p-2.5 text-xs"
+                >
+                  <div>
+                    <span className="font-mono font-bold text-[#eaf7fc]">{r.bed_category}</span>{' '}
+                    <span className="rounded bg-[#17445b] px-1.5 py-0.5 font-mono text-[10px] text-[#7ef2d4]">
+                      {r.status}
+                    </span>
+                    {r.expires_at && r.status === 'RESERVED' ? (
+                      <span className="ml-2 text-[11px] text-[#96b3c4]">
+                        Expires {new Date(r.expires_at).toLocaleTimeString()}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex gap-1.5">
+                    {r.status === 'RESERVED' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleTransition(r.id, 'ADMIT')}
+                          className="cursor-pointer rounded bg-[#00c99a] px-2 py-1 text-[10px] font-bold text-[#04241c]"
+                        >
+                          Admit (Consume)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleTransition(r.id, 'RELEASE')}
+                          className="cursor-pointer rounded border border-[#17445b] px-2 py-1 text-[10px] text-[#eaf7fc]"
+                        >
+                          Release
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleTransition(r.id, 'CANCEL')}
+                          className="cursor-pointer rounded border border-[#ff4d61]/50 px-2 py-1 text-[10px] text-[#ff9aa6]"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleTransition(r.id, 'DISCHARGE')}
+                        className="cursor-pointer rounded border border-[#17445b] px-2 py-1 text-[10px] text-[#eaf7fc]"
+                      >
+                        Discharge
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

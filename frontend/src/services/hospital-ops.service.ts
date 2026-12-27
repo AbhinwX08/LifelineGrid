@@ -92,3 +92,89 @@ export async function recordDepartmentCapacityApi(payload: {
   const res = await apiPost('/hospitals/me/capacity', payload);
   return res.data;
 }
+
+export type BedCategory = 'GENERAL' | 'ED' | 'ICU' | 'HDU' | 'ISOLATION' | 'PEDIATRIC';
+
+export interface BedLedgerSummaryPayload {
+  available: boolean;
+  status: 'LEDGER_ACTIVE' | 'LEDGER_UNAVAILABLE' | 'NOT_CONFIGURED';
+  isSynthetic: boolean;
+  disclaimer: string;
+  totals: {
+    totalBeds: number;
+    occupiedBeds: number;
+    reservedBeds: number;
+    availableBeds: number;
+    expiredPendingCount: number;
+  };
+  ledgers: Array<{
+    id: string;
+    department_id: string;
+    bed_category: BedCategory;
+    total_beds: number;
+    reserved_beds: number;
+    occupied_beds: number;
+    available_beds: number;
+    version_number: number;
+    updated_at: string;
+  }>;
+  activeReservations: Array<{
+    id: string;
+    department_id: string;
+    bed_category: BedCategory;
+    care_mission_id: string | null;
+    referral_request_id: string | null;
+    status: 'RESERVED' | 'ADMITTED' | 'DISCHARGED' | 'RELEASED' | 'EXPIRED' | 'CANCELLED';
+    reserved_at: string;
+    expires_at: string | null;
+    notes: string | null;
+  }>;
+}
+
+export async function fetchBedLedgerSummaryApi(
+  signal?: AbortSignal
+): Promise<BedLedgerSummaryPayload> {
+  const res = await apiGet<BedLedgerSummaryPayload>('/hospitals/me/beds', signal);
+  return res.data;
+}
+
+export async function configureBedLedgerApi(payload: {
+  departmentId: string;
+  bedCategory: BedCategory;
+  totalBeds: number;
+  reason?: string;
+}) {
+  const res = await apiPost('/hospitals/me/beds/configure', payload);
+  return res.data;
+}
+
+export async function reserveHospitalBedApi(payload: {
+  departmentId: string;
+  bedCategory: BedCategory;
+  ttlMinutes?: number;
+  notes?: string;
+}) {
+  const res = await apiPost('/hospitals/me/beds/reservations', payload);
+  return res.data;
+}
+
+export async function transitionBedReservationApi(
+  reservationId: string,
+  action: 'ADMIT' | 'DISCHARGE' | 'RELEASE' | 'CANCEL',
+  reason?: string
+) {
+  const res = await apiPost(`/hospitals/me/beds/reservations/${reservationId}/transition`, {
+    action,
+    reason,
+  });
+  return res.data;
+}
+
+export async function reconcileBedLedgerApi() {
+  const res = await apiPost<{
+    expiredReleasedCount: number;
+    checkedLedgers: number;
+    isConsistent: boolean;
+  }>('/hospitals/me/beds/reconcile', {});
+  return res.data;
+}

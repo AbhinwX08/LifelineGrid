@@ -27,6 +27,9 @@ const StyleGuidePage = lazy(() =>
 const PublicStatsPage = lazy(() =>
   import('../pages/PublicStatsPage').then((m) => ({ default: m.PublicStatsPage }))
 );
+const TrustPortalPage = lazy(() =>
+  import('../pages/TrustPortalPage').then((m) => ({ default: m.TrustPortalPage }))
+);
 const WorkspaceSelectorPage = lazy(() =>
   import('../pages/WorkspaceSelectorPage').then((m) => ({ default: m.WorkspaceSelectorPage }))
 );
@@ -67,6 +70,7 @@ export function AppRouter() {
             <Route path="/intake" element={<EmergencyIntakePage />} />
             <Route path="/family-status" element={<FamilyStatusPage />} />
             <Route path="/public-stats" element={<PublicStatsPage />} />
+            <Route path="/trust" element={<TrustPortalPage />} />
             <Route path="/style-guide" element={<StyleGuidePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/access-denied" element={<AccessDeniedPage />} />

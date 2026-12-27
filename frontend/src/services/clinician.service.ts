@@ -290,3 +290,84 @@ export async function submitClinicianReviewApi(
   }>(`/clinicians/packets/${encodeURIComponent(referralId)}/review`, payload);
   return res.data;
 }
+
+export interface HandoverSummaryPayload {
+  generatedAt: string;
+  disclaimer: string;
+  missionId: string;
+  missionCode: string;
+  missionState: string;
+  referralId: string;
+  referralStatus: string;
+  receivingHospital: { id: string; name: string } | null;
+  milestones: {
+    referralAccepted: boolean;
+    ambulanceArrived: boolean;
+    handoverRecorded: boolean;
+    admissionRecorded: boolean;
+  };
+  clinicalFacts: {
+    patientReference: string;
+    patientDisplayName: string;
+    incidentCategory: string;
+    reportedSeverity: string;
+    allergies: string;
+    medicationHistory: string;
+    requiredCapabilityCode: string;
+    clinicalPriorityBasis: string;
+    coordinationNotes: string;
+    locationLabel: string;
+  };
+  transport: {
+    vehicleCode: string;
+    assignmentStatus: string;
+    hasGpsLocation: boolean;
+    lastLocationAt: string;
+    etaMinSeconds: number | null;
+    etaMaxSeconds: number | null;
+    etaSource: string;
+    isSimulatedEta: boolean;
+  } | null;
+  preliminaryCareOffer: {
+    id: string;
+    version_number: number;
+    status: string;
+    proposed_care_pathway: string;
+    preparation_status: string;
+    readiness_state: string;
+    is_clinical_order: false;
+  } | null;
+  handoverRecords: Array<{
+    id: string;
+    handover_status: string;
+    exception_reason: string | null;
+    handover_notes: string | null;
+    handed_over_at: string;
+  }>;
+}
+
+export async function fetchHandoverSummaryApi(
+  referralId: string,
+  signal?: AbortSignal
+): Promise<HandoverSummaryPayload> {
+  const res = await apiGet<HandoverSummaryPayload>(
+    `/clinicians/packets/${encodeURIComponent(referralId)}/handover-summary`,
+    signal
+  );
+  return res.data;
+}
+
+export async function recordClinicalHandoverApi(
+  referralId: string,
+  payload: {
+    handoverStatus: 'ACKNOWLEDGED' | 'EXCEPTION_HANDOVER';
+    handoverNotes?: string;
+    exceptionReason?: string;
+  }
+) {
+  const res = await apiPost<{
+    handover: { id: string; handover_status: string; handed_over_at: string };
+    notice: string;
+  }>(`/clinicians/packets/${encodeURIComponent(referralId)}/handover`, payload);
+  return res.data;
+}

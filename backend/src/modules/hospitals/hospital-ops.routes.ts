@@ -4,12 +4,19 @@ import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import {
+  getHospitalCapabilitiesView,
+  updateHospitalCapabilityStatus,
+  verifyHospitalCapability,
+} from '../referrals/hospital-matching.service.js';
 import { getMyHospitalIdentity } from '../referrals/referral.service.js';
 import {
   configureBedLedger,
+  getHospitalBedLedgerEvents,
   getHospitalBedLedgerSummary,
+  reconcileHospitalBedLedger,
   reserveHospitalBed,
   transitionBedReservation,
 } from './bed-ledger.service.js';
@@ -307,5 +314,117 @@ hospitalOpsRouter.post(
       req.body.reason
     );
     sendSuccess(res, 200, result);
+  }
+);
+
+const HospitalSelfCapabilityUpdateSchema = z.object({
+  capabilityCode: z.string().trim().min(2).max(60),
+  verificationState: z.enum(['REPORTED', 'UNKNOWN', 'SUSPENDED_OUT_OF_SERVICE', 'STALE']),
+  reason: z.string().trim().max(300).optional(),
+});
+
+// GET /api/v1/hospitals/me/capabilities — structured capabilities, freshness & bed-ledger status
+hospitalOpsRouter.get('/me/capabilities', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const view = await getHospitalCapabilitiesView(db, principal.tenantId, hospitalBase.id);
+  sendSuccess(res, 200, view);
+});
+
+// POST /api/v1/hospitals/me/capabilities — self-reported update (cannot self-stamp VERIFIED_CURRENT)
+hospitalOpsRouter.post(
+  '/me/capabilities',
+  requireCsrf,
+  validateRequest({ body: HospitalSelfCapabilityUpdateSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const capability = await updateHospitalCapabilityStatus(
+      db,
+      principal,
+      hospitalBase.id,
+      req.body
+    );
+    sendSuccess(res, 200, { capability });
+  }
+);
+
+const AdminVerifyCapabilitySchema = z.object({
+  verificationState: z.enum(['VERIFIED_CURRENT', 'STALE', 'SUSPENDED_OUT_OF_SERVICE', 'UNKNOWN']),
+  evidenceReference: z.string().trim().min(3).max(200),
+  reason: z.string().trim().max(300).optional(),
+});
+
+// GET /api/v1/hospitals/me/beds/events — immutable bed-ledger audit history
+hospitalOpsRouter.get('/me/beds/events', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const limitRaw = Number(req.query['limit']);
+  const events = await getHospitalBedLedgerEvents(
+    db,
+    principal.tenantId,
+    hospitalBase.id,
+    Number.isFinite(limitRaw) ? limitRaw : 50
+  );
+  sendSuccess(res, 200, events);
+});
+
+// POST /api/v1/hospitals/me/beds/reconcile — idempotent expiry & invariant check
+hospitalOpsRouter.post('/me/beds/reconcile', requireCsrf, async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const report = await reconcileHospitalBedLedger(db, principal, hospitalBase.id);
+  sendSuccess(res, 200, report);
+});
+
+// Mounted at /api/v1/admin/hospitals (strictly ADMIN-only, preserves audit trail & domain events)
+export const hospitalCapabilityAdminRouter = Router();
+hospitalCapabilityAdminRouter.use(requireAuth, requireRoles('ADMIN'));
+hospitalCapabilityAdminRouter.param('hospitalId', validateUuidParam('hospitalId'));
+
+hospitalCapabilityAdminRouter.post(
+  '/:hospitalId/beds/reconcile',
+  requireCsrf,
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalId = String(req.params['hospitalId'] ?? '');
+    const check = await db.query<{ tenant_id: string }>(
+      `SELECT tenant_id FROM hospitals WHERE id = $1 LIMIT 1`,
+      [hospitalId]
+    );
+    if (!check.rows[0] || check.rows[0].tenant_id !== principal.tenantId) {
+      throw new AppError({
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Hospital not found.',
+      });
+    }
+    const report = await reconcileHospitalBedLedger(db, principal, hospitalId);
+    sendSuccess(res, 200, report);
+  }
+);
+
+hospitalCapabilityAdminRouter.post(
+  '/:hospitalId/capabilities/:capabilityCode/verify',
+  requireCsrf,
+  validateRequest({ body: AdminVerifyCapabilitySchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalId = String(req.params['hospitalId'] ?? '');
+    const capabilityCode = String(req.params['capabilityCode'] ?? '');
+    const capability = await verifyHospitalCapability(
+      db,
+      principal,
+      hospitalId,
+      capabilityCode,
+      req.body
+    );
+    sendSuccess(res, 200, { capability });
   }
 );

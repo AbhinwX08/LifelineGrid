@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
+import { HospitalBedLedgerPanel } from '../components/hospital/HospitalBedLedgerPanel';
 import { HospitalBottomRow } from '../components/hospital/HospitalBottomRow';
 import { HospitalCampusVisual } from '../components/hospital/HospitalCampusVisual';
 import { HospitalKpiRow } from '../components/hospital/HospitalKpiRow';
@@ -241,7 +242,9 @@ export function HospitalDashboardPage() {
           ) : null}
 
           {activeSection === 'beds' ? (
-            <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+            <div className="space-y-4">
+              <HospitalBedLedgerPanel departments={depts} />
+              <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
               <div className="lg-hosp-panel p-5">
                 <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
                   Bed Management (Latest Reported Snapshots)
@@ -332,6 +335,7 @@ export function HospitalDashboardPage() {
                   {savingCap ? 'Saving…' : 'Record Snapshot'}
                 </button>
               </form>
+              </div>
             </div>
           ) : null}
 

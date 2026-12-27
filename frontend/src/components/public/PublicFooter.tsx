@@ -49,6 +49,8 @@ const FOOTER_COLUMNS = [
       { label: 'Platform Features', to: '/#ecosystem' },
       { label: 'Style Guide', to: '/style-guide' },
       { label: 'Family Status', to: '/family-status' },
+      { label: 'Trust & FAQ', to: '/trust' },
+      { label: 'Public Stats', to: '/public-stats' },
       { label: 'Contact', to: '/#contact' },
     ],
   },

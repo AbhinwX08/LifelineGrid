@@ -1,0 +1,9 @@
+{
+  "name": "LifelineGrid Emergency Coordination (Prototype)",
+  "short_name": "LifelineGrid",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#061a2b",
+  "theme_color": "#00a99d",
+  "description": "Synthetic emergency coordination prototype with low-connectivity draft resilience. Never replaces official emergency numbers (112 / 108)."
+}

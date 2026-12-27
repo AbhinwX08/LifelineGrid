@@ -1,10 +1,13 @@
 import { Outlet, useLocation } from 'react-router-dom';
+import { ProjectFaqChatbot } from '../components/chatbot/ProjectFaqChatbot';
 import { PublicFooter } from '../components/public/PublicFooter';
 import { PublicHeader } from '../components/public/PublicHeader';
 
 export function PublicLayout() {
   const { pathname } = useLocation();
   const isFullBleedHome = pathname === '/';
+  // Never obscure the emergency intake form with the FAQ launcher
+  const showFaqWidget = pathname !== '/intake';
 
   return (
     <div
@@ -25,6 +28,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <PublicFooter />
+      {showFaqWidget && <ProjectFaqChatbot />}
     </div>
   );
 }

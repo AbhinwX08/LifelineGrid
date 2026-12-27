@@ -5,10 +5,28 @@ import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
+import { createRateLimiter } from '../../common/middleware/rate-limit.js';
 import { requireUuidParam, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
-import { getHospitalRecommendationsForMission } from './hospital-matching.service.js';
+import {
+  listReferralTokenHistory,
+  revokeReferralToken,
+  rotateReferralToken,
+  validateReferralTokenForAuthenticatedHospital,
+} from './referral-token.service.js';
+import {
+  acknowledgeCareOffer,
+  createOrReviseCareOffer,
+  getAcceptedHospitalForMission,
+  listReferralCareOffers,
+  withdrawCareOffer,
+} from './care-offer.service.js';
+import {
+  getHospitalRecommendationsForMission,
+  reevaluateHospitalRecommendations,
+} from './hospital-matching.service.js';
 import {
   acceptReferral,
+  acknowledgeReferralReceipt,
   cancelReferral,
   createReferral,
   declineReferral,
@@ -20,6 +38,7 @@ import {
   listMissionReferrals,
   requestClarification,
   respondClarification,
+  startReferralReview,
   updateArrivalStatus,
   updateReferralEta,
 } from './referral.service.js';
@@ -56,8 +75,56 @@ const AcceptReferralSchema = z
     expectedVersion: z.number().int().min(1).optional(),
     receivingInstructions: z.string().trim().max(500).optional(),
     capacityConfirmationState: z.enum(CAPACITY_CONFIRMATION_STATES).optional(),
+    reserveBed: z.boolean().optional(),
+    departmentId: z.string().uuid().optional(),
+    bedCategory: z.enum(['GENERAL', 'ED', 'ICU', 'HDU', 'ISOLATION', 'PEDIATRIC']).optional(),
+    reservationTtlMinutes: z.number().int().min(5).max(240).optional(),
+    reservationIdempotencyKey: z.string().trim().min(3).max(120).optional(),
   })
   .optional();
+
+const MilestoneNoteSchema = z
+  .object({
+    note: z.string().trim().max(400).optional(),
+  })
+  .optional();
+
+const CreateCareOfferSchema = z.object({
+  status: z.enum(['DRAFT', 'SUBMITTED']).optional(),
+  receivingDepartmentId: z.string().uuid().optional().nullable(),
+  bedReservationId: z.string().uuid().optional().nullable(),
+  availableSpecialty: z.string().trim().max(120).optional().nullable(),
+  proposedCarePathway: z.string().trim().min(5).max(800),
+  preparationStatus: z.enum(['NOT_STARTED', 'PREPARING', 'READY', 'CONSTRAINED', 'UNKNOWN']),
+  readinessState: z.enum(['ESTIMATED', 'CONFIRMED_OPERATIONAL', 'PENDING_CONFIRMATION']),
+  operationalInstructions: z.string().trim().max(500).optional().nullable(),
+  arrivalCoordinationNote: z.string().trim().max(400).optional().nullable(),
+  responsibleTeam: z.string().trim().max(120).optional().nullable(),
+  idempotencyKey: z.string().trim().min(3).max(120).optional().nullable(),
+});
+
+const WithdrawCareOfferSchema = z.object({
+  reason: z.string().trim().min(3).max(400),
+});
+
+const RotateTokenSchema = z.object({
+  reason: z.string().trim().min(5).max(400),
+  ttlMinutes: z.number().int().min(5).max(240).optional(),
+});
+
+const RevokeTokenSchema = z.object({
+  reason: z.string().trim().min(5).max(400),
+});
+
+const ValidateTokenSchema = z.object({
+  token: z.string().trim().min(10).max(200),
+});
+
+const tokenValidationRateLimiter = createRateLimiter({
+  name: 'referral-token-validate',
+  windowMs: 60_000,
+  limit: 30,
+});
 
 const DeclineReferralSchema = z.object({
   declineReasonCode: z.enum(DECLINE_REASON_CODES),
@@ -93,6 +160,22 @@ const UpdateArrivalSchema = z.object({
   arrivalStatus: z.enum(ARRIVAL_STATUSES),
 });
 
+const ReevaluateHospitalsSchema = z
+  .object({
+    requiredCapabilityCode: z.string().trim().min(2).max(60).optional(),
+    requiredDepartmentCode: z.string().trim().min(2).max(60).optional(),
+    requiredServiceCodes: z.array(z.string().trim().min(2).max(60)).max(10).optional(),
+    requireIcu: z.boolean().optional(),
+    requireSpecialistOnDuty: z.boolean().optional(),
+    preferAffordability: z.boolean().optional(),
+    useRoutingProvider: z.boolean().optional(),
+    correlationId: z.string().trim().min(2).max(120).optional(),
+    reason: z.string().trim().min(3).max(400).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+    offset: z.number().int().min(0).max(1000).optional(),
+  })
+  .optional();
+
 // Mounted at /api/v1/missions/:missionId/hospitals
 export const missionHospitalsRouter = Router({ mergeParams: true });
 missionHospitalsRouter.use(
@@ -104,6 +187,8 @@ missionHospitalsRouter.use(
 missionHospitalsRouter.get('/recommendations', async (req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
+  const limitRaw = Number(req.query['limit']);
+  const offsetRaw = Number(req.query['offset']);
   const data = await getHospitalRecommendationsForMission(
     db,
     principal.tenantId,
@@ -113,10 +198,37 @@ missionHospitalsRouter.get('/recommendations', async (req, res) => {
         typeof req.query['requiredCapabilityCode'] === 'string'
           ? req.query['requiredCapabilityCode']
           : undefined,
+      requiredDepartmentCode:
+        typeof req.query['requiredDepartmentCode'] === 'string'
+          ? req.query['requiredDepartmentCode']
+          : undefined,
+      requireIcu: req.query['requireIcu'] === 'true',
+      requireSpecialistOnDuty: req.query['requireSpecialistOnDuty'] === 'true',
+      preferAffordability: req.query['preferAffordability'] === 'true',
+      useRoutingProvider: req.query['useRoutingProvider'] === 'true',
+      limit: Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : undefined,
+      offset: Number.isFinite(offsetRaw) && offsetRaw >= 0 ? offsetRaw : undefined,
     }
   );
   sendSuccess(res, 200, data);
 });
+
+missionHospitalsRouter.post(
+  '/recommendations/reevaluate',
+  requireCsrf,
+  validateRequest({ body: ReevaluateHospitalsSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const data = await reevaluateHospitalRecommendations(
+      db,
+      principal,
+      param(req, 'missionId'),
+      req.body
+    );
+    sendSuccess(res, 200, data);
+  }
+);
 
 // Mounted at /api/v1/missions/:missionId/referrals
 export const missionReferralsRouter = Router({ mergeParams: true });
@@ -147,6 +259,17 @@ missionReferralsRouter.post(
     sendSuccess(res, result.deduplicated ? 200 : 201, result);
   }
 );
+
+// Mounted at /api/v1/missions/:missionId/accepted-hospital
+export const missionAcceptedHospitalRouter = Router({ mergeParams: true });
+missionAcceptedHospitalRouter.use(requireAuth, requireUuidParam('missionId'));
+
+missionAcceptedHospitalRouter.get('/', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const data = await getAcceptedHospitalForMission(db, principal, param(req, 'missionId'));
+  sendSuccess(res, 200, data);
+});
 
 // Mounted at /api/v1/missions/:missionId/referral-timeline
 export const missionReferralTimelineRouter = Router({ mergeParams: true });
@@ -183,6 +306,8 @@ hospitalReferralsRouter.get('/:hospitalId/incoming-referrals', async (req, res) 
 export const referralsRouter = Router();
 referralsRouter.use(requireAuth);
 referralsRouter.param('referralId', validateUuidParam('referralId'));
+referralsRouter.param('offerId', validateUuidParam('offerId'));
+referralsRouter.param('tokenId', validateUuidParam('tokenId'));
 
 referralsRouter.get('/meta/my-hospital', requireRoles('HOSPITAL'), async (_req, res) => {
   const db = await requireDb();
@@ -204,6 +329,42 @@ referralsRouter.get('/:referralId', async (req, res) => {
   const referral = await getReferralDetail(db, principal, param(req, 'referralId'));
   sendSuccess(res, 200, { referral });
 });
+
+referralsRouter.post(
+  '/:referralId/acknowledge-receipt',
+  requireCsrf,
+  requireRoles('HOSPITAL'),
+  validateRequest({ body: MilestoneNoteSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const referral = await acknowledgeReferralReceipt(
+      db,
+      principal,
+      param(req, 'referralId'),
+      req.body?.note
+    );
+    sendSuccess(res, 200, { referral });
+  }
+);
+
+referralsRouter.post(
+  '/:referralId/start-review',
+  requireCsrf,
+  requireRoles('HOSPITAL'),
+  validateRequest({ body: MilestoneNoteSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const referral = await startReferralReview(
+      db,
+      principal,
+      param(req, 'referralId'),
+      req.body?.note
+    );
+    sendSuccess(res, 200, { referral });
+  }
+);
 
 referralsRouter.post(
   '/:referralId/accept',
@@ -313,5 +474,125 @@ referralsRouter.post(
       req.body.arrivalStatus
     );
     sendSuccess(res, 200, { referral });
+  }
+);
+
+referralsRouter.get('/:referralId/care-offers', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const result = await listReferralCareOffers(db, principal, param(req, 'referralId'));
+  sendSuccess(res, 200, result);
+});
+
+referralsRouter.post(
+  '/:referralId/care-offers',
+  requireCsrf,
+  requireRoles('HOSPITAL'),
+  validateRequest({ body: CreateCareOfferSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const result = await createOrReviseCareOffer(
+      db,
+      principal,
+      param(req, 'referralId'),
+      req.body
+    );
+    sendSuccess(res, result.deduplicated ? 200 : 201, result);
+  }
+);
+
+referralsRouter.post(
+  '/:referralId/care-offers/:offerId/acknowledge',
+  requireCsrf,
+  requireRoles('DISPATCHER', 'CLINICIAN', 'ADMIN'),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const offer = await acknowledgeCareOffer(
+      db,
+      principal,
+      param(req, 'referralId'),
+      param(req, 'offerId')
+    );
+    sendSuccess(res, 200, { offer });
+  }
+);
+
+referralsRouter.post(
+  '/:referralId/care-offers/:offerId/withdraw',
+  requireCsrf,
+  requireRoles('HOSPITAL'),
+  validateRequest({ body: WithdrawCareOfferSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const offer = await withdrawCareOffer(
+      db,
+      principal,
+      param(req, 'referralId'),
+      param(req, 'offerId'),
+      req.body.reason
+    );
+    sendSuccess(res, 200, { offer });
+  }
+);
+
+// Token lifecycle endpoints — NEVER expose token_hash or plaintext secrets in history/events!
+referralsRouter.get('/:referralId/tokens', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const out = await listReferralTokenHistory(db, principal, param(req, 'referralId'));
+  sendSuccess(res, 200, out);
+});
+
+referralsRouter.post(
+  '/:referralId/tokens/rotate',
+  requireCsrf,
+  requireRoles('DISPATCHER', 'ADMIN'),
+  validateRequest({ body: RotateTokenSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const out = await rotateReferralToken(db, principal, param(req, 'referralId'), req.body);
+    sendSuccess(res, 201, out);
+  }
+);
+
+referralsRouter.post(
+  '/:referralId/tokens/:tokenId/revoke',
+  requireCsrf,
+  requireRoles('DISPATCHER', 'ADMIN'),
+  validateRequest({ body: RevokeTokenSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const out = await revokeReferralToken(
+      db,
+      principal,
+      param(req, 'referralId'),
+      param(req, 'tokenId'),
+      req.body.reason
+    );
+    sendSuccess(res, 200, out);
+  }
+);
+
+referralsRouter.post(
+  '/:referralId/tokens/validate',
+  tokenValidationRateLimiter,
+  requireCsrf,
+  requireRoles('HOSPITAL', 'DISPATCHER', 'ADMIN'),
+  validateRequest({ body: ValidateTokenSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const out = await validateReferralTokenForAuthenticatedHospital(
+      db,
+      principal,
+      param(req, 'referralId'),
+      req.body.token
+    );
+    sendSuccess(res, 200, out);
   }
 );

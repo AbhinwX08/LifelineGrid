@@ -226,3 +226,75 @@ export async function updateArrivalStatusApi(referralId: string, arrivalStatus: 
   );
   return res.data.referral;
 }
+
+export interface CareOfferRecord {
+  id: string;
+  referral_request_id: string;
+  version_number: number;
+  status: 'DRAFT' | 'SUBMITTED' | 'ACKNOWLEDGED' | 'REVISED' | 'WITHDRAWN';
+  available_specialty: string | null;
+  proposed_care_pathway: string;
+  preparation_status: 'NOT_STARTED' | 'PREPARING' | 'READY' | 'CONSTRAINED' | 'UNKNOWN';
+  readiness_state: 'ESTIMATED' | 'CONFIRMED_OPERATIONAL' | 'PENDING_CONFIRMATION';
+  operational_instructions: string | null;
+  arrival_coordination_note: string | null;
+  responsible_team: string | null;
+  is_clinical_order: false;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function acknowledgeReferralReceiptApi(referralId: string, note?: string) {
+  const res = await apiPost<{ referral: ReferralRecord }>(
+    `/referrals/${referralId}/acknowledge-receipt`,
+    { note }
+  );
+  return res.data.referral;
+}
+
+export async function startReferralReviewApi(referralId: string, note?: string) {
+  const res = await apiPost<{ referral: ReferralRecord }>(
+    `/referrals/${referralId}/start-review`,
+    { note }
+  );
+  return res.data.referral;
+}
+
+export async function fetchCareOffersApi(referralId: string, signal?: AbortSignal) {
+  const res = await apiGet<{ available: boolean; disclaimer: string; offers: CareOfferRecord[] }>(
+    `/referrals/${referralId}/care-offers`,
+    signal
+  );
+  return res.data;
+}
+
+export async function submitCareOfferApi(
+  referralId: string,
+  payload: {
+    status?: 'DRAFT' | 'SUBMITTED';
+    availableSpecialty?: string;
+    proposedCarePathway: string;
+    preparationStatus: CareOfferRecord['preparation_status'];
+    readinessState: CareOfferRecord['readiness_state'];
+    operationalInstructions?: string;
+    responsibleTeam?: string;
+  }
+) {
+  const res = await apiPost<{ deduplicated: boolean; offer: CareOfferRecord }>(
+    `/referrals/${referralId}/care-offers`,
+    payload
+  );
+  return res.data;
+}
+
+export async function fetchAcceptedHospitalApi(missionId: string, signal?: AbortSignal) {
+  const res = await apiGet<{
+    missionId: string;
+    missionCode: string;
+    missionState: string;
+    hasAcceptedHospital: boolean;
+    acceptedHospital: Record<string, unknown> | null;
+    note?: string;
+  }>(`/missions/${missionId}/accepted-hospital`, signal);
+  return res.data;
+}

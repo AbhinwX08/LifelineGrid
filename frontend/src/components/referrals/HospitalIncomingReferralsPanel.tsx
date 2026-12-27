@@ -2,12 +2,16 @@ import { AlertTriangle, Check, FolderOpen, HelpCircle, RefreshCw, X } from 'luci
 import { useEffect, useState } from 'react';
 import {
   acceptReferralApi,
+  acknowledgeReferralReceiptApi,
   declineReferralApi,
   fetchHospitalIncomingReferralsApi,
   fetchMyHospitalApi,
   requestClarificationApi,
+  startReferralReviewApi,
+  submitCareOfferApi,
   updateArrivalStatusApi,
   type CapacityConfirmationState,
+  type CareOfferRecord,
   type ReferralRecord,
 } from '../../services/referrals.service';
 import { HospitalReferralFolder } from '../hospital/HospitalReferralFolder';
@@ -40,7 +44,11 @@ export function HospitalIncomingReferralsPanel() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expandedDocsId, setExpandedDocsId] = useState<string | null>(null);
-  const [activeAction, setActiveAction] = useState<{ id: string; kind: 'ACCEPT' | 'DECLINE' | 'CLARIFY' } | null>(null);
+  const [activeAction, setActiveAction] = useState<{ id: string; kind: 'ACCEPT' | 'DECLINE' | 'CLARIFY' | 'CARE_OFFER' } | null>(null);
+  const [offerPathway, setOfferPathway] = useState('');
+  const [offerPrep, setOfferPrep] = useState<CareOfferRecord['preparation_status']>('PREPARING');
+  const [offerReadiness, setOfferReadiness] = useState<CareOfferRecord['readiness_state']>('ESTIMATED');
+  const [offerTeam, setOfferTeam] = useState('');
   const [instructions, setInstructions] = useState('');
   const [capConfirm, setCapConfirm] = useState<CapacityConfirmationState>('UNCONFIRMED');
   const [declineReason, setDeclineReason] = useState<string>('SERVICE_NOT_AVAILABLE');
@@ -129,6 +137,56 @@ export function HospitalIncomingReferralsPanel() {
       await loadQueue(hospital.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to decline referral.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function submitMilestone(r: ReferralRecord, kind: 'RECEIVED' | 'REVIEW') {
+    if (!hospital) return;
+    setBusyId(r.id);
+    setError(null);
+    setFeedback(null);
+    try {
+      if (kind === 'RECEIVED') {
+        await acknowledgeReferralReceiptApi(r.id);
+        setFeedback(`Receipt acknowledged for ${r.publicReference ?? r.id}.`);
+      } else {
+        await startReferralReviewApi(r.id);
+        setFeedback(`Review started for ${r.publicReference ?? r.id}.`);
+      }
+      await loadQueue(hospital.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to record referral milestone.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function submitCareOffer(r: ReferralRecord) {
+    if (!hospital) return;
+    if (offerPathway.trim().length < 5) {
+      setError('Enter a brief proposed operational care pathway (min 5 characters).');
+      return;
+    }
+    setBusyId(r.id);
+    setError(null);
+    setFeedback(null);
+    try {
+      const saved = await submitCareOfferApi(r.id, {
+        status: 'SUBMITTED',
+        proposedCarePathway: offerPathway.trim(),
+        preparationStatus: offerPrep,
+        readinessState: offerReadiness,
+        responsibleTeam: offerTeam.trim() || undefined,
+      });
+      setActiveAction(null);
+      setOfferPathway('');
+      setOfferTeam('');
+      setFeedback(`Preliminary care offer v${saved.offer.version_number} submitted (operational plan only).`);
+      await loadQueue(hospital.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit care offer.');
     } finally {
       setBusyId(null);
     }
@@ -320,6 +378,29 @@ export function HospitalIncomingReferralsPanel() {
                     </button>
                     <button
                       type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => void submitMilestone(r, 'RECEIVED')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-navy)] disabled:opacity-50"
+                    >
+                      Ack Receipt
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => void submitMilestone(r, 'REVIEW')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-navy)] disabled:opacity-50"
+                    >
+                      Start Review
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveAction({ id: r.id, kind: 'CARE_OFFER' })}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-teal)]/50 bg-[var(--color-teal-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-teal-ink)]"
+                    >
+                      Care Offer
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setActiveAction({ id: r.id, kind: 'CLARIFY' })}
                       className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-amber)]/60 bg-[var(--color-amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--color-amber-ink)]"
                     >
@@ -446,6 +527,67 @@ export function HospitalIncomingReferralsPanel() {
                         className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-1 text-xs font-bold text-white"
                       >
                         Send Clarification Request
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveAction(null)}
+                        className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-1 text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {isAct && activeAction.kind === 'CARE_OFFER' ? (
+                  <div className="mt-3 space-y-2 rounded-[var(--radius-sm)] border border-[var(--color-teal)]/45 bg-[var(--color-surface)] p-3">
+                    <p className="text-[11px] font-medium text-[var(--color-ink-muted)]">
+                      Preliminary operational care offer only — not a final diagnosis, prescription, or clinical order.
+                    </p>
+                    <input
+                      type="text"
+                      value={offerPathway}
+                      onChange={(e) => setOfferPathway(e.target.value)}
+                      placeholder="Proposed operational pathway (e.g. ED stabilization bay & cardiology consult prep)..."
+                      className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        value={offerPrep}
+                        onChange={(e) => setOfferPrep(e.target.value as CareOfferRecord['preparation_status'])}
+                        className="rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1 text-xs"
+                      >
+                        <option value="NOT_STARTED">NOT_STARTED</option>
+                        <option value="PREPARING">PREPARING</option>
+                        <option value="READY">READY</option>
+                        <option value="CONSTRAINED">CONSTRAINED</option>
+                        <option value="UNKNOWN">UNKNOWN</option>
+                      </select>
+                      <select
+                        value={offerReadiness}
+                        onChange={(e) => setOfferReadiness(e.target.value as CareOfferRecord['readiness_state'])}
+                        className="rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1 text-xs"
+                      >
+                        <option value="ESTIMATED">ESTIMATED</option>
+                        <option value="CONFIRMED_OPERATIONAL">CONFIRMED_OPERATIONAL</option>
+                        <option value="PENDING_CONFIRMATION">PENDING_CONFIRMATION</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={offerTeam}
+                        onChange={(e) => setOfferTeam(e.target.value)}
+                        placeholder="Responsible team (optional)..."
+                        className="min-w-[160px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === r.id}
+                        onClick={() => void submitCareOffer(r)}
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-3 py-1 text-xs font-bold text-white"
+                      >
+                        Submit Care Offer
                       </button>
                       <button
                         type="button"

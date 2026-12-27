@@ -11,6 +11,18 @@ import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js'
 import { validateRequest } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { getPatientMissionOverview } from '../../db/repositories/dashboard-read-models.js';
+import {
+  CONSENT_SCOPES,
+  MAX_EMERGENCY_CONTACTS_PER_PATIENT,
+  getContactConsentHistory,
+  getOrInitNotificationPreferences,
+  getPatientMissionTrackingView,
+  issuePatientShareLink,
+  revokePatientShareLink,
+  setContactConsentScopes,
+  upsertNotificationPreferences,
+} from './patient-coordination.service.js';
+import { getExternalNotificationProvider } from '../notifications/notification-provider.js';
 
 async function requireDb(): Promise<DatabaseClient> {
   const db = await getDatabaseClient();
@@ -91,6 +103,29 @@ const NearbyQuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
 });
+
+const ConsentUpdateSchema = z.object({
+  scopes: z.array(z.enum(CONSENT_SCOPES)).min(1).max(7),
+  status: z.enum(['GRANTED', 'REVOKED']),
+});
+
+const NotificationPrefsSchema = z.object({
+  inAppEnabled: z.boolean().optional(),
+  smsEnabled: z.boolean().optional(),
+  emailEnabled: z.boolean().optional(),
+  preferredLanguage: z.string().trim().min(2).max(16).optional(),
+});
+
+const ShareLinkCreateSchema = z.object({
+  ttlHours: z.number().int().min(1).max(72).optional(),
+});
+
+const UuidSchema = z.string().uuid();
+function parseUuid(raw: string, label: string): string {
+  const parsed = UuidSchema.safeParse(raw);
+  if (!parsed.success) throw Errors.badRequest(`Invalid ${label}.`);
+  return parsed.data;
+}
 
 function param(req: Request, key: string): string {
   const val = req.params[key];
@@ -208,13 +243,22 @@ patientsRouter.post(
         principal.userId,
         principal.displayName
       );
+      const cntRes = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt FROM emergency_contacts WHERE patient_profile_id = $1`,
+        [owned.id]
+      );
+      if (Number(cntRes.rows[0]?.cnt ?? 0) >= MAX_EMERGENCY_CONTACTS_PER_PATIENT) {
+        throw Errors.badRequest(
+          `Maximum of ${MAX_EMERGENCY_CONTACTS_PER_PATIENT} emergency contacts reached.`
+        );
+      }
       if (req.body.isPrimary) {
         await tx.query(
           `UPDATE emergency_contacts SET is_primary = FALSE WHERE patient_profile_id = $1`,
           [owned.id]
         );
       }
-      const inserted = await tx.query(
+      const inserted = await tx.query<{ id: string }>(
         `INSERT INTO emergency_contacts (
            patient_profile_id, contact_name, relationship, contact_reference,
            preferred_language, is_primary
@@ -229,7 +273,16 @@ patientsRouter.post(
           req.body.isPrimary,
         ]
       );
-      return inserted.rows[0];
+      await tx.query(
+        `INSERT INTO audit_events (tenant_id, actor_user_id, actor_role, action, entity_type, entity_id, reason, source, event_timestamp)
+         VALUES ($1,$2,$3,'EMERGENCY_CONTACT_CREATED','emergency_contacts',$4,'Contact added (no sharing consent implied).','PATIENT_API',CURRENT_TIMESTAMP)`,
+        [principal.tenantId, principal.userId, principal.role, inserted.rows[0]!.id]
+      );
+      return {
+        ...inserted.rows[0],
+        verification_status: 'UNVERIFIED',
+        consent_implied: false,
+      };
     });
     sendSuccess(res, 201, { contact });
   }
@@ -314,6 +367,110 @@ patientsRouter.delete(
       throw Errors.notFound('Emergency contact not found.');
     }
     sendSuccess(res, 200, { deleted: true, contactId });
+  }
+);
+
+// GET /api/v1/patients/me/missions/:missionId/tracking
+patientsRouter.get(
+  '/me/missions/:missionId/tracking',
+  requireRoles('PATIENT', 'DISPATCHER', 'ADMIN'),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const missionId = parseUuid(param(req, 'missionId'), 'mission ID');
+    const tracking = await getPatientMissionTrackingView(db, principal, missionId);
+    sendSuccess(res, 200, tracking);
+  }
+);
+
+// POST /api/v1/patients/me/missions/:missionId/share-link
+patientsRouter.post(
+  '/me/missions/:missionId/share-link',
+  requireCsrf,
+  requireRoles('PATIENT'),
+  validateRequest({ body: ShareLinkCreateSchema.optional() }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const missionId = parseUuid(param(req, 'missionId'), 'mission ID');
+    const out = await issuePatientShareLink(db, principal, missionId, req.body?.ttlHours);
+    sendSuccess(res, 201, out);
+  }
+);
+
+// POST /api/v1/patients/me/share-links/:tokenId/revoke
+patientsRouter.post(
+  '/me/share-links/:tokenId/revoke',
+  requireCsrf,
+  requireRoles('PATIENT', 'ADMIN'),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const tokenId = parseUuid(param(req, 'tokenId'), 'sharing link ID');
+    const out = await revokePatientShareLink(db, principal, tokenId);
+    sendSuccess(res, 200, out);
+  }
+);
+
+// POST /api/v1/patients/me/contacts/:contactId/consent
+patientsRouter.post(
+  '/me/contacts/:contactId/consent',
+  requireCsrf,
+  requireRoles('PATIENT'),
+  validateRequest({ body: ConsentUpdateSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const contactId = parseUuid(param(req, 'contactId'), 'contact ID');
+    const out = await setContactConsentScopes(db, principal, contactId, req.body);
+    sendSuccess(res, 200, out);
+  }
+);
+
+// GET /api/v1/patients/me/contacts/:contactId/consent-history
+patientsRouter.get(
+  '/me/contacts/:contactId/consent-history',
+  requireRoles('PATIENT'),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const contactId = parseUuid(param(req, 'contactId'), 'contact ID');
+    const out = await getContactConsentHistory(db, principal, contactId);
+    sendSuccess(res, 200, out);
+  }
+);
+
+// GET /api/v1/patients/me/notification-preferences
+patientsRouter.get('/me/notification-preferences', requireRoles('PATIENT'), async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const prefs = await getOrInitNotificationPreferences(db, principal.userId);
+  const provider = getExternalNotificationProvider();
+  sendSuccess(res, 200, {
+    preferences: prefs,
+    channels: {
+      inApp: 'AVAILABLE',
+      email: provider.isConfigured ? 'CONFIGURED' : 'UNAVAILABLE',
+      sms: 'UNAVAILABLE',
+      push: 'UNAVAILABLE',
+    },
+    note: provider.isConfigured
+      ? 'IN_APP is active; external email webhook is configured. SMS/Push remain unavailable.'
+      : 'Only IN_APP notifications are active. External SMS, email, and push channels are not configured.',
+  });
+});
+
+// PATCH /api/v1/patients/me/notification-preferences
+patientsRouter.patch(
+  '/me/notification-preferences',
+  requireCsrf,
+  requireRoles('PATIENT'),
+  validateRequest({ body: NotificationPrefsSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const prefs = await upsertNotificationPreferences(db, principal.userId, req.body);
+    sendSuccess(res, 200, { preferences: prefs });
   }
 );
 

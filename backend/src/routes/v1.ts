@@ -14,6 +14,7 @@ import {
 } from '../modules/allocation/allocation.routes.js';
 import {
   hospitalReferralsRouter,
+  missionAcceptedHospitalRouter,
   missionHospitalsRouter,
   missionReferralsRouter,
   missionReferralTimelineRouter,
@@ -26,6 +27,7 @@ import {
 import { adminGovernanceRouter } from '../modules/admin/admin-governance.routes.js';
 import { adminEcosystemRouter } from '../modules/admin/admin-ecosystem.routes.js';
 import { cliniciansRouter } from '../modules/clinicians/clinician.routes.js';
+import { aiAssistRouter } from '../modules/ai-assist/ai-assist.routes.js';
 import { commandCentreRouter } from '../modules/command-centre/command-centre.routes.js';
 import { coordinationRouter } from '../modules/coordination/clinical-coordination.routes.js';
 import { eventsRouter } from '../modules/events/events.routes.js';
@@ -35,8 +37,16 @@ import { simulationRouter } from '../modules/simulation/simulation.routes.js';
 import { trackingRouter } from '../modules/tracking/tracking.routes.js';
 import { fleetCrewRouter } from '../modules/fleet/crew.routes.js';
 import { healthRouter } from '../modules/health/health.routes.js';
-import { hospitalOpsRouter } from '../modules/hospitals/hospital-ops.routes.js';
+import {
+  hospitalCapabilityAdminRouter,
+  hospitalOpsRouter,
+} from '../modules/hospitals/hospital-ops.routes.js';
 import { missionsRouter, publicIntakeRouter } from '../modules/missions/mission.routes.js';
+import { offlineSyncRouter } from '../modules/missions/offline-sync.routes.js';
+import {
+  missionViabilityRouter,
+  viabilityMonitoringRouter,
+} from '../modules/missions/mission-viability.routes.js';
 import { patientsRouter } from '../modules/patients/patient.routes.js';
 import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
 import {
@@ -59,6 +69,7 @@ v1Router.use('/organizations', organizationsRouter);
 v1Router.use('/workspaces', workspacesRouter);
 v1Router.use('/users', usersRouter);
 v1Router.use('/patients', patientsRouter);
+v1Router.use('/admin/hospitals', hospitalCapabilityAdminRouter);
 v1Router.use('/admin', adminAuthRouter);
 v1Router.use('/admin', adminGovernanceRouter);
 v1Router.use('/admin', adminEcosystemRouter);
@@ -71,7 +82,12 @@ v1Router.use('/missions/:missionId/assignments', missionAssignmentDeclineRouter)
 v1Router.use('/allocation', allocationMonitoringRouter);
 v1Router.use('/missions/:missionId/hospitals', missionHospitalsRouter);
 v1Router.use('/missions/:missionId/referrals', missionReferralsRouter);
+v1Router.use('/missions/:missionId/accepted-hospital', missionAcceptedHospitalRouter);
 v1Router.use('/missions/:missionId/referral-timeline', missionReferralTimelineRouter);
+v1Router.use('/missions/:missionId/viability', missionViabilityRouter);
+v1Router.use('/viability', viabilityMonitoringRouter);
+v1Router.use('/ai-assist', aiAssistRouter);
+v1Router.use('/offline-sync', offlineSyncRouter);
 v1Router.use('/missions', missionsRouter);
 v1Router.use('/public/family', publicFamilyRouter);
 v1Router.use('/public', publicIntakeRouter);

@@ -20,6 +20,8 @@ import {
 import { DispatcherFamilyRequestsPanel } from '../components/family/DispatcherFamilyRequestsPanel';
 import { OperationalTrends } from '../components/analytics/OperationalTrends';
 import { MissionOperationsPanel } from '../components/missions/MissionOperationsPanel';
+import { MissionViabilityPanel } from '../components/missions/MissionViabilityPanel';
+import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
 import { DispatcherReferralPanel } from '../components/referrals/DispatcherReferralPanel';
 import { TrustnetPassportPanel } from '../components/trustnet/TrustnetPassportPanel';
 import { useAuth } from '../context/AuthContext';
@@ -267,6 +269,16 @@ export function DispatcherDashboardPage() {
 
           {activeSection === 'incidents' ? (
             <div className="lg-dispatch-subview-wrap space-y-5">
+              {selectedMissionId && (
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <MissionViabilityPanel missionId={selectedMissionId} canReevaluate />
+                  <RouteIntelligencePanel
+                    missionId={selectedMissionId}
+                    canManageRoute
+                    canRequestTrafficAssistance
+                  />
+                </div>
+              )}
               <MissionOperationsPanel workspaceType="DISPATCHER" />
               <DispatcherFamilyRequestsPanel />
               <RecommendationPanel />

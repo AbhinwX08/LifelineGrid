@@ -30,6 +30,7 @@ import {
   ClinicianBottomRow,
   ClinicianMiddleRow,
 } from '../components/clinician/ClinicianLowerPanels';
+import { ClinicianHandoverPanel } from '../components/clinician/ClinicianHandoverPanel';
 import { ClinicianReviewPanel } from '../components/clinician/ClinicianReviewPanel';
 import { ClinicianReferralPacketFolder } from '../components/clinician/ClinicianReferralPacketFolder';
 import '../styles/clinician-dashboard.css';
@@ -430,15 +431,21 @@ export function ClinicianDashboardPage() {
               </p>
             </section>
           ) : activeSection === 'handovers' ? (
-            /* 9. HANDOVER RECORDS — full interactive ClinicianReviewPanel (AUDIT-ERR-01) */
-            <ClinicianReviewPanel
-              packets={packets}
-              selectedReferralId={selectedReferralId}
-              onSelectReferralId={setSelectedReferralId}
-              canReview={overview?.permissionSummary.canReview ?? false}
-              onUpdated={() => void loadData()}
-              filterMode="all"
-            />
+            /* 9. HANDOVER RECORDS — full interactive ClinicianReviewPanel (AUDIT-ERR-01) + structured handover summary */
+            <>
+              <ClinicianReviewPanel
+                packets={packets}
+                selectedReferralId={selectedReferralId}
+                onSelectReferralId={setSelectedReferralId}
+                canReview={overview?.permissionSummary.canReview ?? false}
+                onUpdated={() => void loadData()}
+                filterMode="all"
+              />
+              <ClinicianHandoverPanel
+                referralId={selectedReferralId}
+                onRecorded={() => void loadData()}
+              />
+            </>
           ) : activeSection === 'tasks' ? (
             /* 10. CLINICAL TASKS — pending packet reviews & open clarifications */
             <ClinicianReviewPanel

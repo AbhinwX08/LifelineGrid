@@ -6,6 +6,7 @@ import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 
 /**
  * Canonical referral review permission check (LG-004).
@@ -1147,6 +1148,429 @@ cliniciansRouter.post(
       },
       notice:
         'Packet review recorded. This does not automatically accept or decline the receiving hospital referral.',
+    });
+  }
+);
+
+const RecordHandoverSchema = z
+  .object({
+    handoverStatus: z.enum(['ACKNOWLEDGED', 'EXCEPTION_HANDOVER']),
+    handoverNotes: z.string().trim().max(1500).optional(),
+    exceptionReason: z.string().trim().max(800).optional(),
+  })
+  .refine(
+    (d) =>
+      d.handoverStatus !== 'EXCEPTION_HANDOVER' ||
+      (d.exceptionReason && d.exceptionReason.trim().length >= 5),
+    {
+      message: 'exceptionReason (min 5 characters) is required for EXCEPTION_HANDOVER.',
+      path: ['exceptionReason'],
+    }
+  );
+
+// GET /api/v1/clinicians/packets/:referralId/handover-summary
+// Evidence-grounded summary strictly from recorded DB rows — never fabricates missing clinical values!
+cliniciansRouter.get('/packets/:referralId/handover-summary', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const referralId = String(req.params['referralId'] ?? '');
+  const fallbackOrgIds = principal.memberships
+    .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
+    .map((m) => m.organizationId as string);
+  const ctx = await resolveClinicianContext(
+    db,
+    principal.tenantId,
+    principal.userId,
+    fallbackOrgIds,
+    principal.displayName
+  );
+  const authRef = await verifyAuthorizedReferral(
+    db,
+    principal.tenantId,
+    principal.userId,
+    ctx.organizationIds,
+    referralId
+  );
+
+  const [missionRes, assessmentRes, notesRes, clarRes, handoversRes, ambRes] = await Promise.all([
+    db.query<{
+      id: string;
+      mission_code: string;
+      current_state: string;
+      jurisdiction_code: string;
+      reported_severity: string | null;
+      incident_category: string | null;
+      location_label: string | null;
+      patient_ref_code: string | null;
+      patient_display_name: string | null;
+      coordination_notes: string | null;
+      receiving_hospital_id: string | null;
+      receiving_hospital_name: string | null;
+      referral_status: string;
+      arrival_status: string | null;
+      capacity_confirmation_state: string | null;
+      required_capability_code: string;
+      clinical_priority_basis: string;
+      eta_min_seconds: number | null;
+      eta_max_seconds: number | null;
+      eta_source: string | null;
+      is_simulated_eta: boolean | null;
+      accepted_at: string | null;
+      updated_at: string;
+    }>(
+      `SELECT cm.id, cm.mission_code, cm.current_state, cm.jurisdiction_code,
+              er.reported_severity, ic.display_name AS incident_category,
+              loc.location_label, pp.patient_ref_code, pp.display_name AS patient_display_name,
+              pp.coordination_notes,
+              rr.receiving_hospital_id, h.name AS receiving_hospital_name,
+              rr.status AS referral_status, rr.arrival_status,
+              rr.capacity_confirmation_state, rr.required_capability_code,
+              rr.clinical_priority_basis, rr.eta_min_seconds, rr.eta_max_seconds,
+              rr.eta_source, rr.is_simulated_eta, rr.accepted_at, rr.updated_at
+       FROM referral_requests rr
+       JOIN care_missions cm ON cm.id = rr.care_mission_id
+       JOIN emergency_requests er ON er.id = cm.emergency_request_id
+       LEFT JOIN incident_categories ic ON ic.id = er.incident_category_id
+       LEFT JOIN incident_location_records loc ON loc.id = cm.location_record_id
+       LEFT JOIN patient_profiles pp ON pp.id = cm.patient_profile_id
+       LEFT JOIN hospitals h ON h.id = rr.receiving_hospital_id
+       WHERE rr.id = $1 AND cm.tenant_id = $2
+       LIMIT 1`,
+      [referralId, principal.tenantId]
+    ),
+    db.query(
+      `SELECT ea.id, ea.required_capability_code, ea.required_vehicle_category,
+              ea.severity_classification, ea.operational_summary AS assessment_summary, ea.recorded_at
+       FROM emergency_assessments ea
+       JOIN care_missions cm ON cm.emergency_request_id = ea.emergency_request_id
+       WHERE cm.id = $1
+       ORDER BY ea.recorded_at DESC
+       LIMIT 3`,
+      [authRef.care_mission_id]
+    ),
+    db.query(
+      `SELECT mn.id, mn.body AS note_body, mn.created_at, u.display_name AS author_name
+       FROM mission_notes mn
+       LEFT JOIN users u ON u.id = mn.author_user_id
+       WHERE mn.care_mission_id = $1
+       ORDER BY mn.created_at DESC
+       LIMIT 10`,
+      [authRef.care_mission_id]
+    ),
+    db.query(
+      `SELECT id, question, response_text, status, requested_at, responded_at
+       FROM referral_clarifications
+       WHERE referral_request_id = $1
+       ORDER BY requested_at DESC
+       LIMIT 10`,
+      [referralId]
+    ),
+    db.query(
+      `SELECT id, handover_status, exception_reason, handover_notes, handed_over_at
+       FROM referral_handover_records
+       WHERE care_mission_id = $1
+       ORDER BY handed_over_at DESC
+       LIMIT 10`,
+      [authRef.care_mission_id]
+    ),
+    db.query(
+      `SELECT a.vehicle_code, aa.assignment_status, a.current_latitude, a.current_longitude, a.last_location_at
+       FROM ambulance_assignments aa
+       JOIN ambulances a ON a.id = aa.ambulance_id
+       WHERE aa.care_mission_id = $1
+       ORDER BY aa.assigned_at DESC
+       LIMIT 1`,
+      [authRef.care_mission_id]
+    ),
+  ]);
+
+  const m = missionRes.rows[0];
+  if (!m) {
+    throw new AppError({
+      statusCode: 404,
+      code: 'REFERRAL_NOT_FOUND',
+      message: 'Referral not found.',
+    });
+  }
+
+  // Optional preliminary care offer lookup (safe if migration 0018 is unapplied)
+  let latestCareOffer: Record<string, unknown> | null = null;
+  try {
+    const tblCheck = await db.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_name = 'referral_care_offers'
+       ) AS exists`
+    );
+    if (tblCheck.rows[0]?.exists) {
+      const oRes = await db.query(
+        `SELECT id, version_number, status, available_specialty, proposed_care_pathway,
+                preparation_status, readiness_state, responsible_team, is_clinical_order, updated_at
+         FROM referral_care_offers
+         WHERE referral_request_id = $1 AND status IN ('SUBMITTED', 'ACKNOWLEDGED')
+         ORDER BY version_number DESC
+         LIMIT 1`,
+        [referralId]
+      );
+      latestCareOffer = oRes.rows[0] ?? null;
+    }
+  } catch {
+    latestCareOffer = null;
+  }
+
+  // Check if an actual bed admission (ADMITTED) exists in 0017 ledger
+  let admissionRecorded = false;
+  try {
+    const tblCheck = await db.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_name = 'hospital_bed_reservations'
+       ) AS exists`
+    );
+    if (tblCheck.rows[0]?.exists) {
+      const admRes = await db.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt FROM hospital_bed_reservations
+         WHERE care_mission_id = $1 AND status = 'ADMITTED'`,
+        [authRef.care_mission_id]
+      );
+      admissionRecorded = Number(admRes.rows[0]?.cnt ?? 0) > 0;
+    }
+  } catch {
+    admissionRecorded = false;
+  }
+
+  const amb = ambRes.rows[0] ?? null;
+  const referralAccepted = m.referral_status === 'ACCEPTED' || m.referral_status === 'HANDOVER_ACKNOWLEDGED';
+  const ambulanceArrived =
+    m.arrival_status === 'ARRIVED' ||
+    m.arrival_status === 'HANDOVER_INITIATED' ||
+    m.arrival_status === 'HANDOVER_COMPLETED';
+  const handoverRecorded = handoversRes.rows.length > 0;
+
+  sendSuccess(res, 200, {
+    generatedAt: new Date().toISOString(),
+    disclaimer:
+      'Operational handover summary built strictly from recorded facts. Missing fields are labeled UNKNOWN/NOT_RECORDED — never inferred.',
+    missionId: m.id,
+    missionCode: m.mission_code,
+    missionState: m.current_state,
+    referralId,
+    referralStatus: m.referral_status,
+    receivingHospital: m.receiving_hospital_name
+      ? { id: m.receiving_hospital_id, name: m.receiving_hospital_name }
+      : null,
+    milestones: {
+      referralAccepted,
+      ambulanceArrived,
+      handoverRecorded,
+      admissionRecorded,
+    },
+    clinicalFacts: {
+      patientReference: m.patient_ref_code ?? 'NOT_RECORDED',
+      patientDisplayName: m.patient_display_name ?? 'NOT_RECORDED',
+      incidentCategory: m.incident_category ?? 'UNKNOWN',
+      reportedSeverity: m.reported_severity ?? 'UNKNOWN',
+      allergies: 'UNKNOWN',
+      medicationHistory: 'NOT_RECORDED',
+      requiredCapabilityCode: m.required_capability_code,
+      clinicalPriorityBasis: m.clinical_priority_basis,
+      coordinationNotes: m.coordination_notes ?? 'NOT_RECORDED',
+      locationLabel: m.location_label ?? 'UNKNOWN',
+    },
+    assessments: assessmentRes.rows,
+    recentNotes: notesRes.rows,
+    clarifications: clarRes.rows,
+    transport: amb
+      ? {
+          vehicleCode: amb.vehicle_code,
+          assignmentStatus: amb.assignment_status,
+          hasGpsLocation: amb.current_latitude !== null && amb.current_longitude !== null,
+          lastLocationAt: amb.last_location_at ?? 'UNAVAILABLE',
+          etaMinSeconds: m.eta_min_seconds,
+          etaMaxSeconds: m.eta_max_seconds,
+          etaSource: m.eta_source ?? 'UNAVAILABLE',
+          isSimulatedEta: Boolean(m.is_simulated_eta),
+        }
+      : null,
+    preliminaryCareOffer: latestCareOffer,
+    handoverRecords: handoversRes.rows,
+  });
+});
+
+// GET /api/v1/clinicians/packets/:referralId/handovers
+cliniciansRouter.get('/packets/:referralId/handovers', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const referralId = String(req.params['referralId'] ?? '');
+  const fallbackOrgIds = principal.memberships
+    .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
+    .map((m) => m.organizationId as string);
+  const ctx = await resolveClinicianContext(
+    db,
+    principal.tenantId,
+    principal.userId,
+    fallbackOrgIds,
+    principal.displayName
+  );
+  const authRef = await verifyAuthorizedReferral(
+    db,
+    principal.tenantId,
+    principal.userId,
+    ctx.organizationIds,
+    referralId
+  );
+
+  const rows = await db.query(
+    `SELECT rh.id, rh.care_mission_id, rh.referral_request_id, rh.receiving_hospital_id,
+            h.name AS receiving_hospital_name, rh.handover_status, rh.exception_reason,
+            rh.handover_notes, rh.handed_over_at,
+            u1.display_name AS acknowledged_by_name, u2.display_name AS handed_over_by_name
+     FROM referral_handover_records rh
+     JOIN hospitals h ON h.id = rh.receiving_hospital_id
+     LEFT JOIN users u1 ON u1.id = rh.acknowledged_by_user_id
+     LEFT JOIN users u2 ON u2.id = rh.handed_over_by_user_id
+     WHERE rh.care_mission_id = $1
+     ORDER BY rh.handed_over_at DESC
+     LIMIT 50`,
+    [authRef.care_mission_id]
+  );
+  sendSuccess(res, 200, { handovers: rows.rows });
+});
+
+// POST /api/v1/clinicians/packets/:referralId/handover
+// Records an immutable clinical handover entry — NEVER accepts referrals or admits beds automatically!
+cliniciansRouter.post(
+  '/packets/:referralId/handover',
+  requireCsrf,
+  validateRequest({ body: RecordHandoverSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const referralId = String(req.params['referralId'] ?? '');
+    const fallbackOrgIds = principal.memberships
+      .filter((m) => m.workspaceType === 'CLINICIAN' && m.organizationId)
+      .map((m) => m.organizationId as string);
+    const ctx = await resolveClinicianContext(
+      db,
+      principal.tenantId,
+      principal.userId,
+      fallbackOrgIds,
+      principal.displayName
+    );
+    const authRef = await verifyAuthorizedReferral(
+      db,
+      principal.tenantId,
+      principal.userId,
+      ctx.organizationIds,
+      referralId
+    );
+    if (!authRef.receiving_hospital_id) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'NO_RECEIVING_HOSPITAL',
+        message: 'Referral has no designated receiving hospital for handover.',
+      });
+    }
+
+    const tokRes = await db.query<{ id: string }>(
+      `SELECT id FROM referral_tokens WHERE referral_request_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [referralId]
+    );
+    const tokenId = tokRes.rows[0]?.id ?? null;
+    if (req.body.handoverStatus === 'ACKNOWLEDGED' && !tokenId) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'REFERRAL_TOKEN_MISSING',
+        message: 'ACKNOWLEDGED handover requires a valid referral token; use EXCEPTION_HANDOVER otherwise.',
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const handover = await db.withTransaction(async (tx) => {
+      const ins = await tx.query<{
+        id: string;
+        handover_status: string;
+        handover_notes: string | null;
+        exception_reason: string | null;
+        handed_over_at: string;
+      }>(
+        `INSERT INTO referral_handover_records (
+           care_mission_id, referral_request_id, referral_token_id,
+           receiving_hospital_id, acknowledged_by_user_id, handed_over_by_user_id,
+           handover_status, exception_reason, handover_notes, handed_over_at
+         ) VALUES ($1,$2,$3,$4,$5,$5,$6,$7,$8,$9)
+         RETURNING id, handover_status, handover_notes, exception_reason, handed_over_at`,
+        [
+          authRef.care_mission_id,
+          referralId,
+          tokenId,
+          authRef.receiving_hospital_id,
+          principal.userId,
+          req.body.handoverStatus,
+          req.body.exceptionReason?.trim() || null,
+          req.body.handoverNotes?.trim() || null,
+          nowIso,
+        ]
+      );
+      const row = ins.rows[0]!;
+
+      await tx.query(
+        `INSERT INTO audit_events (
+           tenant_id, actor_user_id, actor_role, organization_id, action,
+           entity_type, entity_id, new_state_ref, reason, source, event_timestamp
+         ) VALUES ($1,$2,'CLINICIAN',$3,'CLINICAL_HANDOVER_RECORDED','referral_handover_records',$4,$5::jsonb,$6,'API',$7)`,
+        [
+          principal.tenantId,
+          principal.userId,
+          ctx.primaryOrgId,
+          row.id,
+          JSON.stringify({
+            referralId,
+            careMissionId: authRef.care_mission_id,
+            handoverStatus: row.handover_status,
+            doesNotRecordAdmission: true,
+          }),
+          'Explicit clinician handover recorded (distinct from referral acceptance, arrival, and inpatient admission).',
+          nowIso,
+        ]
+      );
+
+      await enqueueDomainEvent(tx, {
+        tenantId: principal.tenantId,
+        eventType: 'clinical.handover.created',
+        channelScope: 'MISSION',
+        visibilityScope: 'CARE_TEAM',
+        careMissionId: authRef.care_mission_id,
+        payload: {
+          referralId,
+          handoverId: row.id,
+          receivingHospitalId: authRef.receiving_hospital_id,
+          handoverStatus: row.handover_status,
+        },
+        isSimulated: false,
+        occurredAt: nowIso,
+      });
+
+      if (row.handover_status === 'ACKNOWLEDGED') {
+        await enqueueDomainEvent(tx, {
+          tenantId: principal.tenantId,
+          eventType: 'clinical.handover.acknowledged',
+          channelScope: 'MISSION',
+          visibilityScope: 'CARE_TEAM',
+          careMissionId: authRef.care_mission_id,
+          payload: { referralId, handoverId: row.id },
+          isSimulated: false,
+          occurredAt: nowIso,
+        });
+      }
+
+      return row;
+    });
+
+    sendSuccess(res, 201, {
+      handover,
+      notice:
+        'Clinical handover recorded separately from hospital admission, ambulance arrival, and referral acceptance.',
     });
   }
 );

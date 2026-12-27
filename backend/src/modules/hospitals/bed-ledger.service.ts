@@ -45,8 +45,28 @@ export interface BedReservationRow {
   notes: string | null;
 }
 
+export interface ReserveBedInput {
+  departmentId: string;
+  bedCategory: BedCategory;
+  careMissionId?: string | null;
+  referralRequestId?: string | null;
+  ttlMinutes?: number;
+  idempotencyKey?: string | null;
+  notes?: string | null;
+}
+
 function lockSuffix(tx: DatabaseClient): string {
   return tx.engine === 'postgres' ? ' FOR UPDATE' : '';
+}
+
+export async function isBedLedgerTableAvailable(db: DatabaseClient): Promise<boolean> {
+  const check = await db.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.tables
+       WHERE table_schema = current_schema() AND table_name = 'hospital_bed_ledger'
+     ) AS exists`
+  );
+  return Boolean(check.rows[0]?.exists);
 }
 
 export async function getHospitalBedLedgerSummary(
@@ -54,7 +74,27 @@ export async function getHospitalBedLedgerSummary(
   tenantId: string,
   hospitalId: string
 ) {
-  const [ledgerRes, reservationsRes] = await Promise.all([
+  const available = await isBedLedgerTableAvailable(db);
+  if (!available) {
+    return {
+      available: false,
+      status: 'LEDGER_UNAVAILABLE' as const,
+      isSynthetic: true,
+      disclaimer:
+        'Migration 0017_hospital_bed_ledger.sql is not applied in this DB environment. Capacity is not fabricated.',
+      totals: {
+        totalBeds: 0,
+        occupiedBeds: 0,
+        reservedBeds: 0,
+        availableBeds: 0,
+        expiredPendingCount: 0,
+      },
+      ledgers: [] as BedLedgerRow[],
+      activeReservations: [] as BedReservationRow[],
+    };
+  }
+
+  const [ledgerRes, reservationsRes, expiredRes] = await Promise.all([
     db.query<BedLedgerRow>(
       `SELECT id, tenant_id, hospital_id, department_id, bed_category,
               total_beds, reserved_beds, occupied_beds,
@@ -76,15 +116,69 @@ export async function getHospitalBedLedgerSummary(
        LIMIT 100`,
       [tenantId, hospitalId]
     ),
+    db.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM hospital_bed_reservations
+       WHERE tenant_id = $1 AND hospital_id = $2
+         AND status = 'RESERVED'
+         AND expires_at IS NOT NULL
+         AND expires_at <= CURRENT_TIMESTAMP`,
+      [tenantId, hospitalId]
+    ),
   ]);
 
+  let totalBeds = 0;
+  let occupiedBeds = 0;
+  let reservedBeds = 0;
+  let availableBeds = 0;
+  for (const row of ledgerRes.rows) {
+    totalBeds += row.total_beds;
+    occupiedBeds += row.occupied_beds;
+    reservedBeds += row.reserved_beds;
+    availableBeds += row.available_beds;
+  }
+
   return {
+    available: true,
+    status: ledgerRes.rows.length > 0 ? ('LEDGER_ACTIVE' as const) : ('NOT_CONFIGURED' as const),
     isSynthetic: true,
     disclaimer:
       'Synthetic demonstration bed ledger. Never represents real live hospital bed availability.',
+    totals: {
+      totalBeds,
+      occupiedBeds,
+      reservedBeds,
+      availableBeds,
+      expiredPendingCount: Number(expiredRes.rows[0]?.cnt ?? 0),
+    },
     ledgers: ledgerRes.rows,
     activeReservations: reservationsRes.rows,
   };
+}
+
+export async function getHospitalBedLedgerEvents(
+  db: DatabaseClient,
+  tenantId: string,
+  hospitalId: string,
+  limit = 50
+) {
+  const available = await isBedLedgerTableAvailable(db);
+  if (!available) {
+    return { available: false, events: [] };
+  }
+  const safeLimit = Math.min(Math.max(1, limit), 200);
+  const res = await db.query(
+    `SELECT e.id::text, e.ledger_id, e.reservation_id, e.event_type,
+            e.actor_user_id, e.delta_reserved, e.delta_occupied, e.reason, e.occurred_at,
+            l.bed_category, l.department_id
+     FROM hospital_bed_ledger_events e
+     JOIN hospital_bed_ledger l ON l.id = e.ledger_id
+     WHERE l.tenant_id = $1 AND l.hospital_id = $2
+     ORDER BY e.id DESC
+     LIMIT $3`,
+    [tenantId, hospitalId, safeLimit]
+  );
+  return { available: true, events: res.rows };
 }
 
 export async function configureBedLedger(
@@ -154,21 +248,32 @@ export async function configureBedLedger(
       [row.id, principal.userId, input.reason ?? `Configured total_beds=${input.totalBeds}`]
     );
 
+    const eventPayload = {
+      hospitalId,
+      departmentId: input.departmentId,
+      bedCategory: input.bedCategory,
+      totalBeds: row.total_beds,
+      reservedBeds: row.reserved_beds,
+      occupiedBeds: row.occupied_beds,
+      availableBeds: row.available_beds,
+    };
+
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: 'hospital.bed.inventory.updated',
+      channelScope: 'ORG',
+      visibilityScope: 'CARE_TEAM',
+      targetOrgId: principal.organizationId ?? null,
+      payload: eventPayload,
+      isSimulated: true,
+    });
     await enqueueDomainEvent(tx, {
       tenantId: principal.tenantId,
       eventType: 'hospital.capacity.updated',
       channelScope: 'ORG',
       visibilityScope: 'CARE_TEAM',
       targetOrgId: principal.organizationId ?? null,
-      payload: {
-        hospitalId,
-        departmentId: input.departmentId,
-        bedCategory: input.bedCategory,
-        totalBeds: row.total_beds,
-        reservedBeds: row.reserved_beds,
-        occupiedBeds: row.occupied_beds,
-        availableBeds: row.available_beds,
-      },
+      payload: eventPayload,
       isSimulated: true,
     });
 
@@ -176,180 +281,239 @@ export async function configureBedLedger(
   });
 }
 
+export async function expireOverdueBedReservationsInTx(
+  tx: DatabaseClient,
+  tenantId: string,
+  hospitalId: string,
+  targetOrgId: string | null = null
+): Promise<number> {
+  const overdue = await tx.query<{
+    id: string;
+    ledger_id: string;
+    department_id: string;
+    bed_category: string;
+    care_mission_id: string | null;
+  }>(
+    `SELECT id, ledger_id, department_id, bed_category, care_mission_id
+     FROM hospital_bed_reservations
+     WHERE tenant_id = $1 AND hospital_id = $2
+       AND status = 'RESERVED'
+       AND expires_at IS NOT NULL
+       AND expires_at <= CURRENT_TIMESTAMP${lockSuffix(tx)}`,
+    [tenantId, hospitalId]
+  );
+
+  let expiredCount = 0;
+  for (const r of overdue.rows) {
+    const upd = await tx.query<{ id: string }>(
+      `UPDATE hospital_bed_reservations
+       SET status = 'EXPIRED', closed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1 AND status = 'RESERVED'
+       RETURNING id`,
+      [r.id]
+    );
+    if (!upd.rows[0]) continue;
+    expiredCount++;
+
+    const ledUpd = await tx.query<{ available_beds: number }>(
+      `UPDATE hospital_bed_ledger
+       SET reserved_beds = GREATEST(0, reserved_beds - 1),
+           version_number = version_number + 1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING (total_beds - reserved_beds - occupied_beds)::int AS available_beds`,
+      [r.ledger_id]
+    );
+    await tx.query(
+      `INSERT INTO hospital_bed_ledger_events (ledger_id, reservation_id, event_type, delta_reserved, delta_occupied, reason)
+       VALUES ($1,$2,'EXPIRED',-1,0,'Reservation TTL expired')`,
+      [r.ledger_id, r.id]
+    );
+
+    await enqueueDomainEvent(tx, {
+      tenantId,
+      eventType: 'hospital.bed.reservation.expired',
+      channelScope: 'ORG',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: r.care_mission_id,
+      targetOrgId,
+      payload: {
+        hospitalId,
+        departmentId: r.department_id,
+        bedCategory: r.bed_category,
+        reservationId: r.id,
+        availableBeds: ledUpd.rows[0]?.available_beds ?? null,
+      },
+      isSimulated: true,
+    });
+  }
+  return expiredCount;
+}
+
 export async function expireOverdueBedReservations(
   db: DatabaseClient,
   tenantId: string,
   hospitalId: string
 ): Promise<number> {
-  return db.withTransaction(async (tx) => {
-    const overdue = await tx.query<{ id: string; ledger_id: string }>(
-      `SELECT id, ledger_id FROM hospital_bed_reservations
-       WHERE tenant_id = $1 AND hospital_id = $2
-         AND status = 'RESERVED'
-         AND expires_at IS NOT NULL
-         AND expires_at <= CURRENT_TIMESTAMP${lockSuffix(tx)}`,
-      [tenantId, hospitalId]
-    );
+  return db.withTransaction((tx) => expireOverdueBedReservationsInTx(tx, tenantId, hospitalId));
+}
 
-    for (const r of overdue.rows) {
-      const upd = await tx.query<{ id: string }>(
-        `UPDATE hospital_bed_reservations
-         SET status = 'EXPIRED', closed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1 AND status = 'RESERVED'
-         RETURNING id`,
-        [r.id]
+/**
+ * Canonical transactional bed reservation helper shared by BOTH `/hospitals/me/beds/reservations`
+ * and referral acceptance (`acceptReferral`). Zero duplicate reservation engines!
+ */
+export async function reserveHospitalBedInTx(
+  tx: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  hospitalId: string,
+  input: ReserveBedInput
+): Promise<{ deduplicated: boolean; reservation: BedReservationRow; ledger: BedLedgerRow }> {
+  const available = await isBedLedgerTableAvailable(tx);
+  if (!available) {
+    throw new AppError({
+      statusCode: 503,
+      code: 'BED_LEDGER_UNAVAILABLE',
+      message: 'Atomic bed reservation requires migration 0017_hospital_bed_ledger.sql.',
+    });
+  }
+
+  if (input.idempotencyKey) {
+    const existing = await tx.query<BedReservationRow>(
+      `SELECT * FROM hospital_bed_reservations
+       WHERE idempotency_key = $1 AND tenant_id = $2 AND hospital_id = $3
+       LIMIT 1`,
+      [input.idempotencyKey, principal.tenantId, hospitalId]
+    );
+    if (existing.rows[0]) {
+      const led = await tx.query<BedLedgerRow>(
+        `SELECT id, tenant_id, hospital_id, department_id, bed_category,
+                total_beds, reserved_beds, occupied_beds,
+                (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
+                is_synthetic, version_number, updated_at
+         FROM hospital_bed_ledger WHERE id = $1`,
+        [existing.rows[0].ledger_id]
       );
-      if (!upd.rows[0]) continue;
-      await tx.query(
-        `UPDATE hospital_bed_ledger
-         SET reserved_beds = GREATEST(0, reserved_beds - 1),
-             version_number = version_number + 1,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1`,
-        [r.ledger_id]
-      );
-      await tx.query(
-        `INSERT INTO hospital_bed_ledger_events (ledger_id, reservation_id, event_type, delta_reserved, delta_occupied, reason)
-         VALUES ($1,$2,'EXPIRED',-1,0,'Reservation TTL expired')`,
-        [r.ledger_id, r.id]
-      );
+      return { deduplicated: true, reservation: existing.rows[0], ledger: led.rows[0]! };
     }
-    return overdue.rows.length;
+  }
+
+  const ledgerRes = await tx.query<BedLedgerRow>(
+    `SELECT id, tenant_id, hospital_id, department_id, bed_category,
+            total_beds, reserved_beds, occupied_beds,
+            (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
+            is_synthetic, version_number, updated_at
+     FROM hospital_bed_ledger
+     WHERE tenant_id = $1 AND hospital_id = $2 AND department_id = $3 AND bed_category = $4${lockSuffix(tx)}`,
+    [principal.tenantId, hospitalId, input.departmentId, input.bedCategory]
+  );
+  const ledger = ledgerRes.rows[0];
+  if (!ledger) {
+    throw Errors.notFound('Bed ledger not configured for this department and category.');
+  }
+  if (ledger.reserved_beds + ledger.occupied_beds >= ledger.total_beds) {
+    throw new AppError({
+      statusCode: 409,
+      code: 'NO_AVAILABLE_BED',
+      message: `No available ${input.bedCategory} beds in this department.`,
+    });
+  }
+
+  const ttlMinutes = Math.min(Math.max(input.ttlMinutes ?? 30, 5), 240);
+  const expiresAt = new Date(Date.now() + ttlMinutes * 60_000).toISOString();
+
+  const updLedger = await tx.query<BedLedgerRow>(
+    `UPDATE hospital_bed_ledger
+     SET reserved_beds = reserved_beds + 1,
+         version_number = version_number + 1,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1 AND (reserved_beds + occupied_beds) < total_beds
+     RETURNING id, tenant_id, hospital_id, department_id, bed_category,
+               total_beds, reserved_beds, occupied_beds,
+               (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
+               is_synthetic, version_number, updated_at`,
+    [ledger.id]
+  );
+  if (!updLedger.rows[0]) {
+    throw new AppError({
+      statusCode: 409,
+      code: 'NO_AVAILABLE_BED',
+      message: 'Concurrent reservation exhausted the last available bed.',
+    });
+  }
+
+  const resIns = await tx.query<BedReservationRow>(
+    `INSERT INTO hospital_bed_reservations (
+       tenant_id, ledger_id, hospital_id, department_id,
+       care_mission_id, referral_request_id, bed_category, status,
+       idempotency_key, reserved_by_user_id, expires_at, notes
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,'RESERVED',$8,$9,$10,$11)
+     RETURNING *`,
+    [
+      principal.tenantId,
+      ledger.id,
+      hospitalId,
+      input.departmentId,
+      input.careMissionId ?? null,
+      input.referralRequestId ?? null,
+      input.bedCategory,
+      input.idempotencyKey ?? null,
+      principal.userId,
+      expiresAt,
+      input.notes ?? null,
+    ]
+  );
+  const reservation = resIns.rows[0]!;
+
+  await tx.query(
+    `INSERT INTO hospital_bed_ledger_events (
+       ledger_id, reservation_id, event_type, actor_user_id, delta_reserved, delta_occupied, reason
+     ) VALUES ($1,$2,'RESERVED',$3,1,0,$4)`,
+    [ledger.id, reservation.id, principal.userId, input.notes ?? 'Bed reserved']
+  );
+
+  const eventPayload = {
+    hospitalId,
+    departmentId: input.departmentId,
+    bedCategory: input.bedCategory,
+    reservationId: reservation.id,
+    referralRequestId: input.referralRequestId ?? null,
+    availableBeds: updLedger.rows[0].available_beds,
+    reservedBeds: updLedger.rows[0].reserved_beds,
+    occupiedBeds: updLedger.rows[0].occupied_beds,
+  };
+
+  await enqueueDomainEvent(tx, {
+    tenantId: principal.tenantId,
+    eventType: 'hospital.bed.reservation.created',
+    channelScope: 'ORG',
+    visibilityScope: 'CARE_TEAM',
+    careMissionId: input.careMissionId ?? null,
+    targetOrgId: principal.organizationId ?? null,
+    payload: eventPayload,
+    isSimulated: true,
   });
+  await enqueueDomainEvent(tx, {
+    tenantId: principal.tenantId,
+    eventType: 'hospital.capacity.updated',
+    channelScope: 'ORG',
+    visibilityScope: 'CARE_TEAM',
+    careMissionId: input.careMissionId ?? null,
+    targetOrgId: principal.organizationId ?? null,
+    payload: eventPayload,
+    isSimulated: true,
+  });
+
+  return { deduplicated: false, reservation, ledger: updLedger.rows[0] };
 }
 
 export async function reserveHospitalBed(
   db: DatabaseClient,
   principal: AuthenticatedPrincipal,
   hospitalId: string,
-  input: {
-    departmentId: string;
-    bedCategory: BedCategory;
-    careMissionId?: string | null;
-    referralRequestId?: string | null;
-    ttlMinutes?: number;
-    idempotencyKey?: string | null;
-    notes?: string | null;
-  }
+  input: ReserveBedInput
 ): Promise<{ deduplicated: boolean; reservation: BedReservationRow; ledger: BedLedgerRow }> {
   await expireOverdueBedReservations(db, principal.tenantId, hospitalId);
-
-  return db.withTransaction(async (tx) => {
-    if (input.idempotencyKey) {
-      const existing = await tx.query<BedReservationRow>(
-        `SELECT * FROM hospital_bed_reservations
-         WHERE idempotency_key = $1 AND tenant_id = $2 AND hospital_id = $3
-         LIMIT 1`,
-        [input.idempotencyKey, principal.tenantId, hospitalId]
-      );
-      if (existing.rows[0]) {
-        const led = await tx.query<BedLedgerRow>(
-          `SELECT id, tenant_id, hospital_id, department_id, bed_category,
-                  total_beds, reserved_beds, occupied_beds,
-                  (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
-                  is_synthetic, version_number, updated_at
-           FROM hospital_bed_ledger WHERE id = $1`,
-          [existing.rows[0].ledger_id]
-        );
-        return { deduplicated: true, reservation: existing.rows[0], ledger: led.rows[0]! };
-      }
-    }
-
-    const ledgerRes = await tx.query<BedLedgerRow>(
-      `SELECT id, tenant_id, hospital_id, department_id, bed_category,
-              total_beds, reserved_beds, occupied_beds,
-              (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
-              is_synthetic, version_number, updated_at
-       FROM hospital_bed_ledger
-       WHERE tenant_id = $1 AND hospital_id = $2 AND department_id = $3 AND bed_category = $4${lockSuffix(tx)}`,
-      [principal.tenantId, hospitalId, input.departmentId, input.bedCategory]
-    );
-    const ledger = ledgerRes.rows[0];
-    if (!ledger) {
-      throw Errors.notFound('Bed ledger not configured for this department and category.');
-    }
-    if (ledger.reserved_beds + ledger.occupied_beds >= ledger.total_beds) {
-      throw new AppError({
-        statusCode: 409,
-        code: 'NO_AVAILABLE_BED',
-        message: `No available ${input.bedCategory} beds in this department.`,
-      });
-    }
-
-    const ttlMinutes = Math.min(Math.max(input.ttlMinutes ?? 30, 5), 240);
-    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000).toISOString();
-
-    const updLedger = await tx.query<BedLedgerRow>(
-      `UPDATE hospital_bed_ledger
-       SET reserved_beds = reserved_beds + 1,
-           version_number = version_number + 1,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = $1 AND (reserved_beds + occupied_beds) < total_beds
-       RETURNING id, tenant_id, hospital_id, department_id, bed_category,
-                 total_beds, reserved_beds, occupied_beds,
-                 (total_beds - reserved_beds - occupied_beds)::int AS available_beds,
-                 is_synthetic, version_number, updated_at`,
-      [ledger.id]
-    );
-    if (!updLedger.rows[0]) {
-      throw new AppError({
-        statusCode: 409,
-        code: 'NO_AVAILABLE_BED',
-        message: 'Concurrent reservation exhausted the last available bed.',
-      });
-    }
-
-    const resIns = await tx.query<BedReservationRow>(
-      `INSERT INTO hospital_bed_reservations (
-         tenant_id, ledger_id, hospital_id, department_id,
-         care_mission_id, referral_request_id, bed_category, status,
-         idempotency_key, reserved_by_user_id, expires_at, notes
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,'RESERVED',$8,$9,$10,$11)
-       RETURNING *`,
-      [
-        principal.tenantId,
-        ledger.id,
-        hospitalId,
-        input.departmentId,
-        input.careMissionId ?? null,
-        input.referralRequestId ?? null,
-        input.bedCategory,
-        input.idempotencyKey ?? null,
-        principal.userId,
-        expiresAt,
-        input.notes ?? null,
-      ]
-    );
-    const reservation = resIns.rows[0]!;
-
-    await tx.query(
-      `INSERT INTO hospital_bed_ledger_events (
-         ledger_id, reservation_id, event_type, actor_user_id, delta_reserved, delta_occupied, reason
-       ) VALUES ($1,$2,'RESERVED',$3,1,0,$4)`,
-      [ledger.id, reservation.id, principal.userId, input.notes ?? 'Bed reserved']
-    );
-
-    await enqueueDomainEvent(tx, {
-      tenantId: principal.tenantId,
-      eventType: 'hospital.capacity.updated',
-      channelScope: 'ORG',
-      visibilityScope: 'CARE_TEAM',
-      careMissionId: input.careMissionId ?? null,
-      targetOrgId: principal.organizationId ?? null,
-      payload: {
-        hospitalId,
-        departmentId: input.departmentId,
-        bedCategory: input.bedCategory,
-        reservationId: reservation.id,
-        availableBeds: updLedger.rows[0].available_beds,
-        reservedBeds: updLedger.rows[0].reserved_beds,
-        occupiedBeds: updLedger.rows[0].occupied_beds,
-      },
-      isSimulated: true,
-    });
-
-    return { deduplicated: false, reservation, ledger: updLedger.rows[0] };
-  });
+  return db.withTransaction((tx) => reserveHospitalBedInTx(tx, principal, hospitalId, input));
 }
 
 export async function transitionBedReservation(
@@ -381,6 +545,13 @@ export async function transitionBedReservation(
           statusCode: 409,
           code: 'INVALID_RESERVATION_STATE',
           message: `Only RESERVED beds can be admitted (current=${reservation.status}).`,
+        });
+      }
+      if (reservation.expires_at && new Date(reservation.expires_at).getTime() <= Date.now()) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'RESERVATION_EXPIRED',
+          message: 'Reservation has expired and cannot be admitted without re-reservation.',
         });
       }
       nextStatus = 'ADMITTED';
@@ -448,6 +619,35 @@ export async function transitionBedReservation(
       ]
     );
 
+    const domainEventType =
+      action === 'ADMIT'
+        ? 'hospital.bed.reservation.consumed'
+        : action === 'RELEASE' || action === 'CANCEL'
+          ? 'hospital.bed.reservation.released'
+          : 'hospital.bed.availability.changed';
+
+    const payload = {
+      hospitalId,
+      departmentId: reservation.department_id,
+      bedCategory: reservation.bed_category,
+      reservationId: reservation.id,
+      status: nextStatus,
+      availableBeds: updLedger.rows[0]!.available_beds,
+      reservedBeds: updLedger.rows[0]!.reserved_beds,
+      occupiedBeds: updLedger.rows[0]!.occupied_beds,
+    };
+
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: domainEventType,
+      channelScope: 'ORG',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: reservation.care_mission_id,
+      targetOrgId: principal.organizationId ?? null,
+      payload,
+      isSimulated: true,
+    });
+
     await enqueueDomainEvent(tx, {
       tenantId: principal.tenantId,
       eventType: action === 'ADMIT' ? 'hospital.admission.created' : 'hospital.capacity.updated',
@@ -455,17 +655,119 @@ export async function transitionBedReservation(
       visibilityScope: 'CARE_TEAM',
       careMissionId: reservation.care_mission_id,
       targetOrgId: principal.organizationId ?? null,
-      payload: {
-        hospitalId,
-        departmentId: reservation.department_id,
-        bedCategory: reservation.bed_category,
-        reservationId: reservation.id,
-        status: nextStatus,
-        availableBeds: updLedger.rows[0]!.available_beds,
-      },
+      payload,
       isSimulated: true,
     });
 
     return { reservation: updRes.rows[0]!, ledger: updLedger.rows[0]! };
+  });
+}
+
+/**
+ * Reconciles expired reservations and checks ledger counter invariants
+ * (`reserved_beds` vs active `RESERVED` rows; `occupied_beds` vs active `ADMITTED` rows).
+ * Preserves consumed/admitted reservations strictly — never releases occupied capacity.
+ */
+export async function reconcileHospitalBedLedger(
+  db: DatabaseClient,
+  principal: AuthenticatedPrincipal,
+  hospitalId: string
+) {
+  const available = await isBedLedgerTableAvailable(db);
+  if (!available) {
+    throw new AppError({
+      statusCode: 503,
+      code: 'BED_LEDGER_UNAVAILABLE',
+      message: 'Bed ledger reconciliation requires migration 0017_hospital_bed_ledger.sql.',
+    });
+  }
+
+  return db.withTransaction(async (tx) => {
+    const expiredReleasedCount = await expireOverdueBedReservationsInTx(
+      tx,
+      principal.tenantId,
+      hospitalId,
+      principal.organizationId ?? null
+    );
+
+    const checkRes = await tx.query<{
+      id: string;
+      bed_category: string;
+      total_beds: number;
+      reserved_beds: number;
+      occupied_beds: number;
+      active_reserved_rows: string;
+      active_admitted_rows: string;
+    }>(
+      `SELECT l.id, l.bed_category, l.total_beds, l.reserved_beds, l.occupied_beds,
+              (SELECT COUNT(*)::text FROM hospital_bed_reservations r WHERE r.ledger_id = l.id AND r.status = 'RESERVED') AS active_reserved_rows,
+              (SELECT COUNT(*)::text FROM hospital_bed_reservations r WHERE r.ledger_id = l.id AND r.status = 'ADMITTED') AS active_admitted_rows
+       FROM hospital_bed_ledger l
+       WHERE l.tenant_id = $1 AND l.hospital_id = $2`,
+      [principal.tenantId, hospitalId]
+    );
+
+    const discrepancies = checkRes.rows
+      .map((r) => {
+        const resDiff = r.reserved_beds - Number(r.active_reserved_rows);
+        const occDiff = r.occupied_beds - Number(r.active_admitted_rows);
+        return {
+          ledgerId: r.id,
+          bedCategory: r.bed_category,
+          reservedCounter: r.reserved_beds,
+          reservedRows: Number(r.active_reserved_rows),
+          occupiedCounter: r.occupied_beds,
+          admittedRows: Number(r.active_admitted_rows),
+          consistent: resDiff === 0 && occDiff === 0,
+        };
+      })
+      .filter((d) => !d.consistent);
+
+    const nowIso = new Date().toISOString();
+    await tx.query(
+      `INSERT INTO audit_events (
+         tenant_id, actor_user_id, actor_role, organization_id,
+         action, entity_type, entity_id, new_state_ref, reason, source, event_timestamp
+       ) VALUES ($1,$2,$3,$4,'BED_LEDGER_RECONCILED','HOSPITAL',$5,$6::jsonb,$7,'BED_LEDGER',$8)`,
+      [
+        principal.tenantId,
+        principal.userId,
+        principal.role,
+        principal.organizationId ?? null,
+        hospitalId,
+        JSON.stringify({
+          expiredReleasedCount,
+          checkedLedgers: checkRes.rows.length,
+          discrepancyCount: discrepancies.length,
+        }),
+        `Reconciled bed ledger (${expiredReleasedCount} expired holds released).`,
+        nowIso,
+      ]
+    );
+
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: 'hospital.bed.inventory.reconciled',
+      channelScope: 'ORG',
+      visibilityScope: 'CARE_TEAM',
+      targetOrgId: principal.organizationId ?? null,
+      payload: {
+        hospitalId,
+        expiredReleasedCount,
+        checkedLedgers: checkRes.rows.length,
+        discrepancyCount: discrepancies.length,
+      },
+      isSimulated: true,
+      occurredAt: nowIso,
+    });
+
+    return {
+      hospitalId,
+      reconciledAt: nowIso,
+      expiredReleasedCount,
+      checkedLedgers: checkRes.rows.length,
+      discrepancies,
+      isConsistent: discrepancies.length === 0,
+    };
   });
 }

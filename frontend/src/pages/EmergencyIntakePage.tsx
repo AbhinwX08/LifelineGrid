@@ -2,6 +2,18 @@ import { Phone, ShieldAlert, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet, apiPost } from '../services/http-client';
+import {
+  removeDraftForUser,
+  saveDraftForUser,
+} from '../utils/offline-drafts';
+import {
+  loadPreferredLanguage,
+  translate,
+  type SupportedLanguage,
+} from '../i18n/messages';
+import { LanguageSelector } from '../components/voice/LanguageSelector';
+import { SpeakStatusButton } from '../components/voice/SpeakStatusButton';
+import { VoiceDraftInput } from '../components/voice/VoiceDraftInput';
 
 const CATEGORIES = [
   { code: 'MEDICAL_EMERGENCY', label: 'Medical emergency' },
@@ -25,6 +37,10 @@ export function EmergencyIntakePage() {
   const [privacyAccepted, setPrivacyAccepted] = useState(true);
   const [intakeState, setIntakeState] = useState<IntakeState>('DRAFT');
   const [idempotencyKey] = useState(() => `intake-${crypto.randomUUID()}`);
+  const [savedLocalDraftId, setSavedLocalDraftId] = useState<string | null>(null);
+  const [preferredLang, setPreferredLang] = useState<SupportedLanguage>(() =>
+    loadPreferredLanguage()
+  );
   const [result, setResult] = useState<{
     missionCode: string;
     publicStatusToken?: string;
@@ -75,12 +91,33 @@ export function EmergencyIntakePage() {
       });
       setResult(res.data);
       setIntakeState('MISSION_CREATED');
+      if (savedLocalDraftId) {
+        removeDraftForUser('public-intake', savedLocalDraftId);
+        setSavedLocalDraftId(null);
+      }
     } catch (err) {
       setIntakeState('UNABLE_TO_SUBMIT');
+      const saved = saveDraftForUser('public-intake', {
+        localDraftId: savedLocalDraftId ?? undefined,
+        operationType: 'PHONE_ASSISTED_INTAKE_DRAFT',
+        idempotencyKey,
+        payload: {
+          categoryCode,
+          locationLabel: locationLabel.trim(),
+          landmarkDescription: landmarkDescription.trim(),
+          callbackReference: callbackReference.trim() || undefined,
+          operationalNotes: operationalNotes.trim() || undefined,
+          source: 'PHONE_REPORTED',
+        },
+        syncState: 'RETRYABLE_FAILURE',
+      });
+      if (saved.draft) {
+        setSavedLocalDraftId(saved.draft.localDraftId);
+      }
       setError(
         err instanceof Error
-          ? err.message
-          : 'Unable to submit request. Call 112 directly for immediate emergency assistance.'
+          ? `${err.message} Saved on this device — NOT yet submitted to LifelineGrid. Call 112 directly for immediate emergency assistance.`
+          : 'Unable to submit request. Saved on this device — NOT yet submitted. Call 112 directly for immediate emergency assistance.'
       );
     } finally {
       setSubmitting(false);
@@ -122,6 +159,18 @@ export function EmergencyIntakePage() {
             {intakeState}
           </span>
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2.5">
+          <LanguageSelector value={preferredLang} onChange={setPreferredLang} />
+          <SpeakStatusButton
+            text={translate(preferredLang, 'emergency.call112')}
+            language={preferredLang}
+          />
+        </div>
+        {preferredLang !== 'en' && (
+          <p className="mt-1.5 text-[10px] text-[var(--color-ink-muted)]">
+            {translate(preferredLang, 'translation.unverified')}
+          </p>
+        )}
 
         {result ? (
           <div className="mt-5 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-teal)]/45 bg-[var(--color-teal-soft)] p-4 text-xs text-[var(--color-teal-ink)]">
@@ -218,6 +267,16 @@ export function EmergencyIntakePage() {
                 placeholder="No detailed medical history required."
                 className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
               />
+              <div className="mt-2">
+                <VoiceDraftInput
+                  language={preferredLang}
+                  onConfirmText={(confirmedText) =>
+                    setOperationalNotes((prev) =>
+                      prev.trim() ? `${prev.trim()} ${confirmedText}` : confirmedText
+                    )
+                  }
+                />
+              </div>
             </div>
 
             <label className="flex items-start gap-2 text-xs text-[var(--color-ink-muted)]">

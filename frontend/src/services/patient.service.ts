@@ -132,3 +132,120 @@ export async function fetchPatientNotificationsApi(signal?: AbortSignal): Promis
   }>('/referrals/notifications/me', signal);
   return res.data;
 }
+
+export interface PatientMissionTrackingDto {
+  missionId: string;
+  missionCode: string;
+  statusLabel: string;
+  ambulanceAssigned: boolean;
+  ambulanceReference: string | null;
+  ambulanceAssignmentStatus: string | null;
+  hospitalSelectionStatus: string;
+  confirmedReceivingHospital: string | null;
+  location: {
+    latitude: number | null;
+    longitude: number | null;
+    lastUpdatedAt: string | null;
+    freshness: 'LIVE' | 'RECENT' | 'AGING' | 'STALE' | 'UNAVAILABLE' | 'UNKNOWN';
+    ageSeconds: number | null;
+    isLive: boolean;
+    explanation: string;
+  };
+  eta: {
+    available: boolean;
+    etaMinSeconds: number | null;
+    etaMaxSeconds: number | null;
+    isSimulated: boolean;
+    note: string;
+  };
+  timeline: Array<{ label: string; occurredAt: string }>;
+  shareLinks: Array<{
+    id: string;
+    scope: string;
+    expiresAt: string;
+    revokedAt: string | null;
+    active: boolean;
+    createdAt: string;
+  }>;
+  lastSyncedAt: string;
+  disclaimer: string;
+}
+
+export interface PatientNotificationPreferencesDto {
+  preferences: {
+    in_app_enabled: boolean;
+    sms_enabled: boolean;
+    email_enabled: boolean;
+    preferred_language: string;
+    updated_at: string | null;
+  };
+  channels: {
+    inApp: string;
+    email: string;
+    sms: string;
+    push: string;
+  };
+  note: string;
+}
+
+export async function fetchPatientMissionTrackingApi(
+  missionId: string,
+  signal?: AbortSignal
+): Promise<PatientMissionTrackingDto> {
+  const res = await apiGet<PatientMissionTrackingDto>(`/patients/me/missions/${missionId}/tracking`, signal);
+  return res.data;
+}
+
+export async function createPatientShareLinkApi(missionId: string, ttlHours = 24) {
+  const res = await apiPost<{
+    tokenId: string;
+    missionCode: string;
+    shareToken: string;
+    scope: string;
+    expiresAt: string;
+  }>(`/patients/me/missions/${missionId}/share-link`, { ttlHours });
+  return res.data;
+}
+
+export async function revokePatientShareLinkApi(tokenId: string) {
+  const res = await apiPost<{ tokenId: string; revoked: boolean }>(
+    `/patients/me/share-links/${tokenId}/revoke`,
+    {}
+  );
+  return res.data;
+}
+
+export async function updateContactConsentApi(
+  contactId: string,
+  scopes: string[],
+  status: 'GRANTED' | 'REVOKED'
+) {
+  const res = await apiPost<{ contactId: string; status: string }>(
+    `/patients/me/contacts/${contactId}/consent`,
+    { scopes, status }
+  );
+  return res.data;
+}
+
+export async function fetchNotificationPreferencesApi(
+  signal?: AbortSignal
+): Promise<PatientNotificationPreferencesDto> {
+  const res = await apiGet<PatientNotificationPreferencesDto>(
+    '/patients/me/notification-preferences',
+    signal
+  );
+  return res.data;
+}
+
+export async function updateNotificationPreferencesApi(payload: {
+  inAppEnabled?: boolean;
+  smsEnabled?: boolean;
+  emailEnabled?: boolean;
+  preferredLanguage?: string;
+}) {
+  const res = await apiPatch<{ preferences: PatientNotificationPreferencesDto['preferences'] }>(
+    '/patients/me/notification-preferences',
+    payload
+  );
+  return res.data;
+}
