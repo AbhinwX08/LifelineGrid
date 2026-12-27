@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
-import { requireRoles } from '../../common/middleware/authorize.js';
+import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 const UuidSchema = z.string().uuid();
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
@@ -129,7 +129,7 @@ simulationRouter.get('/runs/:runId/replay', requireRoles('ADMIN', 'DISPATCHER', 
 });
 
 // POST /api/v1/simulation/runs — Start a new synthetic scenario run (ADMIN/DISPATCHER, non-production only)
-simulationRouter.post('/runs', requireRoles('ADMIN', 'DISPATCHER'), async (req, res) => {
+simulationRouter.post('/runs', requireRoles('ADMIN', 'DISPATCHER'), requireCsrf, async (req, res) => {
   if (process.env['NODE_ENV'] === 'production') {
     throw new AppError({
       statusCode: 403,
@@ -159,7 +159,7 @@ simulationRouter.post('/runs', requireRoles('ADMIN', 'DISPATCHER'), async (req, 
 });
 
 // POST /api/v1/simulation/runs/:runId/control — Pause, Resume, Step, Stop, or Change Speed
-simulationRouter.post('/runs/:runId/control', requireRoles('ADMIN', 'DISPATCHER'), async (req, res) => {
+simulationRouter.post('/runs/:runId/control', requireRoles('ADMIN', 'DISPATCHER'), requireCsrf, async (req, res) => {
   if (process.env['NODE_ENV'] === 'production') {
     throw new AppError({
       statusCode: 403,

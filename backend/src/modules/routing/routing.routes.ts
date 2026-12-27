@@ -98,6 +98,7 @@ routingRouter.get(
 // POST /api/v1/routing/calculate
 routingRouter.post(
   '/calculate',
+  requireCsrf,
   requireRoles('DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'ADMIN'),
   async (req, res) => {
     const parsed = CalculateRouteSchema.safeParse(req.body);

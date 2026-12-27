@@ -39,7 +39,7 @@ Conventional emergency coordination often relies on proximity alone and fragment
 | `/clinician` | `CLINICIAN` | Scoped referral packet review & verification boundary (no automated diagnosis) |
 | `/admin` | `ADMIN` | Organization governance, TRUSTNET oversight, append-only audit search/export, analytics, incidents, service health |
 
-Public routes: `/` (landing website), `/intake`, `/family-status`, `/login`, `/style-guide`.
+Public routes: `/` (landing website), `/intake`, `/family-status`, `/public-stats`, `/trust`, `/login`, `/style-guide`.
 
 ---
 
@@ -48,9 +48,9 @@ Public routes: `/` (landing website), `/intake`, `/family-status`, `/login`, `/s
 - **Pattern:** Modular Monolith (single transactional database keeps dispatch, allocation locks, referral acceptance, and audit events ACID-safe).
 - **Backend (`backend/`):** Node.js >=22, Express 5, TypeScript, Zod, Pino (`pino-http`), `jose`, `pg`, `@electric-sql/pglite`, `helmet`, `cors`, `express-rate-limit`.
 - **Frontend (`frontend/`):** React 19, Vite 6, TypeScript, Tailwind CSS v4, React Router, Lucide Icons, `maplibre-gl` (optional vector tiles), route-level `React.lazy` code splitting.
-- **Database (`database/`):** Target **PostgreSQL 16 + PostGIS 3.4** (`pg`). Zero-Docker local development & tests run on embedded WASM PostgreSQL (**`@electric-sql/pglite`**). `14` SQL migrations (`0000`–`0013`, `12` active on PGlite, `114` unique tables) with reversible `down/` scripts.
-- **Testing & Quality:** Vitest + Supertest (`16` test files, `74` backend tests), Playwright + `@axe-core/playwright` (`7` E2E/a11y tests across `1440`→`375px` viewports).
-- **Infrastructure:** Multi-stage hardened non-root `Dockerfile`, `docker-compose.yml` (PostGIS 16-3.4 + optional `fullstack` profile), `infrastructure/nginx/lifeline-grid.conf` (SSE buffering disabled), `.github/workflows/ci.yml` (includes `postgis-migrations` CI job), `scripts/backup-postgres.sh`, `scripts/restore-verify.sh`.
+- **Database (`database/`):** Target **PostgreSQL 16 + PostGIS 3.4** (`pg`). Zero-Docker local development & tests run on embedded WASM PostgreSQL (**`@electric-sql/pglite`**). **`20` SQL migrations** (`0000`–`0019`, `18` active on PGlite) with matching reversible `down/` scripts. *(Note: `lifeline_ci` currently has `0000`–`0016` applied; `0017`–`0019` remain unapplied on `lifeline_ci` pending explicit approval.)*
+- **Testing & Quality:** Vitest + Supertest (`51` backend test files, `11` frontend test files), Playwright + `@axe-core/playwright` (`8` E2E/a11y specs).
+- **Infrastructure:** Multi-stage hardened non-root `Dockerfile`, `docker-compose.yml` (PostGIS 16-3.4 + optional `fullstack` profile), `infrastructure/nginx/lifeline-grid.conf` (SSE buffering disabled), `.github/workflows/ci.yml` (`verify`, `postgis-migrations`, `redis-integration`, `docker-build`), `scripts/backup-postgres.sh`, `scripts/restore-verify.sh`.
 
 ---
 
@@ -114,10 +114,11 @@ Migrations `0000_init_extensions.sql` and `0005_postgis_spatial.sql` enable `pgc
 
 ```bash
 npm run typecheck                  # Backend + frontend TypeScript checks
-npm test                           # Backend Vitest + Supertest suite (16 files / 74 tests)
+npm test                           # Backend Vitest + Supertest suite (51 files)
+./node_modules/.bin/vitest run tests/frontend/  # Frontend Vitest suite (11 files / 64 tests)
 npm run build                      # Production backend tsc + frontend Vite build
 npm audit --omit=dev               # Production dependency audit (0 vulnerabilities)
-npx playwright test --reporter=list # 6-workspace E2E + axe-core WCAG 2.2 AA suite
+npx playwright test --reporter=list # 8 Playwright E2E + axe-core WCAG 2.2 AA specs
 ```
 
 ---
@@ -132,20 +133,20 @@ npx playwright test --reporter=list # 6-workspace E2E + axe-core WCAG 2.2 AA sui
 | Road Routing & Traffic | **Simulated** | `SIMULATED_HAVERSINE_FALLBACK` (`SIMULATED ETA`) |
 | Vehicle GPS Telemetry | **Simulated** | `SIMULATED_LOCATION` provenance on map |
 | Vector Map Tiles | **Optional / Unconfigured** | Offline 2D SVG canvas + List View active by default |
-| Scheduled Expiry Sweeps | **Not Implemented** | Runs on-demand during reads (`UNKNOWN` in health report) |
-| Multi-Instance SSE Fan-Out | **Not Implemented** | Single-instance `missionOutboxBus` (`<=100` concurrent streams) |
+| Multi-Instance SSE Fan-Out | **Optional Redis Pub/Sub** | Redis Pub/Sub active when `REDIS_URL` is configured; local fallback otherwise |
+| Scheduled Expiry Sweeps | **On-Demand / Manual** | Runs on-demand during reads/API triggers |
 
 ---
 
-## 9. Development Status & Key Documentation
+## 9. Documentation Hub
 
-Prompts **01–16** are complete. Latest verified status: **`C. Ready for supervised synthetic pilot exercises`** (staging deployment prepared; native Postgres/PostGIS, Docker runtime builds, live backup/restore drills, HTTP `k6` load testing, external providers, third-party pentesting, and formal approvals remain pending before any real-world pilot or clinical use).
+All engineering documentation, architecture guides, audit suites, and historical reports live under **[docs/README.md](docs/README.md)**.
 
-### Key Reports & Runbooks
-- **Architecture & Security:** [LIFELINE_GRID_PRODUCTION_ARCHITECTURE.md](LIFELINE_GRID_PRODUCTION_ARCHITECTURE.md) · [LIFELINE_GRID_SECURITY_HARDENING_REPORT.md](LIFELINE_GRID_SECURITY_HARDENING_REPORT.md) · [LIFELINE_GRID_DATABASE_PRODUCTION_READINESS.md](LIFELINE_GRID_DATABASE_PRODUCTION_READINESS.md)
-- **Operations & Recovery:** [LIFELINE_GRID_DEPLOYMENT_RUNBOOK.md](LIFELINE_GRID_DEPLOYMENT_RUNBOOK.md) · [LIFELINE_GRID_BACKUP_DISASTER_RECOVERY.md](LIFELINE_GRID_BACKUP_DISASTER_RECOVERY.md) · [LIFELINE_GRID_MONITORING_AND_ALERTING.md](LIFELINE_GRID_MONITORING_AND_ALERTING.md)
-- **Pilot Simulation & UAT:** [LIFELINE_GRID_PILOT_SCOPE.md](LIFELINE_GRID_PILOT_SCOPE.md) · [LIFELINE_GRID_PILOT_UAT_MATRIX.md](LIFELINE_GRID_PILOT_UAT_MATRIX.md) · [LIFELINE_GRID_PILOT_UAT_REPORT.md](LIFELINE_GRID_PILOT_UAT_REPORT.md) · [LIFELINE_GRID_USER_TRAINING_GUIDES.md](LIFELINE_GRID_USER_TRAINING_GUIDES.md) · [LIFELINE_GRID_PILOT_APPROVAL_FRAMEWORK.md](LIFELINE_GRID_PILOT_APPROVAL_FRAMEWORK.md) · [LIFELINE_GRID_PILOT_DEFECT_REGISTER.md](LIFELINE_GRID_PILOT_DEFECT_REGISTER.md) · [LIFELINE_GRID_PROMPT_16_FINAL_REPORT.md](LIFELINE_GRID_PROMPT_16_FINAL_REPORT.md)
-- **Design & Traceability:** [LIFELINE_GRID_FEATURE_TRACEABILITY.md](LIFELINE_GRID_FEATURE_TRACEABILITY.md) · [LIFELINE_GRID_RELEASE_READINESS.md](LIFELINE_GRID_RELEASE_READINESS.md) · [design-system/lifeline-grid/MASTER.md](design-system/lifeline-grid/MASTER.md)
+### Key Audit & Runbook Links
+- **Master Engineering Audit (`docs/audit/`):** [Executive Summary](docs/audit/00-executive-audit-summary.md) · [Remediation Register](docs/audit/10-remediation-register.md) · [Frontend Handoff](docs/audit/11-frontend-ui-ux-handoff.md) · [Final Verdict](docs/audit/12-final-engineering-verdict.md)
+- **Architecture & Security:** [Production Architecture](docs/reports/LIFELINE_GRID_PRODUCTION_ARCHITECTURE.md) · [Security Hardening](docs/reports/LIFELINE_GRID_SECURITY_HARDENING_REPORT.md) · [Database Readiness](docs/reports/LIFELINE_GRID_DATABASE_PRODUCTION_READINESS.md)
+- **Operations & Recovery:** [Deployment Runbook](docs/reports/LIFELINE_GRID_DEPLOYMENT_RUNBOOK.md) · [Backup & DR](docs/reports/LIFELINE_GRID_BACKUP_DISASTER_RECOVERY.md) · [Monitoring & Alerting](docs/reports/LIFELINE_GRID_MONITORING_AND_ALERTING.md)
+- **Pilot & Design:** [Pilot Scope](docs/reports/LIFELINE_GRID_PILOT_SCOPE.md) · [UAT Report](docs/reports/LIFELINE_GRID_PILOT_UAT_REPORT.md) · [Design System](design-system/lifeline-grid/MASTER.md)
 
 ## License
 

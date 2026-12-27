@@ -13,3 +13,11 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>
 );
+
+// Register shell-only offline service worker in production builds only.
+// The service worker explicitly bypasses all /api/* and auth requests.
+if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}

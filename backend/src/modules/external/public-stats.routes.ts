@@ -78,9 +78,28 @@ publicStatsRouter.get('/weather', async (req, res) => {
   });
 });
 
-// POST /api/v1/public-stats/refresh — Centralized rate-limited refresh (preserves previous valid rows on failure)
+const REFRESH_COOLDOWN_MS = 120_000;
+let lastForcedRefreshAtMs = 0;
+
+// POST /api/v1/public-stats/refresh — Centralized rate-limited & cooldown-debounced refresh
+// (preserves previous valid rows on failure and prevents upstream API amplification)
 publicStatsRouter.post('/refresh', refreshLimiter, async (_req, res) => {
   const db = await requireDb();
+  const nowMs = Date.now();
+  const elapsedMs = nowMs - lastForcedRefreshAtMs;
+  if (lastForcedRefreshAtMs > 0 && elapsedMs < REFRESH_COOLDOWN_MS) {
+    const retryAfterSeconds = Math.ceil((REFRESH_COOLDOWN_MS - elapsedMs) / 1000);
+    sendSuccess(res, 200, {
+      refreshed: false,
+      reason: 'COOLDOWN_ACTIVE',
+      retryAfterSeconds,
+      lastRefreshedAt: new Date(lastForcedRefreshAtMs).toISOString(),
+      providers: getProviderCatalog(),
+    });
+    return;
+  }
+
+  lastForcedRefreshAtMs = nowMs;
   const [wb, who, weather] = await Promise.all([
     refreshWorldBankStats(db),
     refreshWhoGhoStats(db),
@@ -88,7 +107,8 @@ publicStatsRouter.post('/refresh', refreshLimiter, async (_req, res) => {
   ]);
 
   sendSuccess(res, 200, {
-    refreshedAt: new Date().toISOString(),
+    refreshed: true,
+    refreshedAt: new Date(nowMs).toISOString(),
     worldBank: wb,
     whoGho: who,
     openMeteoLocations: weather.length,

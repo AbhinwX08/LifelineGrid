@@ -33,7 +33,7 @@
 
 ## 9. How to Reconstruct the Database on Another Computer
 
-Follow [PORTABLE_DEMO_SETUP.md](../../PORTABLE_DEMO_SETUP.md):
+Follow [PORTABLE_DEMO_SETUP.md](../reports/PORTABLE_DEMO_SETUP.md):
 1. `git clone https://github.com/AbhinwX08/LifelineGrid.git && cd LifelineGrid && npm ci`
 2. Copy `.env.example` → `backend/.env`
 3. Initialize a fresh PGlite database using `DEMO_DATASET_PROFILE=tricity DEMO_CLOCK_MODE=now` and a clean `PGLITE_DATA_DIR` (`npm run db:migrate && npm run db:seed`)

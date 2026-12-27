@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,6 +18,7 @@ import {
 } from '../services/auth.service';
 import { ApiClientError, registerSessionExpiredHandler } from '../services/http-client';
 import type { AuthUser, LoginResponse, WorkspaceType } from '../types/auth';
+import { clearDraftsForUser } from '../utils/offline-drafts';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -34,6 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const activeUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeUserIdRef.current = user?.id ?? null;
+  }, [user]);
 
   const restoreSession = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -70,6 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registerSessionExpiredHandler(() => {
       closeAllMissionSseStreams();
       closeAllWorkspaceSseStreams();
+      if (activeUserIdRef.current) {
+        clearDraftsForUser(activeUserIdRef.current);
+      }
       setSessionExpired(true);
       setUser(null);
     });
@@ -88,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    const outgoingUserId = activeUserIdRef.current;
     closeAllMissionSseStreams();
     closeAllWorkspaceSseStreams();
     try {
@@ -95,6 +106,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       closeAllMissionSseStreams();
       closeAllWorkspaceSseStreams();
+      if (outgoingUserId) {
+        clearDraftsForUser(outgoingUserId);
+      }
       setSessionExpired(false);
       setUser(null);
     }
