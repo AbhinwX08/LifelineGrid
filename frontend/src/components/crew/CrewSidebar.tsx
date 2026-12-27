@@ -1,3 +1,5 @@
+import { LifelineLogo } from '../brand/LifelineLogo';
+import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import {
   BriefcaseMedical,
   ClipboardList,
@@ -45,13 +47,7 @@ const NAV_ITEMS: ReadonlyArray<{
 ];
 
 function CrewPlusLogo() {
-  return (
-    <svg width="38" height="38" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-      <rect x="16" y="4" width="12" height="36" rx="3.5" fill="rgba(0,213,232,0.18)" stroke="#27E8F2" strokeWidth="1.8" />
-      <rect x="4" y="16" width="36" height="12" rx="3.5" fill="rgba(0,213,232,0.18)" stroke="#27E8F2" strokeWidth="1.8" />
-      <path d="M10 22h7l2.2-5 3.6 10 2.2-5H34" stroke="#EAF7FC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <LifelineLogo size={38} />;
 }
 
 export function CrewSidebar({
@@ -93,14 +89,14 @@ export function CrewSidebar({
 
       <aside
         aria-label="Ambulance Crew navigation"
-        className={`lg-crew-sidebar flex-col justify-between lg:flex lg:w-[218px] lg:shrink-0 ${
+        className={`lg-crew-sidebar flex-col justify-between lg:flex lg:w-[196px] lg:shrink-0 ${
           mobileOpen ? 'flex w-full' : 'hidden'
         }`}
       >
         <div className="p-3">
-          <div className="mb-5 hidden flex-col items-center gap-1 pt-2 text-center lg:flex">
+          <div className="mb-4 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
             <CrewPlusLogo />
-            <p className="mt-1.5 font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">
+            <p className="mt-1 font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">
               LIFELINE GRID
             </p>
             <p className="font-mono text-[10px] font-semibold text-[#27e8f2]">
@@ -108,37 +104,25 @@ export function CrewSidebar({
             </p>
           </div>
 
-          <nav className="space-y-1.5" aria-label="Crew workspace sections">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const active = activeSection === id;
-              const badge = id === 'communication' && unreadNotifications > 0 ? unreadNotifications : null;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => select(id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2.5 text-left text-[12px] font-semibold transition-all ${
-                    active
-                      ? 'lg-crew-nav-active'
-                      : 'text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-[#27e8f2]' : 'text-[#96b3c4]'}`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{label}</span>
-                  </span>
-                  {badge !== null ? (
-                    <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#c81e36] px-1.5 text-[10px] font-bold text-white tabular-nums">
-                      {badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
+          <nav className="flex flex-col items-start gap-1" aria-label="Crew workspace sections">
+            {NAV_ITEMS.map(({ id, label, icon }) => (
+              <DashboardNavPillItem
+                key={id}
+                id={id}
+                label={label}
+                icon={icon}
+                isActive={activeSection === id}
+                onSelect={() => select(id)}
+                layoutId="lg-crew-active-pill"
+                badge={id === 'communication' && unreadNotifications > 0 ? unreadNotifications : null}
+                activePillClassName="lg-crew-nav-active"
+                activeIconClassName="text-[#27e8f2]"
+                inactiveIconClassName="text-[#96b3c4]"
+                activeLabelClassName="text-[#eaf7fc]"
+                inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
+                forceExpanded={mobileOpen}
+              />
+            ))}
           </nav>
         </div>
 

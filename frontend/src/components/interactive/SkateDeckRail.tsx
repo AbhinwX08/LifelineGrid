@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 
 /* ============================================================================
  * Lifeline Grid — SkateDeckRail (Adapted from @dhxwhy)
@@ -45,16 +46,16 @@ export interface SkateDeckRailProps extends React.ComponentProps<'section'> {
   labels?: SkateDeckRailLabels;
 }
 
-const DECK_ASPECT = 0.285;
-const PERSPECTIVE = 900;
-const LIFT_Z = 38;
+const DECK_ASPECT = 0.357;
+const PERSPECTIVE = 950;
+const LIFT_Z = 42;
 const LIFT_SCALE = 0.055;
-const GAP = 0.09;
-const FRONT_EXTRA = 0.34;
-const MAX_H = 390;
-const MIN_RAIL_H = 190;
-const CAROUSEL_MAX_H = 400;
-const EDGE = 24;
+const GAP = 0.075;
+const FRONT_EXTRA = 0.28;
+const MAX_H = 440;
+const MIN_RAIL_H = 220;
+const CAROUSEL_MAX_H = 430;
+const EDGE = 28;
 const RAIL_TOP = 14;
 const RAIL_Y = 0.022;
 const HOOK_LEN = 0.082;
@@ -76,16 +77,16 @@ const DEFAULT_LABELS: SkateDeckRailLabels = {
 };
 
 const DECK_PATH =
-  'M3,150 C3,46 53,4 119,4 C185,4 235,46 235,150 L235,850 C235,954 185,996 119,996 C53,996 3,954 3,850 Z';
+  'M4,124 C4,42 62,4 150,4 C238,4 296,42 296,124 L296,716 C296,798 238,836 150,836 C62,836 4,798 4,716 Z';
 const FALLBACK_MASK = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 238 1000' preserveAspectRatio='none'><path d='${DECK_PATH}'/></svg>`
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 840' preserveAspectRatio='none'><path d='${DECK_PATH}'/></svg>`
 )}")`;
 const RAIL_GRADIENT =
-  'linear-gradient(to bottom, #6d92ab 0%, #c6dce8 18%, #203c56 48%, #101c2c 84%, #09131f 100%)';
+  'linear-gradient(to bottom, #92b8d4 0%, #e4f2fb 18%, #34546f 48%, #101e30 82%, #080f1c 100%)';
 const REST_SHADE =
-  'linear-gradient(90deg, rgba(0,0,0,0.34), rgba(0,0,0,0.1) 46%, rgba(0,0,0,0.02))';
+  'linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0.08) 46%, rgba(0,0,0,0.01))';
 const BRACKET_GRADIENT =
-  'linear-gradient(to right, #52738c, #203c56 56%, #0c1724)';
+  'linear-gradient(to right, #7a9fb8, #29435b 54%, #0b1525)';
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -899,7 +900,10 @@ export function SkateDeckRail({
       {...rest}
       data-slot="skate-deck-rail"
       data-mode={size.carousel ? 'carousel' : 'rail'}
-      className={`relative isolate w-full overflow-hidden rounded-2xl border border-[#1d516c] bg-[#071524] text-[#eef7fc] ${className ?? ''}`}
+      className={`relative isolate w-full overflow-hidden rounded-3xl border border-[#29435b] text-[#f3f7fc] shadow-[0_28px_72px_-28px_rgba(2,6,14,0.92),inset_0_1px_0_rgba(145,240,227,0.12)] ${className ?? ''}`}
+      style={{
+        background: 'linear-gradient(135deg, #10243a 0%, #091727 55%, #0d1b30 100%)',
+      }}
     >
       <HookDefs uid={uid} h={size.h} />
       <div
@@ -907,24 +911,28 @@ export function SkateDeckRail({
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            'radial-gradient(60% 55% at 50% 42%, rgba(0,169,157,0.16), transparent 72%), radial-gradient(90% 80% at 15% 15%, rgba(32,60,86,0.35), transparent 65%)',
+            'radial-gradient(48% 42% at 14% 8%, rgba(53,214,195,0.22), transparent 72%), radial-gradient(44% 40% at 86% 12%, rgba(86,140,255,0.14), transparent 70%), radial-gradient(42% 46% at 72% 76%, rgba(167,139,250,0.14), transparent 72%), radial-gradient(46% 36% at 24% 88%, rgba(100,221,176,0.1), transparent 74%)',
         }}
       />
 
       {(eyebrow || heading || subheading) && (
-        <header className="relative z-10 mx-auto flex max-w-3xl flex-col items-center gap-2.5 px-6 pt-8 text-center">
+        <header className="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-3 px-6 pt-10 text-center sm:pt-12">
           {eyebrow && (
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-[#23c7b7]">
-              {eyebrow}
-            </p>
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="hidden h-px w-12 bg-gradient-to-r from-transparent to-[#35d6c3]/65 sm:block" />
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.26em] text-[#35d6c3]">
+                {eyebrow}
+              </p>
+              <span aria-hidden="true" className="hidden h-px w-12 bg-gradient-to-l from-transparent to-[#35d6c3]/65 sm:block" />
+            </div>
           )}
           {heading && (
-            <h2 className="font-display text-balance text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-display text-balance text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-[#f3f7fc] sm:text-4xl">
               {heading}
             </h2>
           )}
           {subheading && (
-            <p className="max-w-2xl text-sm leading-relaxed text-[#b8c8d6]">{subheading}</p>
+            <p className="max-w-2xl text-sm leading-relaxed text-[#bdccda] sm:text-[15px]">{subheading}</p>
           )}
         </header>
       )}
@@ -1105,8 +1113,14 @@ export function SkateDeckRail({
                       transform: `rotate(-8deg) scale(${tagScale(size.h).toFixed(3)})`,
                     }}
                   >
-                    <span className="block h-[12px] w-px bg-[#ddf5f1]/45" />
-                    <span className="relative -ml-2 block whitespace-nowrap rounded-[4px] border border-[#23c7b7]/45 bg-[#101c2c] px-1.5 pb-1 pt-1.5 font-mono text-[8.5px] font-bold uppercase leading-none tracking-wider text-[#ddf5f1] shadow-md">
+                    <span className="block h-[12px] w-px bg-[#e4f2fb]/55" />
+                    <span
+                      className="relative -ml-2 block whitespace-nowrap rounded-md border bg-[#0b1525]/92 px-2 pb-1 pt-1 font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[#f3f7fc] shadow-lg backdrop-blur-sm"
+                      style={{
+                        borderColor: item.accentHex ? `${item.accentHex}88` : 'rgba(53,214,195,0.55)',
+                        boxShadow: item.accentHex ? `0 0 12px -4px ${item.accentHex}88` : undefined,
+                      }}
+                    >
                       {item.tag}
                     </span>
                   </span>
@@ -1125,39 +1139,65 @@ export function SkateDeckRail({
         })}
       </div>
 
-      {/* Explicit non-drag selector pills (accessible on touch, narrow screens & keyboard) */}
-      <div className="relative z-10 flex flex-wrap justify-center gap-1.5 px-4" role="group" aria-label="Select workspace">
-        {items.map((item, i) => {
-          const isCurrent = (carouselIndex ?? active) === i;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={isCurrent}
-              onClick={() => {
-                stop();
-                choose(i);
-                setFocusIndex(i);
-              }}
-              className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#23c7b7] ${
-                isCurrent
-                  ? 'border-[#23c7b7] bg-[#00a99d]/25 text-white'
-                  : 'border-[#203c56] bg-[#101c2c] text-[#b8c8d6] hover:border-[#00a99d]/60 hover:text-white'
-              }`}
-            >
-              {String(i + 1).padStart(2, '0')} · {item.name}
-            </button>
-          );
-        })}
+      {/* Explicit non-drag selector legend dock (accessible on touch, narrow screens & keyboard) */}
+      <div className="relative z-10 flex justify-center px-4">
+        <div
+          className="flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#29435b] bg-[#0b1525]/82 p-1.5 shadow-[0_14px_32px_-16px_rgba(2,6,14,0.85)] backdrop-blur-md"
+          role="group"
+          aria-label="Select workspace"
+        >
+          {items.map((item, i) => {
+            const isCurrent = (carouselIndex ?? active) === i;
+            const dotColor = item.accentHex ?? '#35D6C3';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => {
+                  stop();
+                  choose(i);
+                  setFocusIndex(i);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-[#35d6c3] ${
+                  isCurrent
+                    ? 'text-[#f3f7fc] shadow-sm'
+                    : 'border-transparent bg-transparent text-[#bdccda] hover:border-[#29435b] hover:bg-[#14253a]/80 hover:text-[#f3f7fc]'
+                }`}
+                style={
+                  isCurrent
+                    ? {
+                        borderColor: `${dotColor}99`,
+                        backgroundColor: `${dotColor}24`,
+                        boxShadow: `0 0 14px -6px ${dotColor}`,
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full"
+                  style={{
+                    backgroundColor: dotColor,
+                    boxShadow: `0 0 8px ${dotColor}aa`,
+                  }}
+                />
+                <span>
+                  {String(i + 1).padStart(2, '0')} · {item.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-8 pt-4 text-center">
-        <div id={`${uid}-caption`} aria-live="polite" className="min-h-[3.2rem] max-w-xl">
-          <p className="font-display text-base font-bold text-white">
+      <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-9 pt-4 text-center">
+        <div id={`${uid}-caption`} aria-live="polite" className="min-h-[3rem] max-w-xl">
+          <p className="font-display text-[15px] font-semibold text-[#f3f7fc] sm:text-base">
             {current ? current.name : caption}
           </p>
           {current && (
-            <p className="mt-1 text-xs leading-relaxed text-[#b8c8d6]">
+            <p className="mt-1 text-xs leading-relaxed text-[#bdccda]">
               {[current.series, current.description].filter(Boolean).join(' — ')}
             </p>
           )}
@@ -1169,7 +1209,7 @@ export function SkateDeckRail({
               const idx = items.findIndex((x) => x.id === current.id);
               if (idx >= 0) open(idx);
             }}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#23c7b7]/55 bg-[#077d73] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#00a99d] focus-visible:outline-2 focus-visible:outline-[#23c7b7]"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#286b76] bg-[#112d40] px-5 py-2 text-xs font-semibold text-[#78e6de] transition-all duration-200 hover:border-[#43c9bb] hover:bg-[#174c58] hover:text-[#c0fff6] hover:shadow-[0_0_18px_-6px_rgba(67,201,187,0.6)] focus-visible:outline-2 focus-visible:outline-[#35d6c3]"
           >
             Inspect {current.name}
           </button>
@@ -1309,9 +1349,15 @@ function DetailModal({
         }`}
       />
       <div
-        className={`relative z-10 grid w-full max-w-3xl gap-6 rounded-2xl border border-[#23c7b7]/35 bg-[#101c2c] p-6 text-[#eef7fc] shadow-2xl sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8 transition-[opacity,transform] duration-250 motion-reduce:transition-none ${
-          shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
-        }`}
+        className="relative z-10 grid w-full max-w-3xl gap-6 rounded-2xl border bg-[#0d1929] p-6 text-[#f3f7fc] shadow-2xl sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8 transition-[opacity,transform] duration-250 motion-reduce:transition-none"
+        style={{
+          borderColor: item.accentHex ? `${item.accentHex}66` : 'rgba(53,214,195,0.4)',
+          boxShadow: item.accentHex
+            ? `0 28px 64px -20px rgba(2,6,14,0.92), 0 0 36px -14px ${item.accentHex}55`
+            : undefined,
+          transform: shown ? 'translateY(0)' : 'translateY(12px)',
+          opacity: shown ? 1 : 0,
+        }}
       >
         <button
           ref={closeRef}
@@ -1358,16 +1404,23 @@ function DetailModal({
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 pt-2 sm:pt-0">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#23c7b7]">
+          <p
+            className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]"
+            style={{ color: item.accentHex ?? '#35d6c3' }}
+          >
             {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
             {item.series ? ` · ${item.series}` : ''}
           </p>
-          <h3 id={titleId} className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            {item.name}
-          </h3>
-          {item.description && (
-            <p className="text-sm leading-relaxed text-[#b8c8d6]">{item.description}</p>
-          )}
+          <MarkerText as="div" key={item.id} show={shown} gap={180}>
+            <h3 id={titleId} className="font-display text-2xl font-extrabold text-[#f3f7fc] sm:text-3xl">
+              <Mark type="underline" color={item.accentHex ?? '#35d6c3'} strokeWidth={2.8}>
+                {item.name}
+              </Mark>
+            </h3>
+            {item.description && (
+              <p className="mt-2.5 text-sm leading-relaxed text-[#bdccda]">{item.description}</p>
+            )}
+          </MarkerText>
           {item.details && item.details.length > 0 && (
             <ul className="flex flex-wrap gap-1.5">
               {item.details.map((detail) => (

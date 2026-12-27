@@ -20,6 +20,7 @@ import {
 } from '../../services/command-centre.service';
 import { TricityOperationsMap } from '../map/TricityOperationsMap';
 import { DataBarChart } from '../ui/DataBarChart';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import { ErrorBanner } from '../ui/ErrorBanner';
 import { KpiCard } from '../ui/KpiCard';
 import { LoadingState } from '../ui/LoadingState';
@@ -145,7 +146,12 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="command-centre-heading" className="text-lg font-bold text-[var(--color-navy)]">
-                Tricity Emergency Command Centre
+                <MarkerText as="span" gap={140}>
+                  Tricity Emergency{' '}
+                  <Mark type="underline" color="#0d9488" strokeWidth={2.5}>
+                    Command Centre
+                  </Mark>
+                </MarkerText>
               </h2>
               <StatusBadge tone="warning" label="SYNTHETIC DEMO DATA" />
               {isStale ? (
@@ -274,9 +280,13 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
           <h3 className="text-sm font-bold text-[var(--color-navy)]">
             District Coverage Guard ({overview.districts.length} Service Zones)
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-            Select a zone row to filter the interactive operations map below. Advisory only — human dispatchers authorize every assignment.
-          </p>
+          <MarkerText as="p" gap={140} className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+            Select a zone row to filter the interactive operations map below. Advisory only —{' '}
+            <Mark type="underline" color="#0284c7" strokeWidth={2}>
+              human dispatchers authorize every assignment
+            </Mark>
+            .
+          </MarkerText>
           <div className="mt-2 max-w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--color-bg)] text-[var(--color-ink-muted)]">

@@ -6,6 +6,7 @@ import {
   Siren,
   Truck,
 } from 'lucide-react';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import type { OperationalMissionRow } from '../../services/mission-lifecycle.service';
 
 interface PatientHeroSectionProps {
@@ -86,13 +87,23 @@ export function PatientHeroSection({
 
         {/* Left Text & Primary CTAs */}
         <div className="relative z-10 max-w-[390px]">
-          <h2 className="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-[#102533] sm:text-[38px]">
-            Your Health. Your Safety.{' '}
-            <span className="block text-[#008e84]">Connected.</span>
-          </h2>
-          <p className="mt-3 max-w-[320px] text-sm leading-relaxed text-[#38525f]">
-            Access emergency assistance and stay connected with the healthcare network.
-          </p>
+          <MarkerText as="div" gap={180}>
+            <h2 className="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-[#102533] sm:text-[38px]">
+              Your Health. Your Safety.{' '}
+              <span className="block text-[#008e84]">
+                <Mark type="highlight" color="#35d6c3" className="text-[#065f5a]">
+                  Connected.
+                </Mark>
+              </span>
+            </h2>
+            <p className="mt-3 max-w-[320px] text-sm leading-relaxed text-[#38525f]">
+              Access emergency assistance and stay connected with the{' '}
+              <Mark type="underline" color="#00a99d" strokeWidth={2}>
+                healthcare network
+              </Mark>
+              .
+            </p>
+          </MarkerText>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button

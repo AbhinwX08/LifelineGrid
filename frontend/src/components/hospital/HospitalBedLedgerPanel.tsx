@@ -1,4 +1,5 @@
 import { RefreshCw } from 'lucide-react';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import { useCallback, useEffect, useState } from 'react';
 import {
   configureBedLedgerApi,
@@ -157,10 +158,23 @@ export function HospitalBedLedgerPanel({
       ) : null}
 
       {summary && !summary.available ? (
-        <div className="rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3 text-xs text-[#fde68a]">
-          <strong>LEDGER_UNAVAILABLE:</strong> Migration <code>0017_hospital_bed_ledger.sql</code> is
-          not applied in this database environment. Capacity is intentionally not fabricated.
-        </div>
+        <MarkerText
+          as="div"
+          gap={160}
+          className="rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3 text-xs text-[#fde68a]"
+        >
+          <strong>
+            <Mark type="highlight" color="#f59e0b" className="text-[#fef3c7]">
+              LEDGER_UNAVAILABLE:
+            </Mark>
+          </strong>{' '}
+          Migration <code>0017_hospital_bed_ledger.sql</code> is not applied in this database
+          environment. Capacity is{' '}
+          <Mark type="underline" color="#fbbf24" strokeWidth={2}>
+            intentionally not fabricated
+          </Mark>
+          .
+        </MarkerText>
       ) : null}
 
       {summary?.available ? (

@@ -1,3 +1,5 @@
+import { LifelineLogo } from '../brand/LifelineLogo';
+import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import {
   Activity,
   ClipboardCheck,
@@ -56,13 +58,7 @@ const NAV_ITEMS: ReadonlyArray<{
 ];
 
 function ClinicianHexLogo() {
-  return (
-    <svg width="38" height="38" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-      <polygon points="21,3 36,12 36,30 21,39 6,30 6,12" stroke="#27E8F2" strokeWidth="1.8" fill="rgba(0,213,232,0.12)" />
-      <polygon points="21,10 30,15.5 30,26.5 21,32 12,26.5 12,15.5" stroke="#00BFA6" strokeWidth="1.3" fill="rgba(0,191,166,0.14)" />
-      <path d="M14 21h3.2l1.8-4.2 3 8.4 1.8-4.2H28" stroke="#EAF7FC" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <LifelineLogo size={38} />;
 }
 
 export function ClinicianSidebar({
@@ -101,20 +97,19 @@ export function ClinicianSidebar({
 
       <aside
         aria-label="Clinical Intelligence navigation"
-        className={`lg-clin-sidebar flex-col justify-between lg:flex lg:w-[224px] lg:shrink-0 ${
+        className={`lg-clin-sidebar flex-col justify-between lg:flex lg:w-[188px] lg:shrink-0 ${
           mobileOpen ? 'flex w-full' : 'hidden'
         }`}
       >
-        <div className="p-3">
-          <div className="mb-4 hidden flex-col items-center gap-1 pt-2 text-center lg:flex">
+        <div className="p-2.5">
+          <div className="mb-3.5 hidden flex-col items-center gap-1 pt-1 text-center lg:flex">
             <ClinicianHexLogo />
             <p className="mt-1 font-display text-sm font-extrabold tracking-[0.16em] text-[#eaf7fc]">LIFELINE</p>
             <p className="-mt-0.5 font-display text-[10px] font-bold tracking-[0.34em] text-[#27e8f2]">GRID</p>
           </div>
 
-          <nav className="space-y-1" aria-label="Clinician workspace sections">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const active = activeSection === id;
+          <nav className="flex flex-col items-start gap-1" aria-label="Clinician workspace sections">
+            {NAV_ITEMS.map(({ id, label, icon }) => {
               const badge =
                 id === 'patients' && patientCount > 0
                   ? patientCount
@@ -123,32 +118,23 @@ export function ClinicianSidebar({
                     : null;
 
               return (
-                <button
+                <DashboardNavPillItem
                   key={id}
-                  type="button"
-                  onClick={() => select(id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-[12px] font-semibold transition-all ${
-                    active
-                      ? 'lg-clin-nav-active'
-                      : 'text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-[#27e8f2]' : id === 'emergency' ? 'text-[#ff9aa6]' : 'text-[#96b3c4]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{label}</span>
-                  </span>
-                  {badge !== null ? (
-                    <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#c81e36] px-1.5 text-[10px] font-bold text-white tabular-nums">
-                      {badge}
-                    </span>
-                  ) : null}
-                </button>
+                  id={id}
+                  label={label}
+                  icon={icon}
+                  isActive={activeSection === id}
+                  onSelect={() => select(id)}
+                  layoutId="lg-clin-active-pill"
+                  badge={badge}
+                  activePillClassName="lg-clin-nav-active"
+                  activeIconClassName="text-[#27e8f2]"
+                  inactiveIconClassName={id === 'emergency' ? 'text-[#ff9aa6]' : 'text-[#96b3c4]'}
+                  activeLabelClassName="text-[#eaf7fc]"
+                  inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
+                  compact
+                  forceExpanded={mobileOpen}
+                />
               );
             })}
           </nav>

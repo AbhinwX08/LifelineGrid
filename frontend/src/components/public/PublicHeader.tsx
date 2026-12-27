@@ -1,31 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, Menu, X } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { fetchReadiness } from '../../services/health.service';
-
-const NAV_LINKS = [
-  { label: 'Home', href: '/#home' },
-  { label: 'About', href: '/#about' },
-  { label: 'Ecosystem', href: '/#ecosystem' },
-  { label: 'Technology', href: '/#technology' },
-  { label: 'Impact', href: '/#impact' },
-  { label: 'Contact', href: '/#contact' },
-] as const;
+import { LifelineLogo } from '../brand/LifelineLogo';
+import { BottomNavBar } from '../ui/bottom-nav-bar';
+import {
+  isValidPublicSectionId,
+  PUBLIC_BOTTOM_NAV_ITEMS,
+  PUBLIC_NAV_LINKS,
+  resolveScrollActiveSection,
+  scrollToPublicSection,
+  type PublicNavSectionId,
+} from './public-nav';
 
 function HeaderHexLogo() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-      <polygon points="21,3 36,12 36,30 21,39 6,30 6,12" stroke="#27E8F2" strokeWidth="1.9" fill="rgba(0,213,232,0.14)" />
-      <polygon points="21,10 30,15.5 30,26.5 21,32 12,26.5 12,15.5" stroke="#00BFA6" strokeWidth="1.3" fill="rgba(0,191,166,0.14)" />
-      <path d="M13 21h3.5l2-4.5 3.2 9 2-4.5H29" stroke="#EAF7FC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <LifelineLogo size={36} />;
 }
 
 export function PublicHeader() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<PublicNavSectionId>(() => {
+    const initial = hash.replace(/^#/, '');
+    return isValidPublicSectionId(initial) ? initial : 'home';
+  });
   const [statusLabel, setStatusLabel] = useState<'Platform Info' | 'API Connected' | 'Degraded'>('Platform Info');
+  const clickLockUntilRef = useRef<number>(0);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,118 +51,232 @@ export function PublicHeader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
+  // Synchronize active section with URL hash when arriving on `/` from another route.
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const targetId = hash.replace(/^#/, '');
+    if (isValidPublicSectionId(targetId)) {
+      setActiveSection(targetId);
+      clickLockUntilRef.current = Date.now() + 900;
+      const timer = window.setTimeout(() => {
+        scrollToPublicSection(targetId);
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+    setActiveSection(resolveScrollActiveSection());
+  }, [pathname, hash]);
+
+  // Scroll-spy: keeps both top navbar and mobile BottomNavBar synced on scroll & resize.
+  useEffect(() => {
+    if (pathname !== '/') return;
+
+    const updateActive = () => {
+      rafRef.current = null;
+      if (Date.now() < clickLockUntilRef.current) return;
+      const next = resolveScrollActiveSection();
+      setActiveSection((prev) => (prev === next ? prev : next));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(updateActive);
+    };
+
+    const releaseLock = () => {
+      clickLockUntilRef.current = 0;
+      scheduleUpdate();
+    };
+
+    scheduleUpdate();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('wheel', releaseLock, { passive: true });
+    window.addEventListener('touchmove', releaseLock, { passive: true });
+
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', releaseLock);
+      window.removeEventListener('touchmove', releaseLock);
+    };
+  }, [pathname]);
+
+  const navigateToSection = useCallback(
+    (id: PublicNavSectionId) => {
+      setMobileOpen(false);
+      setActiveSection(id);
+
+      if (pathname !== '/') {
+        navigate(`/#${id}`);
+        return;
+      }
+
+      clickLockUntilRef.current = Date.now() + 900;
+      window.history.replaceState(null, '', `/#${id}`);
+      scrollToPublicSection(id);
+    },
+    [navigate, pathname]
+  );
+
+  const handleNavClick = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>, id: PublicNavSectionId) => {
+      e.preventDefault();
+      navigateToSection(id);
+    },
+    [navigateToSection]
+  );
+
   const statusTone =
     statusLabel === 'API Connected'
-      ? 'border-[#00c99a]/45 bg-[#00c99a]/15 text-[#7ef2d4]'
+      ? 'border-[#236a57] bg-[#10352f] text-[#85e9c2]'
       : statusLabel === 'Degraded'
-        ? 'border-[#ffb547]/45 bg-[#ffb547]/15 text-[#ffd38f]'
-        : 'border-[#41657a] bg-[#0d2b40] text-[#c6dce8]';
+        ? 'border-[#9a5700]/60 bg-[#3a2408] text-[#ffd38f]'
+        : 'border-[#263b52] bg-[#101e30] text-[#bdccda]';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#17445b]/80 bg-[#041220]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Logo */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
-          <HeaderHexLogo />
-          <span className="leading-tight">
-            <span className="block font-display text-sm font-extrabold tracking-[0.14em] text-[#eef7fc] xl:text-base">
-              LIFELINE
-            </span>
-            <span className="block font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">
-              GRID
-            </span>
-          </span>
-        </Link>
-
-        {/* Center nav */}
-        <nav aria-label="Primary website navigation" className="hidden items-center gap-1 lg:flex xl:gap-1.5">
-          {NAV_LINKS.map((link) => {
-            const active = pathname === '/' && link.label === 'Home';
-            return (
-              <a
-                key={link.label}
-                href={link.href}
-                className={`rounded-full px-2.5 py-1.5 text-xs font-semibold no-underline transition-colors xl:px-3.5 xl:py-2 xl:text-sm ${
-                  active
-                    ? 'border border-[#27e8f2]/45 bg-[#00d5e8]/15 text-[#eef7fc]'
-                    : 'text-[#b7d0de] hover:bg-[#0d2b40] hover:text-[#eef7fc]'
-                }`}
-              >
-                {link.label}
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* Right: real status + Get Started CTA */}
-        <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
-          <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold xl:px-3 xl:text-xs sm:inline-flex ${statusTone}`}>
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                statusLabel === 'API Connected'
-                  ? 'bg-[#00c99a]'
-                  : statusLabel === 'Degraded'
-                    ? 'bg-[#ffb547]'
-                    : 'bg-[#a9c2d0]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>{statusLabel}</span>
-          </span>
-
+    <>
+      <header className="sticky top-0 z-40 border-b border-[#263b52]/85 bg-[#080f1c]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Logo */}
           <Link
-            to="/login"
-            className="lg-pub-cta-violet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold no-underline"
+            to="/"
+            onClick={(e) => {
+              if (pathname === '/') {
+                e.preventDefault();
+                setMobileOpen(false);
+                setActiveSection('home');
+                clickLockUntilRef.current = Date.now() + 900;
+                window.history.replaceState(null, '', '/');
+                scrollToPublicSection('home');
+              }
+            }}
+            className="flex shrink-0 items-center gap-2.5 no-underline"
           >
-            <span>Get Started</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <HeaderHexLogo />
+            <span className="leading-tight">
+              <span className="block font-display text-sm font-extrabold tracking-[0.14em] text-[#eef7fc] xl:text-base">
+                LIFELINE
+              </span>
+              <span className="block font-display text-[10px] font-bold tracking-[0.3em] text-[#27e8f2]">
+                GRID
+              </span>
+            </span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((p) => !p)}
-            aria-label="Toggle site menu"
-            aria-expanded={mobileOpen}
-            className="cursor-pointer rounded-lg border border-[#17445b] bg-[#092337] p-2 text-[#eef7fc] lg:hidden"
-          >
-            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile menu */}
-      {mobileOpen ? (
-        <nav aria-label="Mobile website navigation" className="border-t border-[#17445b] bg-[#041220] px-4 py-3 lg:hidden">
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#d6eaf5] no-underline hover:bg-[#0d2b40]"
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="mt-2 flex flex-wrap gap-2 border-t border-[#17445b] pt-3">
-              <Link
-                to="/intake"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg bg-[#c81e36] px-3 py-2 text-xs font-bold text-white no-underline"
-              >
-                Emergency Intake
-              </Link>
-              <Link
-                to="/family-status"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg border border-[#27e8f2]/45 px-3 py-2 text-xs font-bold text-[#7ef2d4] no-underline"
-              >
-                Family Status
-              </Link>
-            </div>
+          {/* Center nav — interactive expanding-label pill synced with scroll-spy */}
+          <div className="hidden lg:flex">
+            <BottomNavBar
+              compact
+              items={PUBLIC_BOTTOM_NAV_ITEMS}
+              activeId={pathname === '/' ? activeSection : ''}
+              ariaLabel="Primary website navigation"
+              onSelect={(id) => {
+                if (isValidPublicSectionId(id)) {
+                  navigateToSection(id);
+                }
+              }}
+            />
           </div>
-        </nav>
+
+          {/* Right: real status + Get Started CTA */}
+          <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
+            <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold xl:px-3 xl:text-xs sm:inline-flex ${statusTone}`}>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  statusLabel === 'API Connected'
+                    ? 'bg-[#48d6a0] shadow-[0_0_8px_rgba(72,214,160,0.8)]'
+                    : statusLabel === 'Degraded'
+                      ? 'bg-[#ffb547]'
+                      : 'bg-[#91a5b8]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{statusLabel}</span>
+            </span>
+
+            <Link
+              to="/login"
+              className="lg-pub-cta-violet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold no-underline"
+            >
+              <span>Get Started</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((p) => !p)}
+              aria-label="Toggle site menu"
+              aria-expanded={mobileOpen}
+              className="cursor-pointer rounded-lg border border-[#17445b] bg-[#092337] p-2 text-[#eef7fc] lg:hidden"
+            >
+              {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu */}
+        {mobileOpen ? (
+          <nav aria-label="Mobile website navigation" className="border-t border-[#17445b] bg-[#041220] px-4 py-3 lg:hidden">
+            <div className="flex flex-col gap-1">
+              {PUBLIC_NAV_LINKS.map((link) => {
+                const active = pathname === '/' && activeSection === link.id;
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={(e) => handleNavClick(e, link.id)}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold no-underline transition-colors ${
+                      active
+                        ? 'border border-[#27e8f2]/45 bg-[#00d5e8]/15 text-[#eef7fc]'
+                        : 'text-[#d6eaf5] hover:bg-[#0d2b40]'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
+              <div className="mt-2 flex flex-wrap gap-2 border-t border-[#17445b] pt-3">
+                <Link
+                  to="/intake"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-[#c81e36] px-3 py-2 text-xs font-bold text-white no-underline"
+                >
+                  Emergency Intake
+                </Link>
+                <Link
+                  to="/family-status"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg border border-[#27e8f2]/45 px-3 py-2 text-xs font-bold text-[#7ef2d4] no-underline"
+                >
+                  Family Status
+                </Link>
+              </div>
+            </div>
+          </nav>
+        ) : null}
+      </header>
+
+      {/* Mobile/Tablet Floating Bottom Nav Bar synced with the same scroll-spy & section targets */}
+      {pathname === '/' && !mobileOpen ? (
+        <div className="lg:hidden">
+          <BottomNavBar
+            stickyBottom
+            items={PUBLIC_BOTTOM_NAV_ITEMS}
+            activeId={activeSection}
+            ariaLabel="Mobile bottom section navigation"
+            onSelect={(id) => {
+              if (isValidPublicSectionId(id)) {
+                navigateToSection(id);
+              }
+            }}
+          />
+        </div>
       ) : null}
-    </header>
+    </>
   );
 }

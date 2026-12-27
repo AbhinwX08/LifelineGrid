@@ -1,425 +1,319 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Ambulance,
   ArrowRight,
-  Building2,
-  CheckCircle2,
-  Headset,
+  HeartPulse,
+  Hospital,
+  RadioTower,
   ShieldCheck,
   Stethoscope,
-  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AnimatedFolder, type AnimatedFolderTheme, type FolderPreviewItem } from '../ui/3d-folder';
+import { HyperText } from '../ui/hyper-text';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import '../../styles/lifeline-scroll-story.css';
 
-/* ============================================================================
- * Lifeline Grid — Cinematic Scroll Story
- * Adapted from Stone House Scroll Hero (@systra-tools) scroll choreography.
- * Replaces all architectural/villa imagery with Lifeline Grid emergency
- * coordination beats backed by real local assets & design-system visuals.
- * Zero audio, zero scroll hijacking, full reduced-motion & mobile fallback.
- * ============================================================================ */
-
-interface StoryScene {
-  num: string;
-  role: string;
-  eyebrow: string;
-  description: string;
-  highlight: string;
-  image: string | null;
-  imageAlt: string;
-  gradientBg: string;
-  Icon: LucideIcon;
-  ctaLabel: string;
-  ctaTo: string;
+interface WorkspaceFolderConfig {
+  title: string;
+  brand: string;
+  to: string;
+  icon: LucideIcon;
+  watermarkIcon?: LucideIcon;
+  showEcgWatermark?: boolean;
+  theme: AnimatedFolderTheme;
+  items: readonly FolderPreviewItem[];
 }
 
-const STORY_SCENES: readonly StoryScene[] = [
+const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
-    num: '01',
-    role: 'Patient Emergency',
-    eyebrow: 'First Request · Privacy-First',
-    description:
-      'Patients or authorized callers initiate a Care Mission with essential location context while keeping official 112 / 108 emergency access permanently visible.',
-    highlight: 'One emergency request starts a single auditable mission record.',
-    image: '/assets/patient/hero-hospital.jpg',
-    imageAlt: 'Hospital campus prepared for coordinated emergency patient intake',
-    gradientBg: 'linear-gradient(135deg, #101c2c 0%, #172a40 50%, #07444b 100%)',
-    Icon: UserRound,
-    ctaLabel: 'Open Emergency Intake',
-    ctaTo: '/intake',
+    title: 'Patient',
+    brand: 'AURORA HEALTH',
+    to: '/login?workspace=PATIENT',
+    icon: HeartPulse,
+    showEcgWatermark: true,
+    theme: {
+      gradient: 'linear-gradient(145deg, #4fa9cf 0%, #246c9e 58%, #15456c 100%)',
+      highlightColor: '#8adbf5',
+      tabColor: 'linear-gradient(145deg, #3c8db3 0%, #1d5780 100%)',
+      accent: '#7fe2f7',
+      cardBorder: '#3b8fb8',
+      hoverBorder: '#72d4f0',
+      hoverGlow: 'rgba(66, 178, 224, 0.34)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(69, 178, 222, 0.42) 0%, rgba(21, 74, 114, 0.45) 38%, rgba(8, 25, 44, 0.96) 80%)',
+      waveGlow: 'rgba(92, 200, 238, 0.28)',
+      folderGlow: 'rgba(84, 198, 238, 0.45)',
+      iconColor: '#f2fbff',
+      buttonBg: 'rgba(18, 60, 90, 0.72)',
+      buttonFg: '#eef9ff',
+      buttonBorder: '#4aa5cc',
+      buttonHoverBg: 'rgba(28, 92, 134, 0.9)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#7fe2f7',
+    },
+    items: [
+      { id: 'pat-1', title: 'Patient Status · Stable', subtitle: 'Patient ID PT-1047 · Health Update: Improving', image: '/assets/patient/patient-pt-1047-stable.jpg' },
+      { id: 'pat-2', title: 'Patient Status · Recovering', subtitle: 'Patient ID PT-2031 · Vitals: Stable', image: '/assets/patient/patient-pt-2031-recovering.jpg' },
+      { id: 'pat-3', title: 'Patient Status · Under Care', subtitle: 'Patient ID PT-3098 · Condition: Stable', image: '/assets/patient/patient-pt-3098-under-care.jpg' },
+    ],
   },
   {
-    num: '02',
-    role: 'Intelligent Dispatch',
-    eyebrow: 'Eligibility-First · Coverage Guard',
-    description:
-      'Human dispatchers evaluate TRUSTNET-verified ambulance readiness, clinical capabilities, and district coverage before confirming any assignment.',
-    highlight: 'Human authority retained on every dispatch decision.',
-    image: '/assets/dispatcher/dark-city-map.jpg',
-    imageAlt: 'Regional emergency dispatch operations map backdrop (synthetic demonstration)',
-    gradientBg: 'linear-gradient(135deg, #101c2c 0%, #203c56 100%)',
-    Icon: Headset,
-    ctaLabel: 'Explore Dispatcher Workspace',
-    ctaTo: '/login?workspace=DISPATCHER',
+    title: 'Dispatcher',
+    brand: 'SENTINEL COMMAND',
+    to: '/login?workspace=DISPATCHER',
+    icon: RadioTower,
+    watermarkIcon: RadioTower,
+    theme: {
+      gradient: 'linear-gradient(145deg, #4b80f0 0%, #244db8 58%, #163078 100%)',
+      highlightColor: '#98bcff',
+      tabColor: 'linear-gradient(145deg, #3b66cc 0%, #1d3c91 100%)',
+      accent: '#8cb5ff',
+      cardBorder: '#3f68c4',
+      hoverBorder: '#7fa8ff',
+      hoverGlow: 'rgba(79, 128, 255, 0.36)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(69, 114, 240, 0.44) 0%, rgba(22, 48, 120, 0.48) 38%, rgba(8, 18, 46, 0.96) 80%)',
+      waveGlow: 'rgba(99, 149, 255, 0.28)',
+      folderGlow: 'rgba(86, 138, 255, 0.48)',
+      iconColor: '#f3f7ff',
+      buttonBg: 'rgba(20, 44, 102, 0.72)',
+      buttonFg: '#eef4ff',
+      buttonBorder: '#4c7be0',
+      buttonHoverBg: 'rgba(32, 68, 152, 0.9)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#8cb5ff',
+    },
+    items: [
+      { id: 'disp-1', title: 'Active Emergencies Monitor', subtitle: 'Track active emergencies, status states, and simulated ETA.', image: '/assets/dispatcher/dispatcher-active-emergencies.jpg' },
+      { id: 'disp-2', title: 'Team Coordination', subtitle: 'Collaborative mission mapping and route planning.', image: '/assets/dispatcher/dispatcher-team-coordination.jpg' },
+      { id: 'disp-3', title: 'Emergency Response Overview', subtitle: 'Command overview of response times and handovers.', image: '/assets/dispatcher/dispatcher-response-overview.jpg' },
+    ],
   },
   {
-    num: '03',
-    role: 'Ambulance Response',
-    eyebrow: 'Field Readiness · Live Status',
-    description:
-      'Assigned ambulance crews acknowledge missions, confirm shift readiness through TRUSTNET, and share structured field observations in real time.',
-    highlight: 'ETA labels explicitly surface simulated vs live routing provenance.',
-    image: '/assets/dispatcher/ambulance-3d.jpg',
-    imageAlt: 'Emergency ambulance vehicle illustration prepared for dispatch response',
-    gradientBg: 'linear-gradient(135deg, #0d2233 0%, #103847 100%)',
-    Icon: Ambulance,
-    ctaLabel: 'Explore Crew Workspace',
-    ctaTo: '/login?workspace=AMBULANCE',
+    title: 'Ambulance Crew + Clinician',
+    brand: 'FIELDOPS NEON',
+    to: '/login?workspace=AMBULANCE',
+    icon: Ambulance,
+    watermarkIcon: Ambulance,
+    theme: {
+      gradient: 'linear-gradient(145deg, #4cc6b6 0%, #20857d 58%, #125655 100%)',
+      highlightColor: '#91f0e2',
+      tabColor: 'linear-gradient(145deg, #359d91 0%, #186964 100%)',
+      accent: '#7ce8d7',
+      cardBorder: '#3b9f94',
+      hoverBorder: '#69e0cf',
+      hoverGlow: 'rgba(64, 204, 186, 0.34)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(56, 182, 168, 0.42) 0%, rgba(16, 86, 86, 0.45) 38%, rgba(7, 29, 32, 0.96) 80%)',
+      waveGlow: 'rgba(89, 216, 198, 0.28)',
+      folderGlow: 'rgba(72, 208, 192, 0.45)',
+      iconColor: '#f0fffc',
+      buttonBg: 'rgba(14, 62, 62, 0.72)',
+      buttonFg: '#ebfffb',
+      buttonBorder: '#43b3a6',
+      buttonHoverBg: 'rgba(22, 96, 94, 0.9)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#7ce8d7',
+    },
+    items: [
+      { id: 'crew-1', title: 'Vitals Stable & Share Report', subtitle: 'On-scene stabilization with live report sharing.', image: '/assets/crew/crew-vitals-share-report.jpg' },
+      { id: 'crew-2', title: 'FieldOps On-Site Coordination', subtitle: 'Digital triage & ambulance loading coordination.', image: '/assets/crew/crew-fieldops-onsite.jpg' },
+      { id: 'crew-3', title: 'FieldOps Neon Crew Handover', subtitle: 'Patient info, route status & handover readiness.', image: '/assets/crew/crew-fieldops-neon-team.jpg' },
+    ],
   },
   {
-    num: '04',
-    role: 'Hospital Preparation',
-    eyebrow: 'Closed-Loop Referrals · Capacity Check',
-    description:
-      'Receiving hospitals review incoming referral packets, confirm bed capacity separately from acceptance, and explicitly accept, clarify, or decline referrals.',
-    highlight: 'No silent acceptance — every hospital decision is auditable.',
-    image: '/assets/patient/hospital-thumb.jpg',
-    imageAlt: 'Receiving hospital emergency department building visual',
-    gradientBg: 'linear-gradient(135deg, #101c2c 0%, #17344d 100%)',
-    Icon: Building2,
-    ctaLabel: 'Explore Hospital Workspace',
-    ctaTo: '/login?workspace=HOSPITAL',
+    title: 'Hospital',
+    brand: 'MEDNEXUS',
+    to: '/login?workspace=HOSPITAL',
+    icon: Hospital,
+    watermarkIcon: Hospital,
+    theme: {
+      gradient: 'linear-gradient(145deg, #4f9be8 0%, #2463ad 58%, #154074 100%)',
+      highlightColor: '#98ccff',
+      tabColor: 'linear-gradient(145deg, #3a7bc2 0%, #1c4f8a 100%)',
+      accent: '#82c5f8',
+      cardBorder: '#3e81c4',
+      hoverBorder: '#72b8f5',
+      hoverGlow: 'rgba(66, 152, 238, 0.34)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(56, 140, 232, 0.42) 0%, rgba(20, 68, 126, 0.46) 38%, rgba(8, 25, 48, 0.96) 80%)',
+      waveGlow: 'rgba(96, 178, 248, 0.28)',
+      folderGlow: 'rgba(78, 162, 242, 0.46)',
+      iconColor: '#f2f9ff',
+      buttonBg: 'rgba(18, 52, 96, 0.72)',
+      buttonFg: '#edf6ff',
+      buttonBorder: '#478dd4',
+      buttonHoverBg: 'rgba(28, 82, 144, 0.9)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#82c5f8',
+    },
+    items: [
+      { id: 'hosp-1', title: 'Regional Hospital Readiness', subtitle: 'Emergency, ICU, Radiology, Ward & Pharmacy routing.', image: '/assets/hospital/hospital-regional-corridor.jpg' },
+      { id: 'hosp-2', title: 'Patient Arrival Received', subtitle: 'Ambulance LG-AMB-042 arrival confirmation & intake.', image: '/assets/hospital/hospital-patient-arrival.jpg' },
+      { id: 'hosp-3', title: 'Emergency Bay Access', subtitle: '24/7 ambulance entrance & department navigation.', image: '/assets/hospital/hospital-exterior-entrance.jpg' },
+    ],
   },
   {
-    num: '05',
-    role: 'Clinical Handover',
-    eyebrow: 'Versioned Packets · Clinician Review',
-    description:
-      'Authorized clinicians inspect crew-submitted referral packets in the frosted Clinical Referral Packet viewer, request clarifications, and record append-only review notes.',
-    highlight: 'Zero overwritten notes — every packet revision preserves provenance.',
-    image: null,
-    imageAlt: 'Design-system schematic representing clinical handover packet verification',
-    gradientBg: 'linear-gradient(135deg, #101c2c 0%, #172a40 48%, #074f52 100%)',
-    Icon: Stethoscope,
-    ctaLabel: 'Explore Clinician Workspace',
-    ctaTo: '/login?workspace=CLINICIAN',
+    title: 'Clinical Care',
+    brand: 'VITALIS INTELLIGENCE',
+    to: '/login?workspace=CLINICIAN',
+    icon: Stethoscope,
+    watermarkIcon: Stethoscope,
+    theme: {
+      gradient: 'linear-gradient(145deg, #956af0 0%, #633fc2 58%, #3f2880 100%)',
+      highlightColor: '#cbb6ff',
+      tabColor: 'linear-gradient(145deg, #7a52cc 0%, #4e3199 100%)',
+      accent: '#c2abff',
+      cardBorder: '#7c5bc9',
+      hoverBorder: '#b294ff',
+      hoverGlow: 'rgba(154, 114, 248, 0.4)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(142, 96, 240, 0.48) 0%, rgba(64, 38, 130, 0.5) 38%, rgba(20, 14, 48, 0.96) 80%)',
+      waveGlow: 'rgba(167, 132, 255, 0.3)',
+      folderGlow: 'rgba(148, 108, 250, 0.52)',
+      iconColor: '#f8f5ff',
+      buttonBg: 'rgba(46, 30, 96, 0.75)',
+      buttonFg: '#f4efff',
+      buttonBorder: '#8d6ee0',
+      buttonHoverBg: 'rgba(72, 46, 146, 0.92)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#c2abff',
+    },
+    items: [
+      { id: 'clin-1', title: 'Clinical Specialist Review', subtitle: 'Role-scoped pediatrician & clinician workflow.', image: '/assets/clinician/clinician-pediatrician-work.avif', accentGradient: 'linear-gradient(135deg, #6244b8, #292044)' },
+      { id: 'clin-2', title: 'Vitalis Case Review', subtitle: 'Multi-patient clinical packet metrics & team review.', image: '/assets/clinician/clinician-vitalis-team-review.jpg', accentGradient: 'linear-gradient(135deg, #42316e, #192d43)' },
+      { id: 'clin-3', title: 'Bedside Handover Assessment', subtitle: 'Direct patient examination & live vitals monitoring.', image: '/assets/clinician/clinician-bedside-assessment.jpg', accentGradient: 'linear-gradient(135deg, #7455b7, #292044)' },
+    ],
   },
   {
-    num: '06',
-    role: 'Coordinated Care',
-    eyebrow: 'Closed Loop · TRUSTNET Audit Trail',
-    description:
-      'Arrival confirmation and handover acknowledgement connect patients, dispatchers, crews, hospitals, and clinicians along one traceable timeline.',
-    highlight: 'One emergency. One Care Mission. Every critical connection.',
-    image: null,
-    imageAlt: 'Connected healthcare network visualization using Lifeline Grid design tokens',
-    gradientBg: 'linear-gradient(135deg, #0b1b29 0%, #172a40 45%, #007d73 100%)',
-    Icon: CheckCircle2,
-    ctaLabel: 'Sign In to Platform',
-    ctaTo: '/login',
+    title: 'Admin',
+    brand: 'NEXUS COMMAND',
+    to: '/login?workspace=ADMIN',
+    icon: ShieldCheck,
+    watermarkIcon: ShieldCheck,
+    theme: {
+      gradient: 'linear-gradient(145deg, #45bfa8 0%, #1d8274 58%, #10554c 100%)',
+      highlightColor: '#8beed8',
+      tabColor: 'linear-gradient(145deg, #329987 0%, #16665b 100%)',
+      accent: '#7ce8c8',
+      cardBorder: '#359b89',
+      hoverBorder: '#63dfb9',
+      hoverGlow: 'rgba(64, 206, 168, 0.34)',
+      cardGradient:
+        'radial-gradient(circle at 12% 0%, rgba(50, 178, 152, 0.42) 0%, rgba(16, 86, 78, 0.45) 38%, rgba(7, 29, 28, 0.96) 80%)',
+      waveGlow: 'rgba(88, 218, 186, 0.28)',
+      folderGlow: 'rgba(66, 204, 174, 0.45)',
+      iconColor: '#f0fff9',
+      buttonBg: 'rgba(12, 62, 54, 0.72)',
+      buttonFg: '#ebfff7',
+      buttonBorder: '#3db39b',
+      buttonHoverBg: 'rgba(20, 96, 84, 0.9)',
+      buttonHoverFg: '#ffffff',
+      buttonHoverBorder: '#7ce8c8',
+    },
+    items: [
+      { id: 'adm-1', title: 'Users & RBAC Controls', subtitle: 'Manage organizations, roles, and scoped permissions.', image: '/assets/admin/admin-user-rbac-management.jpg', accentGradient: 'linear-gradient(135deg, #207f61, #0b1525)' },
+      { id: 'adm-2', title: 'Admin Console & Health', subtitle: 'Service health, analytics, and system configuration.', image: '/assets/admin/admin-dashboard-settings.jpg', accentGradient: 'linear-gradient(135deg, #237e72, #0b1525)' },
+      { id: 'adm-3', title: 'Audit & Verification', subtitle: 'TRUSTNET verification, immutable logs & CSV exports.', image: '/assets/admin/admin-audit-verification.jpg', accentGradient: 'linear-gradient(135deg, #14574f, #0b1525)' },
+    ],
   },
 ];
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smoothstep = (t: number) => t * t * (3 - 2 * t);
-const risenAt = (s: number, i: number) => (i <= 0 ? 1 : smoothstep(clamp01((s - (i - 1) - 0.16) / 0.64)));
-
-function StorySheet({
-  step,
-  index,
-  scene,
-}: {
-  step: MotionValue<number>;
-  index: number;
-  scene: StoryScene;
-}) {
-  const isLast = index === STORY_SCENES.length - 1;
-  const Icon = scene.Icon;
-
-  const y = useTransform(step, (s) => {
-    const enter = (1 - risenAt(s, index)) * 100;
-    const nudgeUp = isLast ? 0 : risenAt(s, index + 1) * 10;
-    return `${(enter - nudgeUp).toFixed(3)}%`;
-  });
-  const mediaY = useTransform(step, (s) => `${(-(1 - risenAt(s, index)) * 28).toFixed(3)}%`);
-  const mediaScale = useTransform(step, (s) => 1.07 - 0.07 * risenAt(s, index));
-  const dimOpacity = useTransform(step, (s) => (isLast ? 0 : risenAt(s, index + 1) * 0.55));
-
-  return (
-    <motion.div
-      className="lg-story-sheet"
-      style={{ y, zIndex: index + 1, background: scene.gradientBg }}
-      aria-hidden={false}
-    >
-      {scene.image ? (
-        <motion.img
-          src={scene.image}
-          alt={scene.imageAlt}
-          loading={index === 0 ? 'eager' : 'lazy'}
-          decoding="async"
-          className="lg-story-sheet-media"
-          style={{ y: mediaY, scale: mediaScale }}
-        />
-      ) : (
-        <motion.div
-          className="absolute inset-0 flex items-center justify-center p-10"
-          style={{ y: mediaY, scale: mediaScale }}
-          aria-hidden="true"
-        >
-          <div className="relative flex h-full w-full items-center justify-center rounded-2xl border border-[#23c7b7]/25 bg-[#101c2c]/35">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(35,199,183,0.22),transparent_62%)]" />
-            <div className="relative z-10 flex flex-col items-center gap-4 text-center">
-              <span className="flex h-20 w-20 items-center justify-center rounded-3xl border border-[#23c7b7]/55 bg-[#00a99d]/20 text-[#ddf5f1] shadow-[0_0_40px_rgba(0,169,157,0.3)]">
-                <Icon className="h-10 w-10" aria-hidden="true" />
-              </span>
-              <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] font-bold tracking-wider text-[#ddf5f1]/85">
-                <span className="rounded-full border border-[#23c7b7]/45 bg-[#101c2c]/80 px-3 py-1">
-                  STAGE {scene.num}
-                </span>
-                <span className="rounded-full border border-[#00a99d]/45 bg-[#00a99d]/20 px-3 py-1">
-                  {scene.role.toUpperCase()}
-                </span>
-              </div>
-              {index === 5 ? (
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#7ef2d4]/45 bg-[#061c2c]/80 px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#7ef2d4]">
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  AUDITABLE CARE MISSION TIMELINE
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      <div className="lg-story-sheet-gradient" aria-hidden="true" />
-      <motion.div className="lg-story-sheet-dim" style={{ opacity: dimOpacity }} aria-hidden="true" />
-
-      <div className="lg-story-sheet-caption">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#23c7b7]/50 bg-[#101c2c]/80 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#23c7b7]">
-          <Icon className="h-3 w-3" aria-hidden="true" />
-          {scene.num} · {scene.eyebrow}
-        </span>
-        <h3 className="font-display text-2xl font-extrabold text-white drop-shadow-sm">
-          {scene.role}
-        </h3>
-        <p className="max-w-lg text-xs font-medium text-[#ddf5f1]/90">
-          {scene.highlight}
-        </p>
-      </div>
-    </motion.div>
-  );
-}
-
+/**
+ * Unified Ecosystem Section (`#ecosystem`).
+ * Uses the interactive 3D Folder presentation (@avanishverma4) for all six real
+ * Lifeline Grid workspaces.
+ */
 export function LifelineScrollStory() {
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const trackRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const widthMq = window.matchMedia('(min-width: 1024px)');
-    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setIsDesktop(widthMq.matches);
-    setReducedMotion(motionMq.matches);
-    const onWidth = () => setIsDesktop(widthMq.matches);
-    const onMotion = () => setReducedMotion(motionMq.matches);
-    widthMq.addEventListener('change', onWidth);
-    motionMq.addEventListener('change', onMotion);
-    return () => {
-      widthMq.removeEventListener('change', onWidth);
-      motionMq.removeEventListener('change', onMotion);
-    };
-  }, []);
-
-  const useStickyChoreography = isDesktop && !reducedMotion;
-
-  const { scrollYProgress } = useScroll({
-    target: trackRef,
-    offset: ['start start', 'end end'],
-  });
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 165,
-    damping: 30,
-    mass: 0.38,
-    restDelta: 0.0005,
-  });
-  const stepValue = useTransform(smoothProgress, (v) => v * (STORY_SCENES.length - 1));
-  const progressScaleX = useTransform(smoothProgress, [0, 1], [0.06, 1]);
-
-  useMotionValueEvent(stepValue, 'change', (s) => {
-    const next = Math.min(STORY_SCENES.length - 1, Math.max(0, Math.floor(s + 0.45)));
-    setActiveIndex((prev) => (prev === next ? prev : next));
-  });
-
-  const handleJumpToStage = (index: number) => {
-    setActiveIndex(index);
-    const el = trackRef.current;
-    if (!el || !useStickyChoreography) return;
-    const rect = el.getBoundingClientRect();
-    const docTop = window.scrollY + rect.top;
-    const scrollable = Math.max(1, el.offsetHeight - window.innerHeight * 0.85);
-    const ratio = index / (STORY_SCENES.length - 1);
-    window.scrollTo({
-      top: docTop + scrollable * ratio,
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
-  };
-
-  const activeScene = STORY_SCENES[activeIndex] ?? STORY_SCENES[0]!;
+  const reducedMotion = useReducedMotion();
 
   return (
     <section
-      id="coordination-story"
+      id="ecosystem"
       aria-labelledby="lg-story-heading"
-      className="lg-story-section border-y border-[#17445b]/60"
+      className="lg-story-section border-y border-[#263b52]/70 py-14 sm:py-16"
     >
-      {/* Editorial Intro Header */}
-      <motion.div
-        className="lg-story-intro"
-        initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 'some' }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#23c7b7]/45 bg-[#00a99d]/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#23c7b7]">
-          Coordinated Care Story · Synthetic Demo Visuals
-        </span>
-        <h2 id="lg-story-heading" className="lg-story-headline mt-4">
-          <span className="lg-story-mask">One Emergency.</span>
-          <span className="lg-story-mask lg-story-headline-accent">
-            Every Critical Connection.
-          </span>
-        </h2>
-        <p className="lg-story-sub">
-          From the first emergency request to ambulance response, hospital preparation and
-          clinical handover, Lifeline Grid connects every critical step through one coordinated
-          platform.
-        </p>
-      </motion.div>
+      {/* Anchor alias so legacy /#coordination-story links resolve to this unified section */}
+      <div id="coordination-story" className="sr-only" aria-hidden="true" />
 
-      {/* Desktop Scroll-Linked Stage OR Tablet/Mobile/Reduced-Motion Vertical Story */}
-      {useStickyChoreography ? (
-        <div ref={trackRef} className="lg-story-track">
-          <div className="lg-story-sticky">
-            {/* Rising Stacked Visual Frame */}
-            <div className="lg-story-frame" role="region" aria-label="Emergency response sequence visual">
-              {STORY_SCENES.map((scene, i) => (
-                <StorySheet key={scene.num} step={stepValue} index={i} scene={scene} />
-              ))}
-            </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <motion.div
+          className="mb-8 flex flex-wrap items-end justify-between gap-4"
+          initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="max-w-3xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#277e7a] bg-[#123e47]/55 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#69e4d4]">
+              Ecosystem · Six Connected Workspaces
+            </span>
+            <h2 id="lg-story-heading" className="lg-story-headline mt-4">
+              <span className="lg-story-mask">
+                <HyperText
+                  text="One Emergency."
+                  preserveCase
+                  animateOnLoad={false}
+                  triggerOnView
+                  duration={650}
+                />
+              </span>
+              <span className="lg-story-mask lg-story-headline-accent">
+                <HyperText
+                  text="Every Critical Connection."
+                  preserveCase
+                  animateOnLoad={false}
+                  triggerOnView
+                  duration={850}
+                />
+              </span>
+            </h2>
+            <MarkerText as="p" className="lg-story-sub" gap={180}>
+              From the first emergency request to{' '}
+              <Mark type="underline" color="#23c7b7" strokeWidth={2}>
+                ambulance response
+              </Mark>
+              , hospital preparation and{' '}
+              <Mark type="underline" color="#27e8f2" strokeWidth={2}>
+                clinical handover
+              </Mark>
+              , Lifeline Grid connects every critical step through{' '}
+              <Mark type="highlight" color="#8b5cf6" className="text-[#f4f8ff]">
+                one coordinated platform
+              </Mark>
+              .
+            </MarkerText>
+          </div>
 
-            {/* Right Narrative Index */}
-            <div className="lg-story-index-col">
-              <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[#b8c8d6]">
-                <span>Scroll to advance stages</span>
-                <span className="text-[#23c7b7]">
-                  {activeScene.num} / 0{STORY_SCENES.length}
-                </span>
-              </div>
-              <div className="lg-story-progress-bar" aria-hidden="true">
-                <motion.div className="lg-story-progress-fill" style={{ scaleX: progressScaleX }} />
-              </div>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#286b76] bg-[#112d40] px-4 py-2 text-xs font-semibold text-[#78e6de] no-underline transition-all duration-200 hover:border-[#43c9bb] hover:bg-[#174c58] hover:text-[#c0fff6] hover:shadow-[0_0_18px_-6px_rgba(67,201,187,0.6)]"
+          >
+            <span>Explore All Dashboards</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </motion.div>
 
-              <ol className="lg-story-list" aria-label="Six connected Lifeline Grid roles">
-                {STORY_SCENES.map((scene, i) => {
-                  const active = i === activeIndex;
-                  return (
-                    <li key={scene.num}>
-                      <button
-                        type="button"
-                        data-active={active ? 'true' : 'false'}
-                        aria-current={active ? 'step' : undefined}
-                        onClick={() => handleJumpToStage(i)}
-                        className="lg-story-item-btn"
-                      >
-                        <span className="lg-story-item-num">{scene.num}</span>
-                        <span className="lg-story-item-title">{scene.role}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <div className="lg-story-desc-box" aria-live="polite">
-                <p key={activeScene.num}>{activeScene.description}</p>
-              </div>
-
-              <div className="pt-1">
-                <Link
-                  to={activeScene.ctaTo}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#23c7b7]/55 bg-[#077d73] px-5 py-2.5 text-xs font-bold text-white no-underline transition-colors hover:bg-[#00a99d] focus-visible:outline-2 focus-visible:outline-[#23c7b7]"
-                >
-                  <span>{activeScene.ctaLabel}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+        <div className="lg-pub-card overflow-visible p-5 sm:p-6">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {WORKSPACE_FOLDERS.map((folder) => (
+              <AnimatedFolder
+                key={folder.title}
+                title={folder.title}
+                brand={folder.brand}
+                ctaTo={folder.to}
+                icon={folder.icon}
+                watermarkIcon={folder.watermarkIcon}
+                showEcgWatermark={folder.showEcgWatermark}
+                theme={folder.theme}
+                items={folder.items}
+              />
+            ))}
           </div>
         </div>
-      ) : (
-        /* Simplified accessible vertical sequence for mobile, tablet & reduced motion */
-        <div className="lg-story-vertical" role="list" aria-label="Six connected emergency response roles">
-          {STORY_SCENES.map((scene) => {
-            const Icon = scene.Icon;
-            return (
-              <article
-                key={scene.num}
-                role="listitem"
-                className="overflow-hidden rounded-2xl border border-[#1d516c] bg-[#101c2c] shadow-lg"
-              >
-                <div
-                  className="relative h-44 w-full overflow-hidden"
-                  style={{ background: scene.gradientBg }}
-                >
-                  {scene.image ? (
-                    <img
-                      src={scene.image}
-                      alt={scene.imageAlt}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#23c7b7]/50 bg-[#00a99d]/20 text-[#ddf5f1]">
-                        <Icon className="h-8 w-8" aria-hidden="true" />
-                      </span>
-                    </div>
-                  )}
-                  <div className="lg-story-sheet-gradient" aria-hidden="true" />
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-[#23c7b7]/50 bg-[#101c2c]/85 px-2.5 py-1 font-mono text-[10px] font-bold text-[#23c7b7]">
-                    {scene.num} · {scene.role}
-                  </span>
-                </div>
-                <div className="space-y-2 p-4">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7ef2d4]">
-                    {scene.eyebrow}
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#ddf5f1]/90">{scene.description}</p>
-                  <Link
-                    to={scene.ctaTo}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#23c7b7] no-underline hover:underline"
-                  >
-                    <span>{scene.ctaLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

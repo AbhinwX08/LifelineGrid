@@ -1,7 +1,40 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WORKSPACE_SHOWCASE_ITEMS } from '../../data/workspace-showcase';
+import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import { SkateDeckRail, type SkateDeck } from './SkateDeckRail';
+
+const MODAL_KEY_PHRASE: Record<string, { phrase: string; type: 'highlight' | 'underline' }> = {
+  patient: { phrase: 'direct 112 / 108 access permanently visible', type: 'underline' },
+  dispatcher: { phrase: 'eligibility-first ambulance recommendations', type: 'highlight' },
+  ambulance: { phrase: 'One-Tap Shift Check-In backed by TRUSTNET', type: 'highlight' },
+  hospital: { phrase: 'explicit Accept, Clarify, or Decline decisions', type: 'highlight' },
+  clinician: { phrase: 'formal packet reviews', type: 'highlight' },
+  admin: { phrase: 'append-only audit logs with redacted CSV export', type: 'underline' },
+};
+
+function renderMarkedSummary(id: string, summary: string, accentHex: string) {
+  const cfg = MODAL_KEY_PHRASE[id];
+  if (!cfg) return <p className="text-xs leading-relaxed text-[#bdccda]">{summary}</p>;
+  const idx = summary.indexOf(cfg.phrase);
+  if (idx === -1) return <p className="text-xs leading-relaxed text-[#bdccda]">{summary}</p>;
+  const before = summary.slice(0, idx);
+  const after = summary.slice(idx + cfg.phrase.length);
+  return (
+    <MarkerText as="p" key={id} show gap={160} className="text-xs leading-relaxed text-[#bdccda]">
+      {before}
+      <Mark
+        type={cfg.type}
+        color={accentHex}
+        strokeWidth={cfg.type === 'underline' ? 1.8 : undefined}
+        className={cfg.type === 'highlight' ? 'text-[#f3f7fc]' : undefined}
+      >
+        {cfg.phrase}
+      </Mark>
+      {after}
+    </MarkerText>
+  );
+}
 
 export function WorkspaceShowcase() {
   const deckItems: SkateDeck[] = WORKSPACE_SHOWCASE_ITEMS.map((ws) => ({
@@ -32,10 +65,10 @@ export function WorkspaceShowcase() {
           if (!ws) return null;
           return (
             <div className="space-y-3">
-              <p className="text-xs leading-relaxed text-[#b8c8d6]">{ws.modalSummary}</p>
+              {renderMarkedSummary(ws.id, ws.modalSummary, ws.accentHex)}
               <Link
                 to={ws.ctaTo}
-                className="inline-flex items-center gap-2 rounded-full bg-[#077d73] px-5 py-2.5 text-xs font-bold text-white no-underline transition-colors hover:bg-[#00a99d] focus-visible:outline-2 focus-visible:outline-[#23c7b7]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#077d73] px-5 py-2.5 text-xs font-bold text-white no-underline transition-colors hover:bg-[#00a99d] focus-visible:outline-2 focus-visible:outline-[#35d6c3]"
               >
                 <span>{ws.ctaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

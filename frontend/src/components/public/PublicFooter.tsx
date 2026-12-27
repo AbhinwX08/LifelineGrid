@@ -1,25 +1,10 @@
 import { ArrowRight, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { LifelineLogo } from '../brand/LifelineLogo';
 import { FlipLink } from '../interactive/FlipLink';
 
 function FooterHexLogo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-      <polygon
-        points="21,3 36,12 36,30 21,39 6,30 6,12"
-        stroke="#27E8F2"
-        strokeWidth="1.9"
-        fill="rgba(0,213,232,0.14)"
-      />
-      <path
-        d="M13 21h3.5l2-4.5 3.2 9 2-4.5H29"
-        stroke="#EAF7FC"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <LifelineLogo size={32} />;
 }
 
 const FOOTER_COLUMNS = [
@@ -27,7 +12,7 @@ const FOOTER_COLUMNS = [
     heading: 'Platform',
     links: [
       { label: 'Overview', to: '/' },
-      { label: 'How It Works', to: '/#coordination-story' },
+      { label: 'How It Works', to: '/#ecosystem' },
       { label: 'Workspaces', to: '/#workspace-showcase' },
       { label: 'TRUSTNET', to: '/#trustnet' },
     ],

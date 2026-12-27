@@ -127,6 +127,77 @@
   --shadow-sm: 0 2px 8px rgba(16, 28, 44, 0.06);
   --shadow-md: 0 10px 26px rgba(16, 28, 44, 0.10);
 
+  /* --- Premium Futuristic Healthcare Dark Ecosystem Tokens --- */
+  --lg-bg-primary: #080f1c;
+  --lg-bg-secondary: #0b1525;
+  --lg-surface: #101e30;
+  --lg-surface-card: #101f31;
+  --lg-surface-elevated: #14253a;
+  --lg-surface-elevated-2: #192d43;
+
+  --lg-border-subtle: #263b52;
+  --lg-border-card: #29435b;
+
+  /* Primary Accent — Luminous Turquoise */
+  --lg-turquoise: #35d6c3;
+  --lg-turquoise-bright: #55e5d4;
+  --lg-turquoise-soft: #91f0e3;
+  --lg-turquoise-deep: #117e7a;
+
+  /* Secondary Accent — Electric Blue */
+  --lg-blue: #568cff;
+  --lg-blue-soft: #83adff;
+  --lg-blue-deep: #2855a6;
+
+  /* Tertiary Accent — Refined Violet */
+  --lg-violet: #a78bfa;
+  --lg-violet-bright: #b9a5ff;
+  --lg-violet-deep: #6244b8;
+  --lg-violet-bg: #292044;
+
+  /* Supporting Accent — Soft Mint */
+  --lg-mint: #64ddb0;
+  --lg-mint-soft: #a0f0d0;
+  --lg-mint-deep: #207f61;
+
+  /* Dark-Mode Typography Hierarchy */
+  --lg-text-primary: #f3f7fc;
+  --lg-text-secondary: #bdccda;
+  --lg-text-tertiary: #91a5b8;
+  --lg-text-muted: #71869c;
+  --lg-text-accent: #69e4d4;
+
+  /* Navigation & Control Tokens */
+  --lg-nav-bg: #0d1a2b;
+  --lg-nav-border: #263b52;
+  --lg-nav-text: #afc2d3;
+  --lg-nav-icon: #91a6b9;
+  --lg-nav-icon-hover: #d5e4f1;
+  --lg-nav-active-start: #123e47;
+  --lg-nav-active-end: #145b61;
+  --lg-nav-active-border: #277e7a;
+  --lg-nav-active-text: #a4f5e9;
+  --lg-nav-active-icon: #5de4d3;
+
+  /* Workspace Button Tokens */
+  --lg-ws-btn-bg: #112d40;
+  --lg-ws-btn-fg: #78e6de;
+  --lg-ws-btn-border: #286b76;
+  --lg-ws-btn-hover-bg: #174c58;
+  --lg-ws-btn-hover-fg: #c0fff6;
+  --lg-ws-btn-hover-border: #43c9bb;
+
+  /* Primary Violet CTA Gradient Tokens */
+  --lg-cta-violet-start: #7954e8;
+  --lg-cta-violet-mid: #875cf1;
+  --lg-cta-violet-end: #a16cf5;
+
+  /* Status Connected Pill Tokens */
+  --lg-api-ok-bg: #10352f;
+  --lg-api-ok-border: #236a57;
+  --lg-api-ok-text: #85e9c2;
+  --lg-api-ok-dot: #48d6a0;
+
   /* --- Spacing Scale (4px base) --- */
   --space-1: 4px;
   --space-2: 8px;

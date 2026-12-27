@@ -8,8 +8,12 @@
 
 .lg-story-section {
   position: relative;
-  background: linear-gradient(180deg, #071422 0%, #101c2c 18%, #101c2c 86%, #071422 100%);
-  color: #f7f8f5;
+  background:
+    radial-gradient(circle at 22% 16%, rgba(86, 140, 255, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 78% 64%, rgba(167, 139, 250, 0.07) 0%, transparent 40%),
+    radial-gradient(circle at 48% 92%, rgba(53, 214, 195, 0.08) 0%, transparent 46%),
+    linear-gradient(180deg, #080f1c 0%, #0b1525 18%, #0b1525 84%, #080f1c 100%);
+  color: #f3f7fc;
   font-family: var(--font-sans, 'DM Sans', system-ui, sans-serif);
 }
 
@@ -32,12 +36,12 @@
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.028em;
-  color: #ffffff;
+  color: #f3f7fc;
   margin: 0;
 }
 
 .lg-story-headline-accent {
-  color: #23c7b7;
+  color: #35d6c3;
 }
 
 .lg-story-sub {
@@ -45,7 +49,7 @@
   max-width: 62ch;
   font-size: clamp(0.95rem, 1.15vw, 1.08rem);
   line-height: 1.65;
-  color: #b8c8d6;
+  color: #bdccda;
 }
 
 /* Desktop sticky storytelling stage — comfortable length, never locks scroll */

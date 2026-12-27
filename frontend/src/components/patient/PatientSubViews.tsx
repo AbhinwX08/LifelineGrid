@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -115,12 +115,59 @@ export function PatientEmergencyView({
   );
 }
 
+import { FrostedFolderLookbook, type FolderSheet } from '../ui/frosted-folder-lookbook';
+
+function buildMissionSheetSvg(mission: OperationalMissionRow): string {
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const stage = mission.canonicalStage.replaceAll('_', ' ');
+  const dateLabel = new Date(mission.updatedAt).toLocaleDateString();
+  const isCompleted = mission.canonicalStage === 'MISSION_COMPLETED';
+  const accent = isCompleted ? '#207f61' : '#0b6e68';
+  const badgeBg = isCompleted ? '#dcf7ee' : '#dff5f2';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 460" width="360" height="460">
+    <rect width="360" height="460" fill="#f7fbfc"/>
+    <rect x="0" y="0" width="360" height="10" fill="${accent}"/>
+    <text x="26" y="48" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="${accent}" letter-spacing="1.8">CARE MISSION RECORD</text>
+    <text x="26" y="88" font-family="system-ui,sans-serif" font-size="24" font-weight="800" fill="#102533">${esc(mission.missionCode)}</text>
+    <rect x="26" y="108" width="308" height="34" rx="8" fill="${badgeBg}"/>
+    <text x="40" y="130" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="${accent}">${esc(stage)}</text>
+    <line x1="26" y1="170" x2="334" y2="170" stroke="#d5e4ea" stroke-width="1.5"/>
+    <text x="26" y="200" font-family="ui-monospace,monospace" font-size="11" fill="#5b7280">LAST UPDATED</text>
+    <text x="26" y="222" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#102533">${esc(dateLabel)}</text>
+    <text x="26" y="264" font-family="ui-monospace,monospace" font-size="11" fill="#5b7280">HANDOVER REFERENCE</text>
+    <text x="26" y="286" font-family="system-ui,sans-serif" font-size="15" font-weight="600" fill="#102533">${esc(mission.handoverReference ?? 'Not recorded')}</text>
+    <rect x="26" y="330" width="308" height="62" rx="10" fill="#edf4f7" stroke="#cfe0e7"/>
+    <text x="40" y="356" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#4c6270">SYNTHETIC DEMO SUMMARY</text>
+    <text x="40" y="376" font-family="system-ui,sans-serif" font-size="11.5" fill="#526273">No external EHR/ABDM PDF attached.</text>
+    <path d="M26 424 H96 L112 406 L128 438 L142 416 L154 424 H334" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 // --- 2. My Health Records View ---
 export function PatientRecordsView({
   missions,
 }: {
   missions: OperationalMissionRow[];
 }) {
+  const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
+
+  const folderSheets = useMemo<FolderSheet[]>(
+    () =>
+      missions.slice(0, 4).map((m, idx) => ({
+        id: m.id,
+        image: buildMissionSheetSvg(m),
+        alt: `Care Mission ${m.missionCode} summary document`,
+        code: `Doc 0${idx + 1}`,
+        title: m.missionCode,
+        detail: m.canonicalStage.replaceAll('_', ' '),
+      })),
+    [missions]
+  );
+
   return (
     <div className="space-y-4">
       <div className="lg-patient-card p-6">
@@ -147,6 +194,43 @@ export function PatientRecordsView({
         </div>
       </div>
 
+      {folderSheets.length > 0 ? (
+        <div className="lg-patient-card overflow-hidden p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#102533]">
+                Authorized Mission Dossier
+              </h3>
+              <p className="text-[11px] text-[#526273]">
+                Open the frosted folder to preview your latest {folderSheets.length} Care Mission
+                summaries and select a record below.
+              </p>
+            </div>
+            <span className="rounded-full border border-[#077d73]/30 bg-[#dff5f2] px-2.5 py-1 font-mono text-[10px] font-bold text-[#077d73]">
+              SYNTHETIC DEMO · {missions.length} RECORDS
+            </span>
+          </div>
+          <FrostedFolderLookbook
+            title="Care Records"
+            subtitle="Authorized Mission Dossier"
+            line={`${missions.length} Records · Demo Archive`}
+            footer="Consent-Gated"
+            wordmark="GRID"
+            sheets={folderSheets}
+            openLabel="Open records folder"
+            closeLabel="Close records folder"
+            tint="#35d6c3"
+            paper="#f3f7fc"
+            background="#081422"
+            height="420px"
+            selectedSheetId={selectedMissionId}
+            onSheetSelect={(sheet) => {
+              if (sheet.id) setSelectedMissionId(sheet.id);
+            }}
+          />
+        </div>
+      ) : null}
+
       <div className="lg-patient-card p-6">
         <h3 className="font-display text-sm font-bold text-[#102533]">
           Authorized Care Mission Records ({missions.length})
@@ -155,25 +239,34 @@ export function PatientRecordsView({
           <p className="mt-3 text-xs text-[#526273]">No Care Mission records found.</p>
         ) : (
           <ul className="mt-3 divide-y divide-[#077d73]/12">
-            {missions.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff5f2] text-[#077d73]">
-                    <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-[#102533]">Care Mission {m.missionCode}</p>
-                    <p className="text-[11px] text-[#526273]">
-                      {m.canonicalStage.replaceAll('_', ' ')}
-                      {m.handoverReference ? ` · Handover ${m.handoverReference}` : ''}
-                    </p>
+            {missions.map((m) => {
+              const isSelected = selectedMissionId === m.id;
+              return (
+                <li
+                  key={m.id}
+                  onClick={() => setSelectedMissionId(m.id)}
+                  className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-3 transition-colors ${
+                    isSelected ? 'bg-[#dff5f2]/90 ring-1 ring-[#077d73]/45' : 'hover:bg-[#eef8f7]/70'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff5f2] text-[#077d73]">
+                      <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-[#102533]">Care Mission {m.missionCode}</p>
+                      <p className="text-[11px] text-[#526273]">
+                        {m.canonicalStage.replaceAll('_', ' ')}
+                        {m.handoverReference ? ` · Handover ${m.handoverReference}` : ''}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <span className="font-mono text-[11px] text-[#526273]">
-                  {new Date(m.updatedAt).toLocaleString()}
-                </span>
-              </li>
-            ))}
+                  <span className="font-mono text-[11px] text-[#526273]">
+                    {new Date(m.updatedAt).toLocaleString()}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

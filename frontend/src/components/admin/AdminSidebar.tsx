@@ -1,3 +1,5 @@
+import { LifelineLogo } from '../brand/LifelineLogo';
+import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import {
   Activity,
   Ambulance,
@@ -101,13 +103,7 @@ const NAV_GROUPS: ReadonlyArray<{
 ];
 
 function AdminHexLogo() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-      <polygon points="21,3 36,12 36,30 21,39 6,30 6,12" stroke="#27E8F2" strokeWidth="1.8" fill="rgba(0,213,232,0.12)" />
-      <polygon points="21,10 30,15.5 30,26.5 21,32 12,26.5 12,15.5" stroke="#00BFA6" strokeWidth="1.3" fill="rgba(0,191,166,0.14)" />
-      <path d="M14 21h3.2l1.8-4.2 3 8.4 1.8-4.2H28" stroke="#EAF7FC" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <LifelineLogo size={36} />;
 }
 
 export function AdminSidebar({
@@ -144,12 +140,12 @@ export function AdminSidebar({
 
       <aside
         aria-label="Admin Command Centre navigation"
-        className={`lg-admin-sidebar flex-col justify-between lg:flex lg:w-[232px] lg:shrink-0 ${
+        className={`lg-admin-sidebar flex-col justify-between lg:flex lg:w-[196px] lg:shrink-0 ${
           mobileOpen ? 'flex w-full' : 'hidden'
         }`}
       >
-        <div className="p-3">
-          <div className="mb-3 hidden items-center gap-2.5 px-2 pt-1 lg:flex">
+        <div className="p-2.5">
+          <div className="mb-2.5 hidden items-center gap-2 px-1.5 pt-1 lg:flex">
             <AdminHexLogo />
             <div className="leading-tight">
               <p className="font-display text-sm font-extrabold tracking-[0.14em] text-[#eaf7fc]">LIFELINE</p>
@@ -157,35 +153,31 @@ export function AdminSidebar({
             </div>
           </div>
 
-          <nav className="space-y-3" aria-label="Admin workspace sections">
+          <nav className="space-y-2" aria-label="Admin workspace sections">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
-                <p className="px-2.5 pb-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#96b3c4]">
+                <p className="px-2 pb-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-[#91a5b8]">
                   {group.label}
                 </p>
-                <div className="space-y-0.5">
-                  {group.items.map(({ id, label, icon: Icon }) => {
-                    const active = activeSection === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => select(id)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 text-left text-[12px] font-semibold transition-all ${
-                          active
-                            ? 'lg-admin-nav-active'
-                            : 'text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]'
-                        }`}
-                      >
-                        <Icon
-                          className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#27e8f2]' : 'text-[#96b3c4]'}`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-col items-start gap-0.5">
+                  {group.items.map(({ id, label, icon }) => (
+                    <DashboardNavPillItem
+                      key={id}
+                      id={id}
+                      label={label}
+                      icon={icon}
+                      isActive={activeSection === id}
+                      onSelect={() => select(id)}
+                      layoutId="lg-admin-active-pill"
+                      activePillClassName="lg-admin-nav-active"
+                      activeIconClassName="text-[#27e8f2]"
+                      inactiveIconClassName="text-[#96b3c4]"
+                      activeLabelClassName="text-[#eaf7fc]"
+                      inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
+                      compact
+                      forceExpanded={mobileOpen}
+                    />
+                  ))}
                 </div>
               </div>
             ))}
