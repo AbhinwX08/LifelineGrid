@@ -18,8 +18,8 @@ All commands below were verified against `/Users/abhinavupadhyay/Documents/LIFEL
 | Purpose | Working directory | Command | Expected result |
 |---|---|---|---|
 | Start frontend dev server | repo root | `npm run dev:frontend` | Vite listening on `http://127.0.0.1:5173/` |
-| Start backend dev server (Postgres + Redis) | repo root | `DATABASE_ENGINE=postgres DATABASE_URL='postgresql://lifeline:<password>@127.0.0.1:55432/lifeline_ci' REDIS_URL='redis://127.0.0.1:6379' HOST=127.0.0.1 PORT=4000 CORS_ORIGINS='http://localhost:5173,http://127.0.0.1:5173' DEMO_CLOCK_MODE=now RATE_LIMIT_MAX_REQUESTS=1000 npm run dev:backend` | API listening on `http://127.0.0.1:4000/api/v1` |
-| Backend fixed demo clock (shows seeded shifts active without DB edits) | repo root | Same as above with `DEMO_CLOCK_MODE=fixed DEMO_CLOCK_FIXED_ISO=2026-12-27T06:00:00Z` | Seeded crew shifts pass `CREW_DUTY_READY` window |
+| Backend dev server (Postgres + Redis) | repo root | `DATABASE_ENGINE=postgres DATABASE_URL='postgresql://lifeline:<password>@127.0.0.1:55432/lifeline_ci' REDIS_URL='redis://127.0.0.1:6379' HOST=127.0.0.1 PORT=4000 CORS_ORIGINS='http://localhost:5173,http://127.0.0.1:5173' DEMO_CLOCK_MODE=now RATE_LIMIT_MAX_REQUESTS=1000 npm run dev:backend` | API listening on `http://127.0.0.1:4000/api/v1` |
+| Seed clock note | seed scripts | `DEMO_CLOCK_MODE=now` or `DEMO_CLOCK_MODE=fixed` only affects **seed-time** (`backend/src/db/seed-ids.ts`), not runtime eligibility checks. Use crew check-in for fresh shifts at runtime. | Preserves real freshness enforcement |
 
 > Replace `<password>` with your local container password from `backend/.env`. Never commit `.env` files or credentials.
 
@@ -51,7 +51,10 @@ All commands below were verified against `/Users/abhinavupadhyay/Documents/LIFEL
 
 | Purpose | Command | Safety note |
 |---|---|---|
-| List applied migrations | `docker exec lifeline-postgis-ci-local psql -U lifeline -d lifeline_ci -Atc "SELECT version, applied_at FROM schema_migrations ORDER BY version;"` | Read-only |
+| List applied migrations | `docker exec lifeline-postgis-ci-local psql -U lifeline -d lifeline_ci -Atc "SELECT version, applied_at FROM schema_migrations ORDER BY version;"` | Read-only (`20` applied: `0000`–`0019`) |
+| Apply pending migrations (authorized DB only) | `DATABASE_ENGINE=postgres DATABASE_URL='postgresql://lifeline:<password>@127.0.0.1:55432/lifeline_ci' npm run db:migrate:postgres` | Always run `pg_dump` backup first |
+| Redis rate-limit targeted test | `npm --workspace=backend run test -- tests/rate-limit-redis.test.ts` | `7/7` passed, `0` warnings |
+| Browser automation (uses installed Chrome) | Launch Playwright `chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })` | Isolated profile; no global Chrome changes |
 | Inspect crew shift timestamp window | `docker exec lifeline-postgis-ci-local psql -U lifeline -d lifeline_ci -c "SELECT COUNT(*), MIN(shift_start), MAX(shift_end), MAX(next_checkin_due) FROM crew_shift_records;"` | Read-only |
 | Check synthetic missions | `docker exec lifeline-postgis-ci-local psql -U lifeline -d lifeline_ci -c "SELECT mission_code, current_state, created_at FROM care_missions WHERE mission_code LIKE 'CM-2026-SYN-%' ORDER BY created_at DESC;"` | Read-only |
 

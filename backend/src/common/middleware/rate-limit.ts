@@ -1,4 +1,5 @@
 import {
+  ipKeyGenerator,
   MemoryStore,
   rateLimit,
   type ClientRateLimitInfo,
@@ -181,6 +182,18 @@ export function createRateLimiter(options: CreateRateLimiterOptions): RequestHan
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     store,
+    keyGenerator: (req) => {
+      const clientIp =
+        env.TRUST_PROXY > 0
+          ? req.ip ?? req.socket.remoteAddress ?? 'unknown'
+          : req.socket.remoteAddress ?? req.ip ?? 'unknown';
+      return ipKeyGenerator(clientIp);
+    },
+    validate: {
+      // When TRUST_PROXY=0, direct-connection mode intentionally ignores X-Forwarded-For
+      // using req.socket.remoteAddress above; keep validation strict whenever TRUST_PROXY>0.
+      xForwardedForHeader: env.TRUST_PROXY > 0,
+    },
     ...(options.message !== undefined ? { message: options.message } : {}),
     ...(options.skip !== undefined ? { skip: options.skip } : {}),
   });
