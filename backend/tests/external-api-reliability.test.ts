@@ -122,7 +122,10 @@ describe('External API reliability & data quality layer', () => {
 
     it('returns INVALID_RESPONSE instead of silent fallback on schema mismatch', async () => {
       const mockFetch = vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ code: 'Ok', distanceMeters: -50 }), { status: 200 })
+        new Response(JSON.stringify({ code: 'Ok', distanceMeters: -50 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
       );
       const res = await fetchValidatedExternalJson({
         provider: 'OSRM',
@@ -161,7 +164,10 @@ describe('External API reliability & data quality layer', () => {
           new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': '1' } })
         )
         .mockResolvedValueOnce(
-          new Response(JSON.stringify({ code: 'Ok', distanceMeters: 1500 }), { status: 200 })
+          new Response(JSON.stringify({ code: 'Ok', distanceMeters: 1500 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
         );
       const sleepSpy = vi.fn().mockResolvedValue(undefined);
       const res = await fetchValidatedExternalJson({
@@ -193,6 +199,120 @@ describe('External API reliability & data quality layer', () => {
       expect(res.sourceState).toBe('UNAVAILABLE');
       expect(res.errorCode).toBe('CIRCUIT_OPEN');
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('blocks non-443 HTTPS ports and sends redirect: error to prevent redirect SSRF', async () => {
+      const portRes = validateOutboundUrl('https://router.project-osrm.org:8443/route', ALLOW_OSRM);
+      expect(portRes.ok).toBe(false);
+      if (!portRes.ok) expect(portRes.code).toBe('DISALLOWED_PORT');
+
+      const mockFetch = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ code: 'Ok', distanceMeters: 500 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+      await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route/v1/driving/76.78,30.73;76.80,30.75',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        fetchImpl: mockFetch,
+      });
+      expect(mockFetch.mock.calls[0]?.[1]?.redirect).toBe('error');
+    });
+
+    it('rejects unexpected content-type and oversized payloads cleanly', async () => {
+      const htmlFetch = vi.fn().mockResolvedValue(
+        new Response('<html>oops</html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        })
+      );
+      const htmlRes = await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        fetchImpl: htmlFetch,
+      });
+      expect(htmlRes.sourceState).toBe('INVALID_RESPONSE');
+      expect(htmlRes.errorCode).toBe('UNEXPECTED_CONTENT_TYPE');
+
+      const bigFetch = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ code: 'Ok', distanceMeters: 10, pad: 'x'.repeat(200) }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+      const bigRes = await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        maxResponseBytes: 64,
+        fetchImpl: bigFetch,
+      });
+      expect(bigRes.sourceState).toBe('INVALID_RESPONSE');
+      expect(bigRes.errorCode).toBe('RESPONSE_TOO_LARGE');
+    });
+
+    it('retries transient HTTP 500 and handles malformed JSON and AbortError timeouts', async () => {
+      const sleepSpy = vi.fn().mockResolvedValue(undefined);
+      const retry500Fetch = vi
+        .fn()
+        .mockResolvedValueOnce(new Response('Server Error', { status: 500 }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ code: 'Ok', distanceMeters: 900 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      const r500 = await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        maxRetries: 1,
+        fetchImpl: retry500Fetch,
+        sleepImpl: sleepSpy,
+        randomImpl: () => 0,
+      });
+      expect(r500.sourceState).toBe('LIVE_SOURCE');
+      expect(r500.attempts).toBe(2);
+
+      const badJsonFetch = vi.fn().mockResolvedValue(
+        new Response('{not-json', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+      const badJson = await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        fetchImpl: badJsonFetch,
+      });
+      expect(badJson.sourceState).toBe('INVALID_RESPONSE');
+      expect(badJson.errorCode).toBe('MALFORMED_JSON');
+
+      const abortErr = new Error('aborted');
+      abortErr.name = 'AbortError';
+      const timeoutFetch = vi.fn().mockRejectedValue(abortErr);
+      const timeoutRes = await fetchValidatedExternalJson({
+        provider: 'OSRM',
+        url: 'https://router.project-osrm.org/route',
+        schema: SampleSchema,
+        hostPolicy: ALLOW_OSRM,
+        maxRetries: 1,
+        fetchImpl: timeoutFetch,
+        sleepImpl: sleepSpy,
+        randomImpl: () => 0,
+      });
+      expect(timeoutRes.sourceState).toBe('UNAVAILABLE');
+      expect(timeoutRes.errorCode).toBe('TIMEOUT');
+      expect(timeoutRes.attempts).toBe(2);
     });
   });
 });

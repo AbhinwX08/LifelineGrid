@@ -40,6 +40,7 @@ export interface ReliableFetchOptions<T> {
   maxRetries?: number;
   baseBackoffMs?: number;
   maxRetryAfterMs?: number;
+  maxResponseBytes?: number;
   userAgent?: string;
   headers?: Record<string, string>;
   fetchImpl?: typeof fetch;
@@ -52,6 +53,7 @@ const DEFAULT_TIMEOUT_MS = 6_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_BASE_BACKOFF_MS = 200;
 const DEFAULT_MAX_RETRY_AFTER_MS = 5_000;
+const DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB
 
 const BLOCKED_QUERY_PARAM_KEYS = new Set([
   'patient',
@@ -68,7 +70,7 @@ const BLOCKED_QUERY_PARAM_KEYS = new Set([
   'clinical_notes',
 ]);
 
-const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
+const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
 function isPrivateOrMetadataHost(hostname: string): boolean {
   const lower = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -126,6 +128,14 @@ export function validateOutboundUrl(
       ok: false,
       code: 'EMBEDDED_CREDENTIALS_DISALLOWED',
       message: 'Outbound URLs must not embed credentials.',
+    };
+  }
+
+  if (!isLocalHttpAllowed && parsed.port && parsed.port !== '443') {
+    return {
+      ok: false,
+      code: 'DISALLOWED_PORT',
+      message: `Port "${parsed.port}" is not permitted for outbound HTTPS calls.`,
     };
   }
 
@@ -303,6 +313,7 @@ export async function fetchValidatedExternalJson<T>(
   const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
   const baseBackoffMs = options.baseBackoffMs ?? DEFAULT_BASE_BACKOFF_MS;
   const maxRetryAfterMs = options.maxRetryAfterMs ?? DEFAULT_MAX_RETRY_AFTER_MS;
+  const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
 
   let attempts = 0;
   let lastErrorCode = 'NETWORK_ERROR';
@@ -317,6 +328,7 @@ export async function fetchValidatedExternalJson<T>(
     try {
       const response = await fetchImpl(urlCheck.url.toString(), {
         method: 'GET',
+        redirect: 'error',
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
@@ -354,9 +366,81 @@ export async function fetchValidatedExternalJson<T>(
           };
         }
       } else {
+        const contentType = response.headers.get('content-type');
+        if (contentType && !contentType.toLowerCase().includes('json')) {
+          options.circuitBreaker?.recordFailure();
+          return {
+            sourceState: 'INVALID_RESPONSE',
+            provider: options.provider,
+            sourceUrl: urlCheck.url.toString(),
+            retrievedAt,
+            expiresAt: null,
+            freshnessSeconds: null,
+            attempts,
+            errorCode: 'UNEXPECTED_CONTENT_TYPE',
+            errorMessage: `Expected JSON response, received "${contentType}".`,
+            data: null,
+          };
+        }
+
+        const contentLengthHeader = response.headers.get('content-length');
+        if (contentLengthHeader) {
+          const contentLength = Number(contentLengthHeader);
+          if (Number.isFinite(contentLength) && contentLength > maxResponseBytes) {
+            options.circuitBreaker?.recordFailure();
+            return {
+              sourceState: 'INVALID_RESPONSE',
+              provider: options.provider,
+              sourceUrl: urlCheck.url.toString(),
+              retrievedAt,
+              expiresAt: null,
+              freshnessSeconds: null,
+              attempts,
+              errorCode: 'RESPONSE_TOO_LARGE',
+              errorMessage: `Response exceeds maximum allowed size (${maxResponseBytes} bytes).`,
+              data: null,
+            };
+          }
+        }
+
+        let rawText: string;
+        try {
+          rawText = await response.text();
+        } catch {
+          options.circuitBreaker?.recordFailure();
+          return {
+            sourceState: 'INVALID_RESPONSE',
+            provider: options.provider,
+            sourceUrl: urlCheck.url.toString(),
+            retrievedAt,
+            expiresAt: null,
+            freshnessSeconds: null,
+            attempts,
+            errorCode: 'MALFORMED_JSON',
+            errorMessage: 'Unable to read provider response body.',
+            data: null,
+          };
+        }
+
+        if (Buffer.byteLength(rawText, 'utf8') > maxResponseBytes) {
+          options.circuitBreaker?.recordFailure();
+          return {
+            sourceState: 'INVALID_RESPONSE',
+            provider: options.provider,
+            sourceUrl: urlCheck.url.toString(),
+            retrievedAt,
+            expiresAt: null,
+            freshnessSeconds: null,
+            attempts,
+            errorCode: 'RESPONSE_TOO_LARGE',
+            errorMessage: `Response body exceeds maximum allowed size (${maxResponseBytes} bytes).`,
+            data: null,
+          };
+        }
+
         let json: unknown;
         try {
-          json = await response.json();
+          json = JSON.parse(rawText);
         } catch {
           options.circuitBreaker?.recordFailure();
           return {
