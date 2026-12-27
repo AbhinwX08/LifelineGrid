@@ -3,6 +3,12 @@ import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/auth.tokens.js';
+import {
+  assertAndApplyMissionTransition,
+  isKnownMissionState,
+} from '../missions/mission-transition.helper.js';
+import { validateMissionTransition } from '../missions/mission.state-machine.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import { estimateTravelFeasibility } from '../allocation/travel-estimation.service.js';
 import {
@@ -133,6 +139,22 @@ async function appendReferralMissionEvent(
       JSON.stringify(input.payload),
     ]
   );
+  await enqueueDomainEvent(tx, {
+    eventId,
+    tenantId: input.tenantId,
+    eventType: 'mission.event.recorded',
+    channelScope: 'MISSION',
+    visibilityScope: input.visibilityScope,
+    careMissionId: input.missionId,
+    payload: {
+      missionId: input.missionId,
+      eventType: input.eventType,
+      reason: input.reason,
+      ...input.payload,
+    },
+    isSimulated: false,
+    occurredAt: input.occurredAt,
+  });
 
   return {
     tenantId: input.tenantId,
@@ -608,7 +630,8 @@ export async function createReferral(
       })
     );
 
-    // Transition mission to FACILITY_COORDINATION_PENDING if in eligible earlier state
+    // Transition mission to FACILITY_COORDINATION_PENDING strictly via the centralized
+    // transition engine (preserves FOR UPDATE lock, version bump, history, audit & domain outbox).
     const coordEligibleStates = new Set([
       'RECEIVED',
       'CREATED',
@@ -625,16 +648,22 @@ export async function createReferral(
       'PATIENT_ONBOARD',
       'PATIENT_PICKED_UP',
     ]);
-    if (coordEligibleStates.has(mission.current_state)) {
-      await tx.query(
-        `UPDATE care_missions SET current_state = 'FACILITY_COORDINATION_PENDING', updated_at = $2 WHERE id = $1`,
-        [input.missionId, nowIso]
-      );
-      await tx.query(
-        `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-         VALUES ($1,$2,'FACILITY_COORDINATION_PENDING',$3,$4,$5)`,
-        [input.missionId, mission.current_state, principal.userId, `Referral ${publicRef} sent to ${hospital.name}.`, nowIso]
-      );
+    if (coordEligibleStates.has(mission.current_state) && isKnownMissionState(mission.current_state)) {
+      const applied = await assertAndApplyMissionTransition(tx, {
+        missionId: input.missionId,
+        principal,
+        nextState: 'FACILITY_COORDINATION_PENDING',
+        eventType: 'referral_coordination_started',
+        source: 'REFERRAL_ORCHESTRATOR',
+        auditAction: 'MISSION_STATE_TRANSITION',
+        auditSource: 'REFERRAL_ORCHESTRATOR',
+        reason: `Referral ${publicRef} sent to ${hospital.name}.`,
+        payload: { referralId, publicRef, hospitalId: hospital.id, hospitalName: hospital.name },
+        visibilityScope: 'CARE_TEAM',
+        occurredAt: nowIso,
+        allowOrchestratedJump: true,
+      });
+      outboxEvents.push(applied.outboxEvent);
     }
 
     // Closed-loop in-app notifications to receiving hospital staff (no patient PII!)
@@ -1112,15 +1141,25 @@ export async function acceptReferral(
     );
 
     if (ref.mission_state === 'FACILITY_COORDINATION_PENDING' || ref.mission_state === 'REFERRAL_PENDING') {
-      await tx.query(
-        `UPDATE care_missions SET current_state = 'FACILITY_ACCEPTED', updated_at = $2 WHERE id = $1`,
-        [ref.care_mission_id, nowIso]
-      );
-      await tx.query(
-        `INSERT INTO mission_status_history (care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at)
-         VALUES ($1,$2,'FACILITY_ACCEPTED',$3,$4,$5)`,
-        [ref.care_mission_id, ref.mission_state, principal.userId, `Explicitly accepted by ${hospital.name}.`, nowIso]
-      );
+      const applied = await assertAndApplyMissionTransition(tx, {
+        missionId: ref.care_mission_id,
+        principal,
+        nextState: 'FACILITY_ACCEPTED',
+        eventType: 'facility_accepted',
+        source: 'REFERRAL_ORCHESTRATOR',
+        auditAction: 'MISSION_STATE_TRANSITION',
+        auditSource: 'REFERRAL_ORCHESTRATOR',
+        reason: `Explicitly accepted by ${hospital.name}.`,
+        payload: {
+          referralId,
+          hospitalId: hospital.id,
+          hospitalName: hospital.name,
+          capacityConfirmationState: capState,
+        },
+        visibilityScope: 'CARE_TEAM',
+        occurredAt: nowIso,
+      });
+      outboxEvents.push(applied.outboxEvent);
     }
 
     outboxEvents.push(

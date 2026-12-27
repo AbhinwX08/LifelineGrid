@@ -7,7 +7,9 @@ import {
   workspacesRouter,
 } from '../modules/auth/auth.routes.js';
 import {
+  allocationMonitoringRouter,
   coverageRouter,
+  missionAssignmentDeclineRouter,
   missionRecommendationsRouter,
 } from '../modules/allocation/allocation.routes.js';
 import {
@@ -26,6 +28,11 @@ import { adminEcosystemRouter } from '../modules/admin/admin-ecosystem.routes.js
 import { cliniciansRouter } from '../modules/clinicians/clinician.routes.js';
 import { commandCentreRouter } from '../modules/command-centre/command-centre.routes.js';
 import { coordinationRouter } from '../modules/coordination/clinical-coordination.routes.js';
+import { eventsRouter } from '../modules/events/events.routes.js';
+import { publicStatsRouter } from '../modules/external/public-stats.routes.js';
+import { routingRouter } from '../modules/routing/routing.routes.js';
+import { simulationRouter } from '../modules/simulation/simulation.routes.js';
+import { trackingRouter } from '../modules/tracking/tracking.routes.js';
 import { fleetCrewRouter } from '../modules/fleet/crew.routes.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { hospitalOpsRouter } from '../modules/hospitals/hospital-ops.routes.js';
@@ -41,6 +48,11 @@ import {
 export const v1Router = Router();
 
 v1Router.use('/health', healthRouter);
+v1Router.use('/events', eventsRouter);
+v1Router.use('/public-stats', publicStatsRouter);
+v1Router.use('/routing', routingRouter);
+v1Router.use('/tracking', trackingRouter);
+v1Router.use('/simulation', simulationRouter);
 v1Router.use('/modules', moduleCatalogRouter);
 v1Router.use('/auth', authRouter);
 v1Router.use('/organizations', organizationsRouter);
@@ -55,6 +67,8 @@ v1Router.use('/command-centre', commandCentreRouter);
 v1Router.use('/coordination', coordinationRouter);
 v1Router.use('/fleet', fleetCrewRouter);
 v1Router.use('/missions/:missionId/recommendations', missionRecommendationsRouter);
+v1Router.use('/missions/:missionId/assignments', missionAssignmentDeclineRouter);
+v1Router.use('/allocation', allocationMonitoringRouter);
 v1Router.use('/missions/:missionId/hospitals', missionHospitalsRouter);
 v1Router.use('/missions/:missionId/referrals', missionReferralsRouter);
 v1Router.use('/missions/:missionId/referral-timeline', missionReferralTimelineRouter);
@@ -82,7 +96,9 @@ for (const mod of PLATFORM_MODULES) {
     mod.key === 'clinicians' ||
     mod.key === 'fleet' ||
     mod.key === 'command-centre' ||
-    mod.key === 'coordination'
+    mod.key === 'coordination' ||
+    mod.key === 'routing' ||
+    mod.key === 'tracking'
   ) {
     continue;
   }

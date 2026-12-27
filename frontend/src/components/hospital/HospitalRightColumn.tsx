@@ -30,7 +30,7 @@ export function HospitalRightColumn({
   const circ = 2 * Math.PI * radius;
   const dash = (occPct / 100) * circ;
 
-  const queue = incomingReferrals.slice(0, 3);
+  const queue = incomingReferrals.slice(0, 20);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -126,7 +126,7 @@ export function HospitalRightColumn({
             No incoming referrals addressed to this hospital right now.
           </p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul tabIndex={0} aria-label="Incoming referral queue" className="mt-3 max-h-[260px] space-y-2 overflow-y-auto pr-1">
             {queue.map((r) => {
               const barColor =
                 r.status === 'PENDING' || r.status === 'SUBMITTED'

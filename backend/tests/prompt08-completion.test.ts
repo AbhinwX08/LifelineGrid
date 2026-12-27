@@ -145,9 +145,10 @@ describe('Prompt 8 Completion Tests: SEC-06 email adapter, LG-009 down files, LG
       status: 'implemented',
     });
 
-    // Unimplemented modules stay honestly flagged as planned
+    // Unimplemented modules stay honestly flagged as planned; routing & tracking are now implemented
     expect(modules.find((m) => m.key === 'analytics')?.status).toBe('planned');
-    expect(modules.find((m) => m.key === 'tracking')?.status).toBe('planned');
+    expect(modules.find((m) => m.key === 'tracking')?.status).toBe('implemented');
+    expect(modules.find((m) => m.key === 'routing')?.status).toBe('implemented');
   });
 
   it('LG-009: provides safe guarded down-migration SQL files for 0000 and 0005 (full up/down parity)', () => {

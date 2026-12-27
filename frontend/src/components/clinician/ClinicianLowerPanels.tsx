@@ -56,8 +56,8 @@ export function ClinicianMiddleRow({
             No authorized mission events recorded yet.
           </p>
         ) : (
-          <ol className="mt-3 space-y-2.5 border-l border-[#1e5c78] pl-3">
-            {timeline.slice(0, 4).map((ev) => {
+          <ol tabIndex={0} aria-label="Recent mission timeline events" className="mt-3 max-h-[190px] space-y-2.5 overflow-y-auto border-l border-[#1e5c78] pl-3 pr-1">
+            {timeline.slice(0, 20).map((ev) => {
               const hhmm = new Date(ev.event_occurred_at).toISOString().slice(11, 16);
               return (
                 <li key={ev.id} className="relative">
@@ -210,7 +210,7 @@ export function ClinicianBottomRow({
           </p>
         ) : (
           <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
-            {departments.slice(0, 5).map((d) => {
+            {departments.map((d) => {
               const pct =
                 d.total_beds && d.total_beds > 0 && d.available_beds !== null
                   ? Math.round(((d.total_beds - d.available_beds) / d.total_beds) * 100)
@@ -238,8 +238,8 @@ export function ClinicianBottomRow({
         </div>
 
         {documents.length > 0 ? (
-          <ul className="mt-3 space-y-2">
-            {documents.slice(0, 3).map((doc) => (
+          <ul tabIndex={0} aria-label="Medical report documents" className="mt-3 max-h-[190px] space-y-2 overflow-y-auto pr-1">
+            {documents.slice(0, 20).map((doc) => (
               <li
                 key={doc.id}
                 className="flex items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/85 px-3 py-2"
@@ -263,8 +263,8 @@ export function ClinicianBottomRow({
             ))}
           </ul>
         ) : packets.length > 0 ? (
-          <ul className="mt-3 space-y-2">
-            {packets.slice(0, 3).map((p) => (
+          <ul tabIndex={0} aria-label="Referral packets" className="mt-3 max-h-[190px] space-y-2 overflow-y-auto pr-1">
+            {packets.slice(0, 20).map((p) => (
               <li
                 key={p.id}
                 className="flex items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/85 px-3 py-2"

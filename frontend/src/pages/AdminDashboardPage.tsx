@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
+import { LiveSimulationPanel } from '../components/simulation/LiveSimulationPanel';
 import {
   Activity,
   AlertTriangle,
@@ -84,15 +86,25 @@ export function AdminDashboardPage() {
     }
   }, []);
 
+  const { state: sseState } = useWorkspaceSse(
+    () => {
+      void loadCore();
+    },
+    { onResyncRequired: () => void loadCore() }
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     void loadCore(controller.signal);
-    const t = window.setInterval(() => void loadCore(), 30_000);
+    const t =
+      sseState === 'LIVE CONNECTION'
+        ? null
+        : window.setInterval(() => void loadCore(), 30_000);
     return () => {
       controller.abort();
-      window.clearInterval(t);
+      if (t !== null) window.clearInterval(t);
     };
-  }, [loadCore]);
+  }, [loadCore, sseState]);
 
   async function handleSignOut() {
     await logout();
@@ -148,6 +160,7 @@ export function AdminDashboardPage() {
             </div>
           ) : activeSection === 'overview' ? (
             <div className="space-y-4">
+              <LiveSimulationPanel />
               {/* 5 Primary KPI Cards — exact DB counts, zero invented trends */}
               <section aria-label="Platform key metrics" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {[
@@ -241,7 +254,7 @@ export function AdminDashboardPage() {
                     </div>
 
                     <ul className="mt-3 space-y-2 text-[11px]">
-                      {services.slice(0, 5).map((s) => (
+                      {services.map((s) => (
                         <li
                           key={s.key}
                           className="flex items-center justify-between gap-2 rounded-lg border border-[#17445b]/80 bg-[#061c2c] px-2.5 py-1.5"

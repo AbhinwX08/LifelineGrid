@@ -22,10 +22,17 @@
     "test": "npm --workspace=backend run test",
     "test:backend": "npm --workspace=backend run test",
     "db:migrate": "npm --workspace=backend run db:migrate",
+    "db:migrate:postgres": "DATABASE_ENGINE=postgres npm --workspace=backend run db:migrate",
+    "db:migrate:pglite": "DATABASE_ENGINE=pglite npm --workspace=backend run db:migrate",
     "db:seed": "npm --workspace=backend run db:seed",
+    "db:seed:postgres": "DATABASE_ENGINE=postgres npm --workspace=backend run db:seed",
+    "db:seed:pglite": "DATABASE_ENGINE=pglite npm --workspace=backend run db:seed",
     "db:reset": "npm --workspace=backend run db:reset",
     "db:reset:tricity": "DEMO_DATASET_PROFILE=tricity DEMO_CLOCK_MODE=now npm --workspace=backend run db:reset",
-    "db:status": "npm --workspace=backend run db:status"
+    "db:reset:expanded": "DEMO_DATASET_PROFILE=expanded DEMO_CLOCK_MODE=now npm --workspace=backend run db:reset",
+    "db:status": "npm --workspace=backend run db:status",
+    "db:status:postgres": "DATABASE_ENGINE=postgres npm --workspace=backend run db:status",
+    "db:status:pglite": "DATABASE_ENGINE=pglite npm --workspace=backend run db:status"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

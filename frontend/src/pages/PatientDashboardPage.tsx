@@ -43,6 +43,7 @@ import {
   type PatientNotificationRecord,
   type PatientProfileRecord,
 } from '../services/patient.service';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import '../styles/patient-dashboard.css';
 
 const TERMINAL_STAGES = new Set(['MISSION_COMPLETED', 'MISSION_CANCELLED', 'CLOSED']);
@@ -142,6 +143,20 @@ export function PatientDashboardPage() {
       window.removeEventListener('offline', onOffline);
     };
   }, [loadAll]);
+
+  // Real-time multiplexed workspace SSE: auto-refresh patient dashboard on authorized events
+  const { state: sseState } = useWorkspaceSse(
+    () => {
+      void loadAll();
+    },
+    { onResyncRequired: () => void loadAll() }
+  );
+
+  useEffect(() => {
+    if (sseState === 'LIVE CONNECTION') return;
+    const interval = window.setInterval(() => void loadAll(), 30_000);
+    return () => window.clearInterval(interval);
+  }, [sseState, loadAll]);
 
   const handleRequestLocation = () => {
     if (!navigator.geolocation) {

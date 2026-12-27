@@ -7,6 +7,7 @@ import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js'
 import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus } from '../missions/mission.outbox.js';
 
 const CLOSED_REFERRAL_STATUSES = new Set([
@@ -297,6 +298,22 @@ async function emitCoordinationEvent(
      ) VALUES ($1,$2,$3,$4,'CARE_TEAM',$5::jsonb)`,
     [input.tenantId, input.missionId, eventId, input.eventType, JSON.stringify(input.payload)]
   );
+  await enqueueDomainEvent(db, {
+    eventId,
+    tenantId: input.tenantId,
+    eventType: 'mission.event.recorded',
+    channelScope: 'MISSION',
+    visibilityScope: 'CARE_TEAM',
+    careMissionId: input.missionId,
+    payload: {
+      missionId: input.missionId,
+      eventType: input.eventType,
+      reason: input.reason,
+      ...input.payload,
+    },
+    isSimulated: false,
+    occurredAt: nowIso,
+  });
 
   await db.query(
     `INSERT INTO audit_events (

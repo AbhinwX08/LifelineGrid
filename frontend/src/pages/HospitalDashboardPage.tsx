@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { HospitalBottomRow } from '../components/hospital/HospitalBottomRow';
 import { HospitalCampusVisual } from '../components/hospital/HospitalCampusVisual';
 import { HospitalKpiRow } from '../components/hospital/HospitalKpiRow';
@@ -87,15 +88,25 @@ export function HospitalDashboardPage() {
     }
   }, []);
 
+  const { state: sseState } = useWorkspaceSse(
+    () => {
+      void loadAll();
+    },
+    { onResyncRequired: () => void loadAll() }
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     void loadAll(controller.signal);
-    const interval = window.setInterval(() => void loadAll(), 30_000);
+    const interval =
+      sseState === 'LIVE CONNECTION'
+        ? null
+        : window.setInterval(() => void loadAll(), 30_000);
     return () => {
       controller.abort();
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
     };
-  }, [loadAll]);
+  }, [loadAll, sseState]);
 
   const handleSignOut = async () => {
     await logout();

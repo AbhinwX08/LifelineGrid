@@ -3,7 +3,9 @@ import { logger } from '../config/logger.js';
 import { seedAuthWorkspaces } from './seed-auth-extras.js';
 import { seedCareMissionOrchestratorScenario } from './seed-cm-demo.js';
 import { seedCoreEntities } from './seed-core.js';
+import { seedExpandedDataset } from './seed-expanded-dataset.js';
 import { seedMissingFleetRecords } from './seed-fleet-extras.js';
+import { seedScale10xDataset } from './seed-scale10x-dataset.js';
 import { seedTricityDataset } from './seed-tricity-dataset.js';
 import { seedTrustnetAndScenarios } from './seed-trustnet-and-scenarios.js';
 import { seedTrustnetPassports } from './seed-trustnet-passports.js';
@@ -13,7 +15,8 @@ export async function runSeeds(client: DatabaseClient): Promise<void> {
     throw new Error('SAFETY BLOCK: Synthetic demo seeds must never run when NODE_ENV=production.');
   }
 
-  logger.info({ engine: client.engine, profile: process.env['DEMO_DATASET_PROFILE'] || 'core' }, 'Running deterministic synthetic demo seeds');
+  const profile = process.env['DEMO_DATASET_PROFILE'] || 'core';
+  logger.info({ engine: client.engine, profile }, 'Running deterministic synthetic demo seeds');
   await client.withTransaction(async (tx) => {
     await seedCoreEntities(tx);
     await seedTrustnetAndScenarios(tx);
@@ -21,9 +24,15 @@ export async function runSeeds(client: DatabaseClient): Promise<void> {
     await seedCareMissionOrchestratorScenario(tx);
     await seedTrustnetPassports(tx);
     await seedMissingFleetRecords(tx);
-    if (process.env['DEMO_DATASET_PROFILE'] === 'tricity') {
+    if (profile === 'tricity' || profile === 'expanded' || profile === 'scale10x') {
       await seedTricityDataset(tx);
     }
+    if (profile === 'expanded' || profile === 'scale10x') {
+      await seedExpandedDataset(tx);
+    }
+    if (profile === 'scale10x') {
+      await seedScale10xDataset(tx);
+    }
   });
-  logger.info('Seed completed cleanly (idempotent)');
+  logger.info({ profile }, 'Seed completed cleanly (idempotent)');
 }

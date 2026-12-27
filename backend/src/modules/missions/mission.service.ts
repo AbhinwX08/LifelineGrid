@@ -3,6 +3,7 @@ import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/auth.tokens.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { dispatchInAppNotifications } from '../referrals/referral-notification.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
 import { type MissionState } from './mission.state-machine.js';
@@ -431,6 +432,21 @@ export async function createCareMission(
        VALUES ($1,$2,$3,'mission_created','PUBLIC_STATUS',$4::jsonb)`,
       [input.tenantId, mission.id, createdEventId, JSON.stringify({ missionCode: mission.mission_code })]
     );
+    await enqueueDomainEvent(tx, {
+      eventId: createdEventId,
+      tenantId: input.tenantId,
+      eventType: 'mission.event.recorded',
+      channelScope: 'MISSION',
+      visibilityScope: 'PUBLIC_STATUS',
+      careMissionId: mission.id,
+      payload: {
+        missionId: mission.id,
+        missionCode: mission.mission_code,
+        eventType: 'mission_created',
+      },
+      isSimulated: false,
+      occurredAt,
+    });
 
     outboxToPublish.push({
       tenantId: input.tenantId,
@@ -823,6 +839,22 @@ export async function appendMissionEvent(
   const rawOccurredAt: unknown = event.event_occurred_at;
   const occurredAtIso =
     rawOccurredAt instanceof Date ? rawOccurredAt.toISOString() : String(rawOccurredAt);
+
+  await enqueueDomainEvent(db, {
+    eventId: event.id,
+    tenantId: mission.tenant_id,
+    eventType: 'mission.event.recorded',
+    channelScope: 'MISSION',
+    visibilityScope: input.visibilityScope,
+    careMissionId: missionId,
+    payload: {
+      missionId,
+      eventType: event.event_type,
+      reason: input.reason ?? null,
+    },
+    isSimulated: false,
+    occurredAt: occurredAtIso,
+  });
 
   missionOutboxBus.publish({
     tenantId: mission.tenant_id,

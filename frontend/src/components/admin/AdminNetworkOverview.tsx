@@ -29,7 +29,7 @@ export function AdminNetworkOverview({ summary, onNavigate }: AdminNetworkOvervi
   const nodes: Array<SelectedNode & { x: number; y: number }> = [];
 
   if (filter === 'ALL' || filter === 'HOSPITAL') {
-    network.hospitals.slice(0, 8).forEach((h, i) => {
+    network.hospitals.forEach((h, i) => {
       nodes.push({
         kind: 'HOSPITAL',
         title: h.name.replace(/\s*\[DEMO\]/gi, ''),
@@ -40,14 +40,14 @@ export function AdminNetworkOverview({ summary, onNavigate }: AdminNetworkOvervi
           h.latitude != null && h.longitude != null
             ? `${h.latitude.toFixed(4)}, ${h.longitude.toFixed(4)} (synthetic)`
             : 'No coordinates stored',
-        x: 18 + ((i * 23) % 66),
-        y: 20 + ((i * 19) % 58),
+        x: 10 + ((i * 19) % 78),
+        y: 12 + ((i * 23) % 70),
       });
     });
   }
 
   if (filter === 'ALL' || filter === 'AMBULANCE') {
-    network.ambulances.slice(0, 8).forEach((a, i) => {
+    network.ambulances.forEach((a, i) => {
       nodes.push({
         kind: 'AMBULANCE',
         title: `${a.vehicle_code} (${a.type_code})`,
@@ -58,14 +58,14 @@ export function AdminNetworkOverview({ summary, onNavigate }: AdminNetworkOvervi
           a.latitude != null && a.longitude != null
             ? `${a.latitude.toFixed(4)}, ${a.longitude.toFixed(4)} (stored/sim)`
             : 'No GPS coordinates',
-        x: 14 + ((i * 29 + 11) % 72),
-        y: 28 + ((i * 17 + 13) % 52),
+        x: 8 + ((i * 27 + 7) % 82),
+        y: 14 + ((i * 19 + 11) % 70),
       });
     });
   }
 
   if (filter === 'ALL' || filter === 'MISSION') {
-    network.activeMissions.slice(0, 6).forEach((m, i) => {
+    network.activeMissions.slice(0, 40).forEach((m, i) => {
       nodes.push({
         kind: 'MISSION',
         title: m.mission_code,
@@ -75,8 +75,8 @@ export function AdminNetworkOverview({ summary, onNavigate }: AdminNetworkOvervi
           m.latitude != null && m.longitude != null
             ? `${m.latitude.toFixed(4)}, ${m.longitude.toFixed(4)} (${m.location_source ?? 'synthetic'})`
             : 'Landmark only',
-        x: 24 + ((i * 31 + 7) % 56),
-        y: 24 + ((i * 23 + 9) % 48),
+        x: 12 + ((i * 29 + 5) % 76),
+        y: 16 + ((i * 21 + 9) % 68),
       });
     });
   }

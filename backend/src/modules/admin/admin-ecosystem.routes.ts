@@ -122,7 +122,7 @@ adminEcosystemRouter.get(
            WHERE cm.tenant_id = $1
              AND cm.current_state NOT IN ('CLOSED','CANCELLED','MISSION_COMPLETED','MISSION_CANCELLED')
            ORDER BY cm.updated_at DESC
-           LIMIT 30`,
+           LIMIT 100`,
           [tenantId]
         ),
       ]);

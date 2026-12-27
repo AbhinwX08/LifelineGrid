@@ -21,7 +21,7 @@ export function PatientEmergencyContactsCard({
   onAddContact,
   onManage,
 }: PatientEmergencyContactsCardProps) {
-  const visible = contacts.slice(0, 2);
+  const visible = contacts;
 
   return (
     <section className="lg-patient-card flex flex-col justify-between p-5">

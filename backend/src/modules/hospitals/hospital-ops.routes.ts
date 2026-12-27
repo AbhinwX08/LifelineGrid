@@ -7,6 +7,12 @@ import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js'
 import { validateRequest } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { getMyHospitalIdentity } from '../referrals/referral.service.js';
+import {
+  configureBedLedger,
+  getHospitalBedLedgerSummary,
+  reserveHospitalBed,
+  transitionBedReservation,
+} from './bed-ledger.service.js';
 
 async function requireDb(): Promise<DatabaseClient> {
   const db = await getDatabaseClient();
@@ -127,7 +133,7 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
            WHERE rr.care_mission_id = cm.id AND rrec.hospital_id = $2
          )
        ORDER BY me.event_occurred_at DESC
-       LIMIT 20`,
+       LIMIT 50`,
       [principal.tenantId, hospitalId]
     ),
   ]);
@@ -211,5 +217,95 @@ hospitalOpsRouter.post(
     );
 
     sendSuccess(res, 201, { capacityRecord: inserted.rows[0] });
+  }
+);
+
+const BedCategorySchema = z.enum(['GENERAL', 'ED', 'ICU', 'HDU', 'ISOLATION', 'PEDIATRIC']);
+
+const ConfigureBedLedgerSchema = z.object({
+  departmentId: z.string().uuid(),
+  bedCategory: BedCategorySchema,
+  totalBeds: z.coerce.number().int().min(0).max(5000),
+  reason: z.string().trim().max(240).optional(),
+});
+
+const ReserveBedSchema = z.object({
+  departmentId: z.string().uuid(),
+  bedCategory: BedCategorySchema,
+  careMissionId: z.string().uuid().optional().nullable(),
+  referralRequestId: z.string().uuid().optional().nullable(),
+  ttlMinutes: z.coerce.number().int().min(5).max(240).optional(),
+  idempotencyKey: z.string().trim().min(1).max(128).optional().nullable(),
+  notes: z.string().trim().max(240).optional().nullable(),
+});
+
+const BedTransitionSchema = z.object({
+  action: z.enum(['ADMIT', 'DISCHARGE', 'RELEASE', 'CANCEL']),
+  reason: z.string().trim().max(240).optional(),
+});
+
+// GET /api/v1/hospitals/me/beds — department-level synthetic bed ledger & active reservations
+hospitalOpsRouter.get('/me/beds', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const summary = await getHospitalBedLedgerSummary(db, principal.tenantId, hospitalBase.id);
+  sendSuccess(res, 200, summary);
+});
+
+// POST /api/v1/hospitals/me/beds/configure — initialize/update total bed capacity safely
+hospitalOpsRouter.post(
+  '/me/beds/configure',
+  requireCsrf,
+  validateRequest({ body: ConfigureBedLedgerSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const ledger = await configureBedLedger(db, principal, hospitalBase.id, req.body);
+    sendSuccess(res, 200, { ledger });
+  }
+);
+
+// POST /api/v1/hospitals/me/beds/reservations — atomic bed reservation (idempotent)
+hospitalOpsRouter.post(
+  '/me/beds/reservations',
+  requireCsrf,
+  validateRequest({ body: ReserveBedSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const result = await reserveHospitalBed(db, principal, hospitalBase.id, req.body);
+    sendSuccess(res, result.deduplicated ? 200 : 201, result);
+  }
+);
+
+// POST /api/v1/hospitals/me/beds/reservations/:reservationId/transition — ADMIT/DISCHARGE/RELEASE/CANCEL
+hospitalOpsRouter.post(
+  '/me/beds/reservations/:reservationId/transition',
+  requireCsrf,
+  validateRequest({ body: BedTransitionSchema }),
+  async (req, res) => {
+    const reservationId = String(req.params['reservationId'] ?? '');
+    if (!z.string().uuid().safeParse(reservationId).success) {
+      throw new AppError({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid reservation ID.',
+      });
+    }
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const result = await transitionBedReservation(
+      db,
+      principal,
+      hospitalBase.id,
+      reservationId,
+      req.body.action,
+      req.body.reason
+    );
+    sendSuccess(res, 200, result);
   }
 );

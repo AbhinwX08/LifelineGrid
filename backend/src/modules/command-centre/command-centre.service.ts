@@ -575,7 +575,8 @@ export async function getCommandCentreMapData(
   ].filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
 
   const mapMode = process.env['MAP_PROVIDER_MODE'] || 'unconfigured';
-  const styleUrl = process.env['MAP_STYLE_URL'] || '';
+  const styleUrl =
+    process.env['MAP_STYLE_URL'] || 'https://tiles.openfreemap.org/styles/liberty';
 
   return {
     dataOrigin: 'DATABASE_SYNTHETIC_DEMO',

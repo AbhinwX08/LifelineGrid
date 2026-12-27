@@ -156,7 +156,7 @@ export async function getAdminAlerts(db: DatabaseClient, tenantId: string) {
       `SELECT resource_code, verification_status, updated_at
        FROM trustnet_passports
        WHERE tenant_id = $1 AND verification_status IN ('STALE','UNKNOWN','SUSPENDED')
-       ORDER BY updated_at DESC LIMIT 15`,
+       ORDER BY updated_at DESC LIMIT 50`,
       [tenantId]
     ),
     db.query<{ id: string; name: string; updated_at: string }>(
@@ -166,7 +166,7 @@ export async function getAdminAlerts(db: DatabaseClient, tenantId: string) {
     db.query<{ id: string; issue_category: string; severity: string; reported_at: string }>(
       `SELECT id, issue_category, severity, reported_at
        FROM operational_issues
-       WHERE tenant_id = $1 AND resolution_status = 'OPEN' LIMIT 10`,
+       WHERE tenant_id = $1 AND resolution_status = 'OPEN' LIMIT 50`,
       [tenantId]
     ),
     db.query<{ mission_code: string; active_escalation_category: string | null; active_escalation_at: string | null }>(
@@ -174,7 +174,7 @@ export async function getAdminAlerts(db: DatabaseClient, tenantId: string) {
        FROM care_missions
        WHERE tenant_id = $1 AND has_active_escalation = TRUE
          AND current_state NOT IN ('CLOSED','CANCELLED','MISSION_COMPLETED','MISSION_CANCELLED')
-       LIMIT 10`,
+       LIMIT 50`,
       [tenantId]
     ),
     db.query<{ cnt: string }>(

@@ -19,6 +19,9 @@ class MissionOutboxBus extends EventEmitter {
   private readonly closeHandlers = new Set<() => void>();
 
   public publish(event: OutboxBroadcast): void {
+    // Legacy per-mission SSE stream (GET /missions/:missionId/stream) only.
+    // Workspace SSE events with real monotonic sequenceIds are enqueued transactionally
+    // into `domain_outbox_events` via `enqueueDomainEvent(tx, ...)` at each producer site.
     this.emit(`mission:${event.missionId}`, event);
     publishMissionEventToBus(event);
   }

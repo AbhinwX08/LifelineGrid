@@ -5,6 +5,7 @@ import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/auth.tokens.js';
 import { dispatchInAppNotifications } from '../referrals/referral-notification.service.js';
 import { requestDestinationChange } from '../missions/mission-lifecycle.service.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import { toCanonicalStage } from '../missions/mission.state-machine.js';
 
@@ -304,6 +305,21 @@ export async function submitFamilySecondReferralRequest(
        VALUES ($1,$2,$3,'family_second_referral_requested','PATIENT_VISIBLE',$4::jsonb)`,
       [mission.tenant_id, mission.id, evRes.rows[0]!.id, JSON.stringify({ requestReference: requestRef })]
     );
+    await enqueueDomainEvent(tx, {
+      eventId: evRes.rows[0]!.id,
+      tenantId: mission.tenant_id,
+      eventType: 'mission.event.recorded',
+      channelScope: 'MISSION',
+      visibilityScope: 'PATIENT_VISIBLE',
+      careMissionId: mission.id,
+      payload: {
+        missionId: mission.id,
+        eventType: 'family_second_referral_requested',
+        requestReference: requestRef,
+      },
+      isSimulated: false,
+      occurredAt: nowIso,
+    });
 
     published = {
       tenantId: mission.tenant_id,

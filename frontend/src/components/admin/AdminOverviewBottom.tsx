@@ -116,8 +116,8 @@ export function AdminOverviewBottom({
         {auditEvents.length === 0 ? (
           <p className="mt-4 text-xs text-[#96b3c4]">No audit events recorded yet.</p>
         ) : (
-          <ul className="mt-3 space-y-2.5">
-            {auditEvents.slice(0, 4).map((ev) => (
+          <ul tabIndex={0} aria-label="Recent audit events" className="mt-3 max-h-[210px] space-y-2.5 overflow-y-auto pr-1">
+            {auditEvents.slice(0, 20).map((ev) => (
               <li key={ev.id} className="flex items-start gap-2.5 text-xs">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#27e8f2]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
@@ -158,8 +158,8 @@ export function AdminOverviewBottom({
         {alerts.length === 0 ? (
           <p className="mt-4 text-xs text-[#7ef2d4]">No active alerts reported.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {alerts.slice(0, 3).map((al) => {
+          <ul tabIndex={0} aria-label="Active alerts" className="mt-3 max-h-[210px] space-y-2 overflow-y-auto pr-1">
+            {alerts.slice(0, 20).map((al) => {
               const sevClass =
                 al.severity === 'CRITICAL' || al.severity === 'HIGH'
                   ? 'border-[#ff4d61]/45 bg-[#2a161c]/70 text-[#fecdd3]'

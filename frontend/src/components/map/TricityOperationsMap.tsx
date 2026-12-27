@@ -67,7 +67,9 @@ export function TricityOperationsMap({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const [mapLibreError, setMapLibreError] = useState<string | null>(null);
-  const mapStyleUrl = (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) || '';
+  const mapStyleUrl =
+    (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) ||
+    'https://tiles.openfreemap.org/styles/liberty';
 
   const filteredAmbulances = useMemo(() => {
     if (!showAmbulances) return [];
@@ -564,7 +566,7 @@ export function TricityOperationsMap({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-border)]">
-                      {filteredMissions.slice(0, 25).map((m) => (
+                      {filteredMissions.map((m) => (
                         <tr
                           key={m.id}
                           className="cursor-pointer hover:bg-[var(--color-offwhite)]"

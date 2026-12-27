@@ -50,25 +50,47 @@ export type ValidatedTrustnetShiftEvent = z.infer<typeof TrustnetShiftEventSchem
 const EnvelopeSchema = z
   .object({
     originInstanceId: z.string().min(1).max(128),
-    channelKind: z.enum(['mission', 'trustnet']),
+    channelKind: z.enum(['mission', 'trustnet', 'domain']),
     emittedAt: z.string().min(1).max(64),
     payload: z.unknown(),
   })
   .strict();
 
+export const DomainBroadcastSchema = z
+  .object({
+    sequenceId: z.string().regex(/^\d+$/),
+    eventId: z.string().min(1).max(128),
+    tenantId: z.string().min(1).max(128),
+    eventType: z.string().min(1).max(128),
+    channelScope: z.enum(['TENANT', 'ROLE', 'ORG', 'USER', 'MISSION']),
+    visibilityScope: z.enum(['PUBLIC_STATUS', 'PATIENT_VISIBLE', 'CARE_TEAM', 'INTERNAL']),
+    careMissionId: z.string().min(1).max(128).nullable(),
+    targetRole: z.string().min(1).max(64).nullable(),
+    targetOrgId: z.string().min(1).max(128).nullable(),
+    targetUserId: z.string().min(1).max(128).nullable(),
+    payload: z.record(z.string(), z.unknown()),
+    isSimulated: z.boolean(),
+    occurredAt: z.string().min(1).max(64),
+  })
+  .strict();
+
+export type ValidatedDomainBroadcast = z.infer<typeof DomainBroadcastSchema>;
+
 export function buildEventChannels(
   nodeEnv: string = env.NODE_ENV,
   basePrefix: string = env.RATE_LIMIT_KEY_PREFIX
-): { mission: string; trustnet: string } {
+): { mission: string; trustnet: string; domain: string } {
   return {
     mission: `${basePrefix}:${nodeEnv}:events:mission`,
     trustnet: `${basePrefix}:${nodeEnv}:events:trustnet`,
+    domain: `${basePrefix}:${nodeEnv}:events:domain`,
   };
 }
 
 export interface PubSubHandlers {
   onMissionEvent: (event: ValidatedMissionBroadcast) => void;
   onTrustnetEvent: (event: ValidatedTrustnetShiftEvent) => void;
+  onDomainEvent?: (event: ValidatedDomainBroadcast) => void;
 }
 
 const lastLogTimestamps = new Map<string, number>();
@@ -126,21 +148,29 @@ export interface PubSubTransport {
  */
 export class EventPubSubBridge {
   public readonly instanceId: string;
-  public readonly channels: { mission: string; trustnet: string };
+  public readonly channels: { mission: string; trustnet: string; domain: string };
   private readonly handlers: PubSubHandlers;
   private readonly seenMissionEventIds = new BoundedDeduplicator(MAX_SEEN_EVENT_IDS);
+  private readonly seenDomainEventIds = new BoundedDeduplicator(MAX_SEEN_EVENT_IDS);
   private transport: PubSubTransport | null = null;
   private subscribedChannels = new Set<string>();
   private started = false;
 
   constructor(options: {
     instanceId?: string;
-    channels?: { mission: string; trustnet: string };
+    channels?: { mission: string; trustnet: string; domain?: string };
     handlers: PubSubHandlers;
     transport?: PubSubTransport | null;
   }) {
     this.instanceId = options.instanceId ?? INSTANCE_ID;
-    this.channels = options.channels ?? buildEventChannels();
+    const defaults = buildEventChannels();
+    this.channels = options.channels
+      ? {
+          mission: options.channels.mission,
+          trustnet: options.channels.trustnet,
+          domain: options.channels.domain ?? `${options.channels.mission.replace(/:mission$/, '')}:domain`,
+        }
+      : defaults;
     this.handlers = options.handlers;
     this.transport = options.transport ?? null;
   }
@@ -153,12 +183,13 @@ export class EventPubSubBridge {
 
   public async start(): Promise<void> {
     if (!this.transport || !this.transport.isConfigured()) return;
-    if (this.started && this.subscribedChannels.size === 2) return;
+    if (this.started && this.subscribedChannels.size === 3) return;
     this.started = true;
 
-    const pairs: Array<['mission' | 'trustnet', string]> = [
+    const pairs: Array<['mission' | 'trustnet' | 'domain', string]> = [
       ['mission', this.channels.mission],
       ['trustnet', this.channels.trustnet],
+      ['domain', this.channels.domain],
     ];
 
     for (const [kind, channel] of pairs) {
@@ -179,7 +210,10 @@ export class EventPubSubBridge {
     }
   }
 
-  public handleIncomingMessage(expectedKind: 'mission' | 'trustnet', raw: string): boolean {
+  public handleIncomingMessage(
+    expectedKind: 'mission' | 'trustnet' | 'domain',
+    raw: string
+  ): boolean {
     if (Buffer.byteLength(raw, 'utf8') > MAX_PUBSUB_PAYLOAD_BYTES) {
       logThrottled(
         'warn',
@@ -248,6 +282,24 @@ export class EventPubSubBridge {
       return true;
     }
 
+    if (expectedKind === 'domain') {
+      const domainRes = DomainBroadcastSchema.safeParse(envelope.payload);
+      if (!domainRes.success) {
+        logThrottled(
+          'warn',
+          'pubsub-invalid-domain',
+          { channelKind: 'domain' },
+          'Rejected invalid domain event payload from Redis Pub/Sub'
+        );
+        return false;
+      }
+      if (this.seenDomainEventIds.hasSeenOrAdd(domainRes.data.eventId)) {
+        return false;
+      }
+      this.handlers.onDomainEvent?.(domainRes.data);
+      return true;
+    }
+
     const trustnetRes = TrustnetShiftEventSchema.safeParse(envelope.payload);
     if (!trustnetRes.success) {
       logThrottled(
@@ -291,8 +343,23 @@ export class EventPubSubBridge {
     return this.publishEnvelope('trustnet', this.channels.trustnet, validated.data);
   }
 
+  public async publishDomainEvent(event: ValidatedDomainBroadcast): Promise<boolean> {
+    const validated = DomainBroadcastSchema.safeParse(event);
+    if (!validated.success) {
+      logThrottled(
+        'warn',
+        'pubsub-publish-invalid-domain',
+        { channelKind: 'domain' },
+        'Skipped publishing invalid domain event payload to Redis Pub/Sub'
+      );
+      return false;
+    }
+    this.seenDomainEventIds.hasSeenOrAdd(validated.data.eventId);
+    return this.publishEnvelope('domain', this.channels.domain, validated.data);
+  }
+
   private async publishEnvelope(
-    channelKind: 'mission' | 'trustnet',
+    channelKind: 'mission' | 'trustnet' | 'domain',
     channel: string,
     payload: unknown
   ): Promise<boolean> {
@@ -404,6 +471,7 @@ let subClient: RedisClientType | null = null;
 let pubSubHandlers: PubSubHandlers = {
   onMissionEvent: () => {},
   onTrustnetEvent: () => {},
+  onDomainEvent: () => {},
 };
 let realBridge: EventPubSubBridge | null = null;
 const registeredSubHandlers = new Set<string>();
@@ -505,6 +573,7 @@ function getOrCreateBridge(): EventPubSubBridge {
     handlers: {
       onMissionEvent: (ev) => pubSubHandlers.onMissionEvent(ev),
       onTrustnetEvent: (ev) => pubSubHandlers.onTrustnetEvent(ev),
+      onDomainEvent: (ev) => pubSubHandlers.onDomainEvent?.(ev),
     },
     transport,
   });
@@ -563,6 +632,11 @@ export function publishMissionEventToBus(event: ValidatedMissionBroadcast): void
 export function publishTrustnetEventToBus(event: ValidatedTrustnetShiftEvent): void {
   if (!isRedisConfigured()) return;
   void getOrCreateBridge().publishTrustnetEvent(event);
+}
+
+export function publishDomainEventToBus(event: ValidatedDomainBroadcast): void {
+  if (!isRedisConfigured()) return;
+  void getOrCreateBridge().publishDomainEvent(event);
 }
 
 export function getEventDistributionHealth(): EventDistributionHealth {

@@ -5,6 +5,7 @@ import {
   registerEventPubSubHandlers,
   type ValidatedTrustnetShiftEvent,
 } from '../../config/redis-pubsub.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import {
@@ -22,6 +23,9 @@ export const trustnetEventBus = new EventEmitter();
 trustnetEventBus.setMaxListeners(100);
 
 export function publishTrustnetShiftEvent(event: ValidatedTrustnetShiftEvent): void {
+  // Legacy TRUSTNET EventEmitter + Redis channel only.
+  // Replayable workspace SSE events with monotonic sequenceIds are enqueued
+  // transactionally into `domain_outbox_events` via `enqueueDomainEvent(tx, ...)`.
   trustnetEventBus.emit('shift_updated', event);
   publishTrustnetEventToBus(event);
 }
@@ -460,7 +464,8 @@ export async function oneTapShiftCheckIn(
 ) {
   const validityMinutes = options?.validityMinutes ?? DEFAULT_SHIFT_VALIDITY_MINUTES;
 
-  return db.withTransaction(async (tx) => {
+  let postCommitShiftEvent: ValidatedTrustnetShiftEvent | null = null;
+  const result = await db.withTransaction(async (tx) => {
     const shiftRes = await tx.query<{
       id: string;
       ambulance_id: string;
@@ -618,13 +623,29 @@ export async function oneTapShiftCheckIn(
       reason: 'One-tap crew readiness acknowledgement.',
     });
 
-    publishTrustnetShiftEvent({
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: 'trustnet.shift.updated',
+      channelScope: 'TENANT',
+      visibilityScope: 'CARE_TEAM',
+      payload: {
+        ambulanceId: shift.ambulance_id,
+        vehicleCode: shift.vehicle_code,
+        status: 'VERIFIED_CURRENT',
+        validUntil,
+        shiftId,
+      },
+      isSimulated: false,
+      occurredAt: now.toISOString(),
+    });
+
+    postCommitShiftEvent = {
       tenantId: principal.tenantId,
       ambulanceId: shift.ambulance_id,
       vehicleCode: shift.vehicle_code,
       status: 'VERIFIED_CURRENT',
       validUntil,
-    });
+    };
 
     return {
       deduplicated: false,
@@ -633,6 +654,12 @@ export async function oneTapShiftCheckIn(
       checkIn: inserted.rows[0],
     };
   });
+
+  // Publish legacy live event strictly AFTER commit so rollbacks never emit phantom events.
+  if (postCommitShiftEvent) {
+    publishTrustnetShiftEvent(postCommitShiftEvent);
+  }
+  return result;
 }
 
 export async function reportShiftIssue(

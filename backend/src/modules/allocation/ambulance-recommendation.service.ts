@@ -1,6 +1,12 @@
 import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
+import {
+  assertAndApplyMissionTransition,
+  isKnownMissionState,
+} from '../missions/mission-transition.helper.js';
+import { validateMissionTransition } from '../missions/mission.state-machine.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import {
   ALGORITHM_VERSION,
@@ -428,6 +434,22 @@ export async function evaluateMissionRecommendations(
         JSON.stringify({ recommendationId: recId, eligibleCount: rankingResult.eligibleCount }),
       ]
     );
+    await enqueueDomainEvent(tx, {
+      eventId: evRes.rows[0]!.id,
+      tenantId: principal.tenantId,
+      eventType: 'mission.event.recorded',
+      channelScope: 'MISSION',
+      visibilityScope: 'INTERNAL',
+      careMissionId: missionId,
+      payload: {
+        missionId,
+        eventType: 'recommendation_generated',
+        recommendationId: recId,
+        eligibleCount: rankingResult.eligibleCount,
+      },
+      isSimulated: false,
+      occurredAt: evaluatedAtIso,
+    });
 
     outboxToPublish = {
       tenantId: principal.tenantId,
@@ -981,7 +1003,8 @@ export async function acceptOrOverrideRecommendation(
       [rec.id, input.mode === 'OVERRIDE_COVERAGE' ? 'OVERRIDDEN' : 'ACCEPTED']
     );
 
-    // Update mission state if in pre-assignment stage
+    // Update mission state strictly via the centralized transition engine
+    // (preserves FOR UPDATE lock, version bump, history, audit & domain outbox).
     const preAssignStates = new Set([
       'RECEIVED',
       'CREATED',
@@ -991,27 +1014,31 @@ export async function acceptOrOverrideRecommendation(
       'AWAITING_DISPATCHER_DECISION',
       'RECOMMENDATION_READY',
     ]);
-    if (preAssignStates.has(mission.current_state)) {
+    if (preAssignStates.has(mission.current_state) && isKnownMissionState(mission.current_state)) {
+      await assertAndApplyMissionTransition(tx, {
+        missionId: input.missionId,
+        principal,
+        nextState: 'ASSIGNMENT_PENDING',
+        eventType: 'assignment_state_pending',
+        source: 'ALLOCATION_ENGINE',
+        auditAction: 'MISSION_STATE_TRANSITION',
+        auditSource: 'ALLOCATION_ENGINE',
+        reason: `Dispatcher proposed ${liveSelected.vehicle_code}.`,
+        payload: {
+          assignmentId,
+          recommendationId: rec.id,
+          ambulanceId: input.ambulanceId,
+          vehicleCode: liveSelected.vehicle_code,
+        },
+        visibilityScope: 'CARE_TEAM',
+        occurredAt: nowIso,
+        allowOrchestratedJump: true,
+      });
       await tx.query(
         `UPDATE care_missions
-         SET current_state = 'ASSIGNMENT_PENDING',
-             current_version_number = current_version_number + 1,
-             responsible_dispatcher_id = COALESCE(responsible_dispatcher_id, $2),
-             updated_at = $3
+         SET responsible_dispatcher_id = COALESCE(responsible_dispatcher_id, $2)
          WHERE id = $1`,
-        [input.missionId, principal.userId, nowIso]
-      );
-      await tx.query(
-        `INSERT INTO mission_status_history (
-           care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at
-         ) VALUES ($1,$2,'ASSIGNMENT_PENDING',$3,$4,$5)`,
-        [
-          input.missionId,
-          mission.current_state,
-          principal.userId,
-          `Dispatcher proposed ${liveSelected.vehicle_code}.`,
-          nowIso,
-        ]
+        [input.missionId, principal.userId]
       );
     }
 
@@ -1057,6 +1084,22 @@ export async function acceptOrOverrideRecommendation(
         JSON.stringify({ assignmentId, vehicleCode: liveSelected.vehicle_code }),
       ]
     );
+    await enqueueDomainEvent(tx, {
+      eventId: evRes.rows[0]!.id,
+      tenantId: principal.tenantId,
+      eventType: 'mission.assigned',
+      channelScope: 'MISSION',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: input.missionId,
+      payload: {
+        missionId: input.missionId,
+        eventType,
+        assignmentId,
+        vehicleCode: liveSelected.vehicle_code,
+      },
+      isSimulated: false,
+      occurredAt: nowIso,
+    });
 
     outboxToPublish = {
       tenantId: principal.tenantId,

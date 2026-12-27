@@ -25,7 +25,7 @@ export function HospitalBottomRow({
   trustnet,
   onNavigate,
 }: HospitalBottomRowProps) {
-  const deptBars = departments.slice(0, 6);
+  const deptBars = departments;
   const verifiedCaps = capabilities.filter((c) => c.verification_state === 'VERIFIED_CURRENT').length;
   const totalCaps = capabilities.length;
   const capPct = totalCaps > 0 ? Math.round((verifiedCaps / totalCaps) * 100) : 0;
@@ -142,8 +142,8 @@ export function HospitalBottomRow({
         {recentActivity.length === 0 ? (
           <p className="mt-4 text-[11px] text-[#96b3c4]">No recent mission events recorded.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {recentActivity.slice(0, 3).map((ev) => (
+          <ul tabIndex={0} aria-label="Recent hospital mission events" className="mt-3 max-h-[190px] space-y-2 overflow-y-auto pr-1">
+            {recentActivity.slice(0, 20).map((ev) => (
               <li key={ev.id} className="flex items-start gap-2 text-[11px]">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#27e8f2]" aria-hidden="true" />
                 <div className="min-w-0">

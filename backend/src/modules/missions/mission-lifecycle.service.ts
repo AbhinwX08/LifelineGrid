@@ -7,6 +7,7 @@ import {
   findHospitalStaffUserIds,
 } from '../referrals/referral-notification.service.js';
 import { createReferral } from '../referrals/referral.service.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
 import { toCanonicalStage, type MissionState } from './mission.state-machine.js';
 import {
@@ -118,6 +119,22 @@ async function emitEventAndAudit(
      ) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
     [input.tenantId, input.missionId, eventId, input.eventType, input.visibilityScope, JSON.stringify(input.payload)]
   );
+  await enqueueDomainEvent(tx, {
+    eventId,
+    tenantId: input.tenantId,
+    eventType: 'mission.event.recorded',
+    channelScope: 'MISSION',
+    visibilityScope: input.visibilityScope,
+    careMissionId: input.missionId,
+    payload: {
+      missionId: input.missionId,
+      eventType: input.eventType,
+      reason: input.reason,
+      ...input.payload,
+    },
+    isSimulated: false,
+    occurredAt: input.occurredAt,
+  });
 
   await tx.query(
     `INSERT INTO audit_events (

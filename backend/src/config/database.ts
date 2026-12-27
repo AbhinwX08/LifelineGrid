@@ -26,10 +26,35 @@ export interface DatabaseClient {
 export interface DatabaseHealth {
   status: DatabaseHealthStatus;
   engine: DatabaseEngine;
+  target: string;
   postgisAvailable: boolean;
   schemaMigrationsCount: number;
   latencyMs?: number;
   message: string;
+}
+
+/**
+ * Returns a safe, credential-free description of the configured database target.
+ * Never returns passwords, usernames, query tokens, or raw connection strings.
+ */
+export function describeSafeDatabaseTarget(
+  engine: DatabaseEngine = resolveDatabaseEngine()
+): string {
+  if (engine === 'none') return 'none';
+  if (engine === 'pglite') {
+    if (env.PGLITE_DATA_DIR === 'memory://') return 'pglite:memory://';
+    return `pglite:${path.basename(path.resolve(process.cwd(), env.PGLITE_DATA_DIR))}`;
+  }
+  const raw = env.DATABASE_URL.trim();
+  if (!raw) return 'postgres:<missing DATABASE_URL>';
+  try {
+    const parsed = new URL(raw);
+    const port = parsed.port || '5432';
+    const dbName = parsed.pathname.replace(/^\//, '') || '<default>';
+    return `postgres://${parsed.hostname}:${port}/${dbName}`;
+  } catch {
+    return 'postgres:<invalid URL>';
+  }
 }
 
 let pgPool: pg.Pool | null = null;
@@ -148,7 +173,9 @@ export async function getDatabaseClient(): Promise<DatabaseClient | null> {
 
   if (engine === 'postgres') {
     if (!env.DATABASE_URL.trim()) {
-      return null;
+      throw new Error(
+        'DATABASE_ENGINE=postgres requires DATABASE_URL to be set. Refusing to fall back to PGlite.'
+      );
     }
     pgPool = new Pool({
       connectionString: env.DATABASE_URL,
@@ -161,6 +188,13 @@ export async function getDatabaseClient(): Promise<DatabaseClient | null> {
     });
     activeClient = wrapPgQueryable(pgPool, true);
     return activeClient;
+  }
+
+  if (engine === 'pglite' && env.DATABASE_URL.trim() && env.NODE_ENV !== 'test') {
+    logger.warn(
+      { target: describeSafeDatabaseTarget('pglite') },
+      'DATABASE_ENGINE=pglite is explicitly set; DATABASE_URL is being ignored.'
+    );
   }
 
   // Embedded PGlite PostgreSQL
@@ -181,10 +215,12 @@ export async function getDatabaseClient(): Promise<DatabaseClient | null> {
 
 export async function checkDatabaseHealth(): Promise<DatabaseHealth> {
   const engine = resolveDatabaseEngine();
+  const target = describeSafeDatabaseTarget(engine);
   if (engine === 'none') {
     return {
       status: 'not_configured',
       engine: 'none',
+      target,
       postgisAvailable: false,
       schemaMigrationsCount: 0,
       message:
@@ -199,6 +235,7 @@ export async function checkDatabaseHealth(): Promise<DatabaseHealth> {
       return {
         status: 'not_configured',
         engine,
+        target,
         postgisAvailable: false,
         schemaMigrationsCount: 0,
         message: 'DATABASE_URL is not configured for PostgreSQL engine.',
@@ -235,20 +272,22 @@ export async function checkDatabaseHealth(): Promise<DatabaseHealth> {
     return {
       status: 'connected',
       engine,
+      target,
       postgisAvailable,
       schemaMigrationsCount,
       latencyMs: Date.now() - startedAt,
       message,
     };
   } catch (error) {
-    logger.warn({ err: error }, 'Database readiness check failed');
+    logger.warn({ err: error, engine, target }, 'Database readiness check failed');
     return {
       status: 'disconnected',
       engine,
+      target,
       postgisAvailable: false,
       schemaMigrationsCount: 0,
       latencyMs: Date.now() - startedAt,
-      message: 'Unable to reach database instance. Check DATABASE_ENGINE, DATABASE_URL, or PGLITE_DATA_DIR.',
+      message: `Unable to reach ${engine} database at ${target}. Check DATABASE_ENGINE, DATABASE_URL, or PGLITE_DATA_DIR.`,
     };
   }
 }

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { closeAllMissionSseStreams } from '../hooks/missionSseManager';
+import { closeAllWorkspaceSseStreams } from '../hooks/workspaceSseManager';
 import {
   fetchCurrentUserApi,
   loginApi,
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     registerSessionExpiredHandler(() => {
       closeAllMissionSseStreams();
+      closeAllWorkspaceSseStreams();
       setSessionExpired(true);
       setUser(null);
     });
@@ -76,8 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string): Promise<LoginResponse> => {
     closeAllMissionSseStreams();
+    closeAllWorkspaceSseStreams();
     const response = await loginApi(email, password);
     closeAllMissionSseStreams();
+    closeAllWorkspaceSseStreams();
     setSessionExpired(false);
     setUser(response.user);
     return response;
@@ -85,10 +89,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     closeAllMissionSseStreams();
+    closeAllWorkspaceSseStreams();
     try {
       await logoutApi();
     } finally {
       closeAllMissionSseStreams();
+      closeAllWorkspaceSseStreams();
       setSessionExpired(false);
       setUser(null);
     }
@@ -102,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const switchWorkspace = useCallback(
     async (workspaceType: WorkspaceType, organizationId?: string | null): Promise<string> => {
       closeAllMissionSseStreams();
+      closeAllWorkspaceSseStreams();
       const switched = await selectWorkspaceApi(workspaceType, organizationId);
       const updated = await fetchCurrentUserApi();
       setUser(updated);

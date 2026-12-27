@@ -68,7 +68,7 @@ export function DispatcherActiveIncidentsPanel({
     });
   }, [missions, filter, searchQuery]);
 
-  const visible = filtered.slice(0, 6);
+  const visible = filtered.slice(0, 40);
 
   return (
     <section className="lg-dispatch-panel flex h-full min-w-0 flex-col p-3.5">

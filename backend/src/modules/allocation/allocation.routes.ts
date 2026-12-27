@@ -15,6 +15,13 @@ import {
   getMissionRecommendations,
   getRecommendationById,
 } from './ambulance-recommendation.service.js';
+import {
+  ALLOWED_DECLINE_REASON_CODES,
+  declineAssignmentAndFallback,
+  getMissionAssignmentHistory,
+  getProviderReliabilityReport,
+  sweepTimedOutAssignments,
+} from './allocation-fallback.service.js';
 
 const EvaluateBodySchema = z
   .object({
@@ -155,6 +162,67 @@ missionRecommendationsRouter.post(
     sendSuccess(res, 201, { recommendation });
   }
 );
+
+missionRecommendationsRouter.get('/assignments/history', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const history = await getMissionAssignmentHistory(db, principal, param(req, 'missionId'));
+  sendSuccess(res, 200, history);
+});
+
+missionRecommendationsRouter.post('/fallback/sweep-timeouts', requireCsrf, async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const outcome = await sweepTimedOutAssignments(db, principal, {
+    missionId: param(req, 'missionId'),
+  });
+  sendSuccess(res, 200, outcome);
+});
+
+const DeclineAssignmentBodySchema = z.object({
+  declineReasonCode: z.enum(ALLOWED_DECLINE_REASON_CODES),
+  explanation: z.string().trim().max(400).optional(),
+});
+
+// Scoped router so assigned AMBULANCE_CREW can decline their own offered assignment
+// WITHOUT gaining access to internal candidate rankings.
+export const missionAssignmentDeclineRouter = Router({ mergeParams: true });
+missionAssignmentDeclineRouter.use(
+  requireAuth,
+  requireRoles('AMBULANCE_CREW', 'DISPATCHER', 'ADMIN'),
+  requireUuidParam('missionId')
+);
+missionAssignmentDeclineRouter.param('assignmentId', validateUuidParam('assignmentId'));
+
+missionAssignmentDeclineRouter.post(
+  '/:assignmentId/decline',
+  requireCsrf,
+  validateRequest({ body: DeclineAssignmentBodySchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const outcome = await declineAssignmentAndFallback(db, principal, {
+      missionId: param(req, 'missionId'),
+      assignmentId: param(req, 'assignmentId'),
+      declineReasonCode: req.body.declineReasonCode,
+      explanation: req.body.explanation,
+    });
+    sendSuccess(res, 200, outcome);
+  }
+);
+
+export const allocationMonitoringRouter = Router();
+allocationMonitoringRouter.use(requireAuth, requireRoles('DISPATCHER', 'ADMIN'));
+
+allocationMonitoringRouter.get('/provider-reliability', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const windowDaysRaw = Number(req.query['windowDays']);
+  const report = await getProviderReliabilityReport(db, principal.tenantId, {
+    windowDays: Number.isFinite(windowDaysRaw) ? windowDaysRaw : undefined,
+  });
+  sendSuccess(res, 200, report);
+});
 
 export const coverageRouter = Router();
 coverageRouter.use(requireAuth, requireRoles('DISPATCHER', 'ADMIN'));

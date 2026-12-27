@@ -148,7 +148,7 @@ describe('LG-006: Redis Pub/Sub cross-instance SSE distribution', () => {
     // Graceful shutdown unsubscribes and closes transport
     await bridgeA.stop();
     await bridgeB.stop();
-    expect(tA.unsubSpy).toHaveBeenCalledTimes(2);
+    expect(tA.unsubSpy).toHaveBeenCalledTimes(3); // mission, trustnet, and domain channels
     expect(tA.closeSpy).toHaveBeenCalledTimes(1);
     expect(tB.closeSpy).toHaveBeenCalledTimes(1);
   });

@@ -1,10 +1,20 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-// Load backend/.env first if present, then fallback to root .env without overwriting existing process.env.
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
-dotenv.config({ path: path.resolve(process.cwd(), '..', '.env') });
+// Load backend/.env first regardless of whether launched from repo root or backend/,
+// then fallback to root .env, without ever overwriting explicit process.env variables.
+const envCandidates = [
+  path.resolve(process.cwd(), 'backend', '.env'),
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(process.cwd(), '..', '.env'),
+];
+for (const candidate of envCandidates) {
+  if (fs.existsSync(candidate)) {
+    dotenv.config({ path: candidate });
+  }
+}
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -65,10 +75,23 @@ const EnvSchema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   FRONTEND_DIST_DIR: z.string().trim().optional().default(''),
-  MAP_PROVIDER_MODE: z.enum(['unconfigured', 'osm_openfreemap', 'custom']).default('unconfigured'),
+  MAP_PROVIDER_MODE: z.enum(['unconfigured', 'osm_openfreemap', 'custom']).default('osm_openfreemap'),
+  MAP_STYLE_URL: z.string().trim().optional().default('https://tiles.openfreemap.org/styles/liberty'),
   ROUTING_PROVIDER_MODE: z.enum(['unconfigured', 'osrm', 'valhalla', 'custom']).default('unconfigured'),
+  ROUTING_BASE_URL: z.string().trim().optional().default(''),
+  DATA_GOV_IN_API_KEY: z.string().trim().optional().default(''),
+  OPEN_METEO_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('true')
+    .transform((v) => v === 'true'),
   TRAFFIC_PROVIDER_MODE: z.enum(['unconfigured', 'simulated', 'external']).default('unconfigured'),
   TELEMETRY_MODE: z.enum(['simulation', 'live']).default('simulation'),
+  ALLOCATION_MAX_FALLBACK_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  ALLOCATION_RESPONSE_TIMEOUT_SECONDS: z.coerce.number().int().min(15).max(900).default(120),
+  ALLOCATION_RELIABILITY_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  ALLOCATION_RELIABILITY_MIN_REQUESTS: z.coerce.number().int().min(1).max(100).default(3),
+  ALLOCATION_RELIABILITY_REVIEW_THRESHOLD_PCT: z.coerce.number().min(1).max(100).default(40),
   DEFAULT_PUBLIC_TENANT_CODE: z.string().trim().max(80).optional().default(''),
   DEFAULT_PUBLIC_JURISDICTION_CODE: z.string().trim().max(40).optional().default(''),
 }).superRefine((data, ctx) => {
@@ -112,6 +135,25 @@ const EnvSchema = z.object({
           data.NODE_ENV === 'production'
             ? 'NOTIFICATION_WEBHOOK_URL must be a valid https:// URL in production.'
             : 'NOTIFICATION_WEBHOOK_URL must be a valid http:// or https:// URL when NOTIFICATION_PROVIDER_MODE=email_webhook.',
+      });
+    }
+  }
+
+  if (data.DATABASE_ENGINE === 'postgres') {
+    const url = data.DATABASE_URL.trim();
+    if (!url) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DATABASE_URL'],
+        message:
+          'DATABASE_ENGINE=postgres requires a non-empty DATABASE_URL (postgres:// or postgresql://). Refusing to fall back to PGlite.',
+      });
+    } else if (!/^postgres(ql)?:\/\//i.test(url)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DATABASE_URL'],
+        message:
+          'DATABASE_URL must start with postgres:// or postgresql:// when DATABASE_ENGINE=postgres.',
       });
     }
   }

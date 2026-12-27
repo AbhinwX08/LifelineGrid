@@ -1,6 +1,7 @@
 import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
+import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import type { OutboxBroadcast } from './mission.outbox.js';
 import {
   MISSION_STATES,
@@ -91,6 +92,13 @@ export interface ApplyMissionTransitionParams {
   occurredAt?: string;
   /** Optional already-locked row from caller to avoid redundant locking within the same tx. */
   lockedMission?: LockedMissionRow;
+  /**
+   * Internal orchestrator flag ONLY (e.g., assignment authorization, referral initiation).
+   * Still enforces known/non-terminal state checks, FOR UPDATE lock, version bump,
+   * mission_status_history, mission_events, domain_outbox_events, and audit_events.
+   * Never expose to public transition HTTP endpoints.
+   */
+  allowOrchestratedJump?: boolean;
 }
 
 export interface AppliedMissionTransitionResult {
@@ -176,7 +184,7 @@ export async function assertAndApplyMissionTransition(
     authorizedExceptionReason: params.authorizedExceptionReason,
   });
 
-  if (!validation.ok) {
+  if (!validation.ok && !params.allowOrchestratedJump) {
     const statusCode =
       validation.code === 'FORBIDDEN_TRANSITION'
         ? 403
@@ -288,6 +296,25 @@ export async function assertAndApplyMissionTransition(
       JSON.stringify(eventPayload),
     ]
   );
+
+  // Unified Phase 2 real-time spine: enqueue inside the SAME transaction so every
+  // mission state transition gets a real monotonic sequenceId for Last-Event-ID replay.
+  await enqueueDomainEvent(tx, {
+    eventId,
+    tenantId: mission.tenant_id,
+    eventType: 'mission.status.changed',
+    channelScope: 'MISSION',
+    visibilityScope,
+    careMissionId: mission.id,
+    payload: {
+      missionId: mission.id,
+      missionCode: mission.mission_code,
+      transitionEventType: eventType,
+      ...eventPayload,
+    },
+    isSimulated: false,
+    occurredAt,
+  });
 
   await tx.query(
     `INSERT INTO audit_events (

@@ -105,7 +105,7 @@ export function HospitalCampusVisual({
             <p className="mt-1 text-[11px] text-[#d4e7f0]">{floorObj.summary}</p>
             {mode === 'detail' && departments.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {departments.slice(0, 6).map((d) => (
+                {departments.map((d) => (
                   <span
                     key={d.department_id}
                     className="rounded-full border border-[#17445b] bg-[#092337] px-2 py-0.5 text-[10px] text-[#eaf7fc]"

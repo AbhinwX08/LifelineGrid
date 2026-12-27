@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { RecommendationPanel } from '../components/allocation/RecommendationPanel';
 import { TricityCommandCentre } from '../components/command-centre/TricityCommandCentre';
 import { DispatcherActiveIncidentsPanel } from '../components/dispatcher/DispatcherActiveIncidentsPanel';
@@ -110,12 +111,22 @@ export function DispatcherDashboardPage() {
     }
   }, []);
 
+  const { state: sseState } = useWorkspaceSse(
+    () => {
+      void loadAll();
+    },
+    { onResyncRequired: () => void loadAll() }
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     void loadAll(controller.signal);
 
-    // Periodic 30s authenticated polling (honestly labeled "Polling" in top bar)
-    const interval = window.setInterval(() => void loadAll(), 30_000);
+    // Fallback 30s polling only when multiplexed SSE stream is not live
+    const interval =
+      sseState === 'LIVE CONNECTION'
+        ? null
+        : window.setInterval(() => void loadAll(), 30_000);
     const onOffline = () => {
       setSystemStatus('offline');
       setSystemDetail('Browser offline');
@@ -126,11 +137,11 @@ export function DispatcherDashboardPage() {
 
     return () => {
       controller.abort();
-      window.clearInterval(interval);
+      if (interval !== null) window.clearInterval(interval);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
     };
-  }, [loadAll]);
+  }, [loadAll, sseState]);
 
   const handleSignOut = async () => {
     await logout();

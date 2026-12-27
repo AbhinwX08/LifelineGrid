@@ -14,7 +14,7 @@ export function PatientMedicalRecordsCard({
   missions,
   onViewAll,
 }: PatientMedicalRecordsCardProps) {
-  const recent = missions.slice(0, 3);
+  const recent = missions.slice(0, 20);
 
   return (
     <section className="lg-patient-card flex flex-col p-5">
@@ -39,7 +39,7 @@ export function PatientMedicalRecordsCard({
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-[#077d73]/12">
+        <ul tabIndex={0} aria-label="Recent medical and mission records" className="mt-4 max-h-[210px] divide-y divide-[#077d73]/12 overflow-y-auto pr-1">
           {recent.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
