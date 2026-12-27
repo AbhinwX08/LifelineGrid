@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bell, Clock, Settings, Siren } from 'lucide-react';
+import { formatIstTime, formatIstWeekdayDate, getIstHour } from '../../utils/datetime';
 
 export type ConnectionState = 'connected' | 'degraded' | 'offline';
 
@@ -52,16 +53,8 @@ export function PatientTopBar({
       .trim()
       .split(/\s+/)[0] || 'Patient';
 
-  const dateText = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-  const timeText = now.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const dateText = formatIstWeekdayDate(now);
+  const timeText = formatIstTime(now);
 
   const connStyles =
     connectionState === 'connected'
@@ -95,7 +88,7 @@ export function PatientTopBar({
         </div>
         <div className="min-w-0">
           <h1 className="truncate font-display text-lg font-extrabold tracking-tight text-[#102533] sm:text-xl">
-            {getGreeting(now.getHours())}, {firstName}!
+            {getGreeting(getIstHour(now))}, {firstName}!
           </h1>
           <p className="text-xs text-[#4b616e]">Your health. Your priority.</p>
         </div>
@@ -106,7 +99,7 @@ export function PatientTopBar({
         <div className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 sm:flex">
           <Clock className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
           <div className="leading-tight">
-            <p className="text-[10px] font-medium text-[#526273]">{dateText}</p>
+            <p className="text-[11px] font-medium text-[#526273]">{dateText}</p>
             <p className="font-mono text-xs font-semibold text-[#102533] tabular-nums">{timeText}</p>
           </div>
         </div>

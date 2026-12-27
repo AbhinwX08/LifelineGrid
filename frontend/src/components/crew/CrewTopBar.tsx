@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, CloudOff, LogOut, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatIstClockParts } from '../../utils/datetime';
 
 export type CrewConnectionLabel = 'Connected' | 'Reconnecting' | 'Offline' | 'Data unavailable';
 
@@ -42,19 +43,7 @@ export function CrewTopBar({
     return () => window.clearInterval(t);
   }, []);
 
-  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
-  const localTime = now.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  const localDate = now.toLocaleDateString([], {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const connClasses =
     connectionState === 'Connected'
@@ -93,14 +82,14 @@ export function CrewTopBar({
         </span>
       </div>
 
-      {/* Center: Local timezone clock + honest Weather unavailable pill */}
+      {/* Center: IST clock + honest Weather unavailable pill */}
       <div className="hidden items-center gap-4 xl:flex">
         <div className="text-center">
           <p className="font-mono text-base leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {localTime}{' '}
-            <span className="text-[10px] font-normal text-[#27e8f2]">{localTz}</span>
+            {istTime}{' '}
+            <span className="text-[11px] font-semibold text-[#27e8f2]">{istZone}</span>
           </p>
-          <p className="mt-1 text-[10px] text-[#96b3c4]">{localDate}</p>
+          <p className="mt-1 text-[11px] text-[#96b3c4]">{istDate}</p>
         </div>
 
         <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#17445b] bg-[#092337] px-3 py-1.5 text-[11px] text-[#96b3c4]">

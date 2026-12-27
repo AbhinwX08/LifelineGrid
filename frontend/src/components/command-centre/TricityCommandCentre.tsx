@@ -1,3 +1,4 @@
+import { formatIstDateTime, formatIstTime } from '../../utils/datetime';
 import {
   Activity,
   AlertTriangle,
@@ -161,9 +162,9 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
               )}
             </div>
             <p className="mt-1 font-mono text-[11px] text-[var(--color-ink-muted)]">
-              Last updated {ageSeconds}s ago ({new Date(overview.capturedAt).toLocaleTimeString()}) ·
+              Last updated {ageSeconds}s ago ({formatIstTime(overview.capturedAt)}) ·
               Latest DB record:{' '}
-              {k.latestDataUpdateAt ? new Date(k.latestDataUpdateAt).toLocaleString() : 'N/A'}
+              {k.latestDataUpdateAt ? formatIstDateTime(k.latestDataUpdateAt) : 'N/A'}
             </p>
           </div>
           <button

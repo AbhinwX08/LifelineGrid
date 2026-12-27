@@ -263,7 +263,7 @@ export function RouteIntelligencePanel({
           </div>
 
           {/* Controlled Manual Traffic Coordination */}
-          <div className="space-y-2 border-t border-[#17445b]/70 pt-3">
+          <div className="lg-form-surface space-y-2 border-t border-[#17445b]/70 pt-3">
             <div className="flex items-center gap-2">
               <Radio className="h-3.5 w-3.5 text-[#ffd38f]" aria-hidden="true" />
               <p className="font-mono text-[10px] font-bold uppercase text-[#ffd38f]">

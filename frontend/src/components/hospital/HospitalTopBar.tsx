@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bell, Building2, HeartPulse, LogOut, MapPin, RefreshCw } from 'lucide-react';
+import { formatIstClockParts } from '../../utils/datetime';
 
 interface HospitalTopBarProps {
   hospitalName: string;
@@ -45,14 +46,7 @@ export function HospitalTopBar({
     return () => window.clearInterval(t);
   }, []);
 
-  const utcTime = now.toISOString().slice(11, 19);
-  const utcDate = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const isOp = operatingStatus === 'OPERATIONAL';
   const pillStyle =
@@ -81,14 +75,14 @@ export function HospitalTopBar({
         </p>
       </div>
 
-      {/* Center: UTC Clock + Connection */}
+      {/* Center: IST Clock + Connection */}
       <div className="hidden items-center gap-4 border-l border-[#17445b] pl-4 xl:flex">
         <div>
           <p className="font-mono text-base leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {utcTime} <span className="text-[11px] text-[#27e8f2]">UTC</span>
+            {istTime} <span className="text-[11px] text-[#27e8f2]">{istZone}</span>
           </p>
-          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#96b3c4]">
-            <span>{utcDate}</span>
+          <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[#96b3c4]">
+            <span>{istDate}</span>
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 connectionStatus === 'online'

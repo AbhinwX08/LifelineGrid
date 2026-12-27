@@ -11,6 +11,7 @@
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-form: var(--font-form);
 }
 
 @layer base {
@@ -197,18 +198,58 @@
   }
 }
 
-/* --- Moderate Global Readability Floors across Dashboards & Forms --- */
-@media (min-width: 1200px) {
-  main :is(p, td, th, li, label, input, select, textarea):not([class*='tracking-']):not(.rounded-full).text-\[10px\],
-  main :is(p, td, th, li, label, input, select, textarea):not([class*='tracking-']):not(.rounded-full).text-\[9px\] {
-    font-size: 0.78rem;
-    line-height: 1.4;
-  }
+/* --- Subtle Global Content Readability Scale (All Viewports) ---
+ * Modestly increases ordinary body, metadata, table, and form content text
+ * (~1px-1.5px) across desktop, tablet, and mobile.
+ * Strict exclusions: NEVER alters headings/titles (h1-h6), nav links, icons,
+ * uppercase tracking eyebrows, or compact rounded-full status pills.
+ */
+/* Inherited table & small-text container readability (excludes larger display/KPI values) */
+:is(main, [role='dialog']) table.text-\[10px\] :is(th, td):not(.rounded-full):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.type-kpi) {
+  font-size: 11.5px;
+}
+:is(main, [role='dialog']) table.text-\[11px\] :is(th, td):not(.rounded-full):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.type-kpi) {
+  font-size: 12.5px;
+}
+:is(main, [role='dialog']) table.text-xs :is(th, td):not(.rounded-full):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.type-kpi) {
+  font-size: 13.5px;
+}
 
-  main :is(p, td, th, li, label, input, select, textarea):not([class*='tracking-']):not(.rounded-full).text-\[11px\] {
-    font-size: 0.83rem;
-    line-height: 1.45;
-  }
+:is(main, header, footer, [role='dialog']) .text-xs :is(p, li, dd, dt, label, time):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl):not(.type-kpi):not(.type-hero) {
+  font-size: 13.5px;
+}
+:is(main, header, footer, [role='dialog']) .text-\[11px\] :is(p, li, dd, dt, label, time):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl):not(.text-4xl):not(.text-5xl):not(.type-kpi):not(.type-hero) {
+  font-size: 12.5px;
+}
+
+/* Explicit utility-size overrides win over inherited container rules */
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-\[9px\],
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-\[10px\] {
+  font-size: 11.5px;
+}
+
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-\[11px\] {
+  font-size: 12.5px;
+}
+
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-xs,
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-\[12px\] {
+  font-size: 13.5px;
+}
+
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-\[13px\] {
+  font-size: 14px;
+}
+
+:is(main, header, footer, [role='dialog'])
+  :is(p, td, th, li, dd, dt, label, time, small, figcaption):not(.rounded-full):not([class*='tracking-']):not(nav *):not(:is(h1, h2, h3, h4, h5, h6) *).text-sm {
+  font-size: 14.5px;
 }
 
 main table :is(th, td) {
@@ -227,6 +268,65 @@ canvas {
 
 .lg-fade-in {
   animation: lgFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- Scoped Application-Form Typography (Inter Variable) ---
+ * Applies Inter strictly to application forms, form sections (.lg-form-surface),
+ * and form controls without altering global website headings (Manrope),
+ * body copy (DM Sans), or monospace code/ID tokens (IBM Plex Mono).
+ */
+.lg-form-surface,
+.lg-form-surface :is(h1, h2, h3, h4, h5, h6, p, label, legend, button, li, small, .font-display, .font-sans),
+form,
+form :is(h1, h2, h3, h4, h5, h6, p, label, legend, button, li, small, option, optgroup, .font-display, .font-sans),
+input,
+select,
+textarea,
+option,
+optgroup,
+fieldset,
+legend,
+label {
+  font-family: var(--font-form);
+}
+
+.lg-form-surface :is(h1, h2),
+form :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lg-form-surface :is(h3, h4, legend),
+form :is(h3, h4, legend) {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.lg-form-surface label,
+form label {
+  font-weight: 500;
+}
+
+input:not([type='submit']):not([type='button']):not([type='reset']),
+select,
+textarea {
+  font-weight: 400;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-family: var(--font-form);
+  font-weight: 400;
+}
+
+/* Preserve monospace strictly for explicit code/ID fields inside forms & labels */
+.lg-form-surface :is(code, pre, .font-mono, .type-id, .type-kpi),
+form :is(code, pre, .font-mono, .type-id, .type-kpi),
+label :is(code, pre, .font-mono, .type-id, .type-kpi),
+input.font-mono,
+textarea.font-mono,
+select.font-mono {
+  font-family: var(--font-mono);
 }
 
 @media (prefers-reduced-motion: reduce) {

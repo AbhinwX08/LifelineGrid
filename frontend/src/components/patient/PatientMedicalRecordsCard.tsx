@@ -1,4 +1,5 @@
 import { ArrowRight, FileCheck2, FileText } from 'lucide-react';
+import { formatIstDate } from '../../utils/datetime';
 import type { OperationalMissionRow } from '../../services/mission-lifecycle.service';
 
 interface PatientMedicalRecordsCardProps {
@@ -55,12 +56,8 @@ export function PatientMedicalRecordsCard({
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 font-mono text-[10px] font-medium text-[#526273]">
-                {new Date(m.updatedAt).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
+              <span className="shrink-0 font-mono text-[11px] font-medium text-[#526273]">
+                {formatIstDate(m.updatedAt)}
               </span>
             </li>
           ))}

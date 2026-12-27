@@ -172,7 +172,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-12">
-      <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8 lg:col-span-5">
+      <section className="lg-form-surface min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8 lg:col-span-5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone="neutral" label="HttpOnly Cookie + CSRF" />
           {selectedWorkspace ? (

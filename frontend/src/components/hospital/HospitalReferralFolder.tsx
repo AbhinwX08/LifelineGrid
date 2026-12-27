@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatIstDateTime } from '../../utils/datetime';
 import {
   Check,
   FileText,
@@ -38,10 +39,7 @@ export interface HospitalReferralFolderProps {
 }
 
 function fmtUtc(ts: string | null | undefined): string {
-  if (!ts) return 'Not recorded';
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return 'Not recorded';
-  return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  return formatIstDateTime(ts, 'Not recorded');
 }
 
 function buildHospitalSheets(

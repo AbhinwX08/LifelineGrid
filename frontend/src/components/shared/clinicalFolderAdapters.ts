@@ -2,12 +2,10 @@ import type { ClinicianPacketDetailPayload } from '../../services/clinician.serv
 import type { SharedClinicalPacketPayload } from '../../services/coordination.service';
 import type { ReferralRecord } from '../../services/referrals.service';
 import type { ClinicalFolderSheet } from '../ui/FrostedClinicalFolder';
+import { formatIstDateTime } from '../../utils/datetime';
 
 function fmtUtc(ts: string | null | undefined): string {
-  if (!ts) return 'Not recorded';
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return 'Not recorded';
-  return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  return formatIstDateTime(ts, 'Not recorded');
 }
 
 function strOrUnavailable(v: unknown, fallback = 'Not recorded'): string {

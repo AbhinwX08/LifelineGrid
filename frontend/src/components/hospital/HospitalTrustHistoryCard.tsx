@@ -1,4 +1,5 @@
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { formatIstDateTime } from '../../utils/datetime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   fetchHospitalTrustHistoryApi,
@@ -187,8 +188,8 @@ export function HospitalTrustHistoryCard({
               <p className="mt-1 font-mono text-sm font-bold text-[#27e8f2]">
                 {history.status.replaceAll('_', ' ')}
               </p>
-              <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">
-                Calculated {history.calculatedAt.slice(0, 16).replace('T', ' ')} UTC
+              <p className="mt-1 font-mono text-[11px] text-[#96b3c4]">
+                Calculated {formatIstDateTime(history.calculatedAt)}
               </p>
             </div>
           </div>
@@ -259,8 +260,8 @@ export function HospitalTrustHistoryCard({
                         {item.source_name}
                       </td>
                       <td className="py-2 pr-3 text-[#c6dce8]">{item.assertion_summary}</td>
-                      <td className="py-2 font-mono text-[10px] text-[#96b3c4] whitespace-nowrap">
-                        {(item.verified_at || item.created_at).slice(0, 16).replace('T', ' ')} UTC
+                      <td className="py-2 font-mono text-[11px] text-[#96b3c4] whitespace-nowrap">
+                        {formatIstDateTime(item.verified_at || item.created_at)}
                       </td>
                     </tr>
                   ))}

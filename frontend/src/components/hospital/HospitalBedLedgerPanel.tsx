@@ -1,4 +1,5 @@
 import { RefreshCw } from 'lucide-react';
+import { formatIstTime } from '../../utils/datetime';
 import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -284,8 +285,8 @@ export function HospitalBedLedgerPanel({
                       {r.status}
                     </span>
                     {r.expires_at && r.status === 'RESERVED' ? (
-                      <span className="ml-2 text-[11px] text-[#96b3c4]">
-                        Expires {new Date(r.expires_at).toLocaleTimeString()}
+                      <span className="ml-2 text-[12px] text-[#96b3c4]">
+                        Expires {formatIstTime(r.expires_at)}
                       </span>
                     ) : null}
                   </div>

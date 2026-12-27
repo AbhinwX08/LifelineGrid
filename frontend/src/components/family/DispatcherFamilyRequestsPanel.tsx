@@ -1,4 +1,5 @@
 import { Check, RefreshCw, Users, X } from 'lucide-react';
+import { formatIstDateTime } from '../../utils/datetime';
 import { useEffect, useState } from 'react';
 import { apiGet, apiPost } from '../../services/http-client';
 import { LoadingState } from '../ui/LoadingState';
@@ -111,8 +112,8 @@ export function DispatcherFamilyRequestsPanel() {
                     {r.review_status}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-[var(--color-ink-muted)]">
-                  {new Date(r.created_at).toLocaleString()}
+                <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
+                  {formatIstDateTime(r.created_at)}
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">

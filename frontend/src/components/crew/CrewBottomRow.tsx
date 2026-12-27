@@ -1,3 +1,4 @@
+import { formatIstTime } from '../../utils/datetime';
 import {
   AlertTriangle,
   Ambulance,
@@ -289,12 +290,9 @@ export function CrewBottomRow({
             </button>
           </div>
           {workspace.activeShift?.next_checkin_due ? (
-            <p className="mt-1.5 font-mono text-[9px] text-[#96b3c4]">
+            <p className="mt-1.5 font-mono text-[11px] text-[#96b3c4]">
               Check-in valid until{' '}
-              {new Date(workspace.activeShift.next_checkin_due).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {formatIstTime(workspace.activeShift.next_checkin_due)}
             </p>
           ) : null}
         </div>

@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { formatIstTime } from '../../utils/datetime';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   fetchMyActiveShiftsApi,
@@ -41,9 +42,9 @@ export function OneTapShiftCheckInCard() {
       );
       setFeedback({
         tone: 'ok',
-        text: `${result.vehicleCode} acknowledged as VERIFIED_CURRENT. Next check due: ${new Date(
+        text: `${result.vehicleCode} acknowledged as VERIFIED_CURRENT. Next check due: ${formatIstTime(
           result.checkIn.valid_until
-        ).toLocaleTimeString()}. (${result.checkIn.disclaimer})`,
+        )}. (${result.checkIn.disclaimer})`,
       });
       const refreshed = await fetchMyActiveShiftsApi();
       setShifts(refreshed);

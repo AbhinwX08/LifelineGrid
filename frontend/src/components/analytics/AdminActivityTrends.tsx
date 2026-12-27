@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { formatIstDateTimeSeconds } from '../../utils/datetime';
 import {
   fetchCommandCentreTrendsApi,
   type OperationalTrendsPayload,
@@ -138,7 +139,7 @@ export function AdminActivityTrends() {
               value={trends.metrics.referralsAccepted.total}
               title="Accepted referral activity"
               caption={`${trends.referralAcceptance.acceptedCount} accepted of ${trends.referralAcceptance.totalCount} total`}
-              updatedText={`UTC · ${period}`}
+              updatedText={`IST display · ${period}`}
               accent="#2e85ff"
               periods={PERIODS}
               period={period}
@@ -163,8 +164,8 @@ export function AdminActivityTrends() {
             />
           </div>
 
-          <p className="rounded-xl border border-[#17445b] bg-[#061c2c] px-3.5 py-2 font-mono text-[10px] text-[#b8c8d6]">
-            Data Origin: {trends.dataOrigin} · Captured: {new Date(trends.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC · Time Zone: UTC. All series reflect persisted synthetic demo records in tenant scope.
+          <p className="rounded-xl border border-[#17445b] bg-[#061c2c] px-3.5 py-2 font-mono text-[11px] text-[#b8c8d6]">
+            Data Origin: {trends.dataOrigin} · Captured: {formatIstDateTimeSeconds(trends.capturedAt)} · Display Time Zone: IST (UTC+05:30). All series reflect persisted synthetic demo records in tenant scope.
           </p>
         </>
       )}

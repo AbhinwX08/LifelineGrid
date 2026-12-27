@@ -1,3 +1,4 @@
+import { formatIstDate, formatIstTime } from '../../utils/datetime';
 import {
   CheckCircle2,
   ClipboardPlus,
@@ -58,7 +59,6 @@ export function ClinicianMiddleRow({
         ) : (
           <ol tabIndex={0} aria-label="Recent mission timeline events" className="mt-3 max-h-[190px] space-y-2.5 overflow-y-auto border-l border-[#1e5c78] pl-3 pr-1">
             {timeline.slice(0, 20).map((ev) => {
-              const hhmm = new Date(ev.event_occurred_at).toISOString().slice(11, 16);
               return (
                 <li key={ev.id} className="relative">
                   <span
@@ -66,11 +66,11 @@ export function ClinicianMiddleRow({
                     className="absolute top-1 -left-[16.5px] h-2 w-2 rounded-full bg-[#27e8f2] shadow-[0_0_8px_#27e8f2]"
                   />
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[11px] font-bold text-[#eaf7fc]">
+                    <p className="truncate text-[12px] font-bold text-[#eaf7fc]">
                       {ev.event_type.replaceAll('_', ' ')}
                     </p>
-                    <span className="shrink-0 font-mono text-[10px] text-[#96b3c4]">
-                      {hhmm} UTC
+                    <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
+                      {formatIstTime(ev.event_occurred_at)}
                     </span>
                   </div>
                   <p className="line-clamp-1 text-[10px] text-[#a9c2d0]">
@@ -248,8 +248,8 @@ export function ClinicianBottomRow({
                   <p className="truncate text-[11px] font-semibold text-[#eaf7fc]">
                     {doc.document_kind.replaceAll('_', ' ')}
                   </p>
-                  <p className="truncate font-mono text-[9px] text-[#96b3c4]">
-                    {doc.mission_code} · {new Date(doc.created_at).toISOString().slice(0, 10)}
+                  <p className="truncate font-mono text-[11px] text-[#96b3c4]">
+                    {doc.mission_code} · {formatIstDate(doc.created_at)}
                   </p>
                 </div>
                 <button

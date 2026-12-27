@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FolderHeart, ShieldAlert } from 'lucide-react';
+import { formatIstDateTime } from '../../utils/datetime';
 import {
   fetchClinicianPacketDetailApi,
   type ClinicianPacketDetailPayload,
@@ -157,7 +158,7 @@ export function ClinicianReferralPacketFolder({
           referenceCode={activeSummary.public_token_reference ?? activeSummary.mission_code}
           organizationLabel={activeSummary.sending_org_name.replace(/\s*\[DEMO\]/gi, '')}
           packetStatus={activeSummary.status}
-          lastUpdatedLabel={new Date(activeSummary.updated_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'}
+          lastUpdatedLabel={formatIstDateTime(activeSummary.updated_at)}
           trustnetStatus={trustnetLabel}
           footerLabel={`v${activeSummary.current_packet_version} · Authorized clinical view`}
           sheets={sheets}

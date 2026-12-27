@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { formatIstDateTime } from '../../utils/datetime';
 
 export interface AuthoritativeTimelineEvent {
   id: string;
@@ -62,10 +63,10 @@ export function MissionTimeline({
             <span className="font-semibold text-[#eaf7fc]">{ev.label}</span>
             <time
               dateTime={ev.occurredAt}
-              className="inline-flex items-center gap-1 font-mono text-[10px] text-[#88aec2]"
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#88aec2]"
             >
               <Clock className="h-3 w-3" aria-hidden="true" />
-              {new Date(ev.occurredAt).toLocaleString()}
+              {formatIstDateTime(ev.occurredAt)}
             </time>
           </div>
           {(ev.previousState || ev.newState || ev.source) && (

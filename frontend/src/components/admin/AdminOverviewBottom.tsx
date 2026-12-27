@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, BarChart3, Clock } from 'lucide-react';
+import { formatIstTime } from '../../utils/datetime';
 import type {
   AdminAlertRow,
   AdminAnalyticsPayload,
@@ -125,8 +126,8 @@ export function AdminOverviewBottom({
                     <span className="truncate font-mono text-[11px] font-bold text-[#eaf7fc]">
                       {ev.action}
                     </span>
-                    <span className="shrink-0 font-mono text-[10px] text-[#96b3c4]">
-                      {new Date(ev.event_timestamp).toISOString().slice(11, 16)}
+                    <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
+                      {formatIstTime(ev.event_timestamp)}
                     </span>
                   </div>
                   <p className="truncate text-[10px] text-[#a9c2d0]">

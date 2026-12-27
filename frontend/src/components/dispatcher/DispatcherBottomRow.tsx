@@ -1,4 +1,5 @@
 import { ArrowRight, Check, ShieldCheck, Siren, Truck } from 'lucide-react';
+import { formatIstDateTimeSeconds } from '../../utils/datetime';
 import type { MapAmbulance, MapMission } from '../../services/command-centre.service';
 import type { TrustnetResourceItem } from '../../services/trustnet.service';
 
@@ -227,7 +228,7 @@ export function DispatcherBottomRow({
               Checked:{' '}
               <span className="text-[#eaf7fc]">
                 {matchedPassport?.verification_timestamp
-                  ? matchedPassport.verification_timestamp.slice(0, 19).replace('T', ' ') + ' UTC'
+                  ? formatIstDateTimeSeconds(matchedPassport.verification_timestamp)
                   : 'Never'}
               </span>
             </p>

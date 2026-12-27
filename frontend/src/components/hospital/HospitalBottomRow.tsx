@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { formatIstDateTime, formatIstTime } from '../../utils/datetime';
 import type {
   HospitalActivityRow,
   HospitalCapabilityRow,
@@ -151,8 +152,8 @@ export function HospitalBottomRow({
                     {ev.event_type.replaceAll('_', ' ')} •{' '}
                     <span className="font-mono text-[#27e8f2]">{ev.mission_code}</span>
                   </p>
-                  <p className="font-mono text-[10px] text-[#96b3c4]">
-                    {ev.event_occurred_at.slice(11, 16)} UTC
+                  <p className="font-mono text-[11px] text-[#96b3c4]">
+                    {formatIstTime(ev.event_occurred_at)}
                   </p>
                 </div>
               </li>
@@ -192,9 +193,9 @@ export function HospitalBottomRow({
         <p className="w-full truncate font-mono text-[9px] text-[#96b3c4]">
           {trustnet.evidence_reference ?? 'No evidence ref recorded'}
         </p>
-        <p className="font-mono text-[9px] text-[#96b3c4]">
+        <p className="font-mono text-[11px] text-[#96b3c4]">
           {trustnet.verification_timestamp
-            ? `${trustnet.verification_timestamp.slice(0, 16).replace('T', ' ')} UTC`
+            ? formatIstDateTime(trustnet.verification_timestamp)
             : 'Never verified'}
         </p>
       </div>

@@ -145,7 +145,7 @@ export function EmergencyIntakePage() {
         </div>
       </div>
 
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+      <section className="lg-form-surface rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold text-[var(--color-navy)]">
@@ -190,7 +190,7 @@ export function EmergencyIntakePage() {
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
             <div>
-              <span className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+              <span className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
                 Emergency Category (One Tap)
               </span>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -212,7 +212,7 @@ export function EmergencyIntakePage() {
             </div>
 
             <div>
-              <label htmlFor="intake-location" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+              <label htmlFor="intake-location" className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
                 Location / Village / Area *
               </label>
               <input
@@ -227,7 +227,7 @@ export function EmergencyIntakePage() {
             </div>
 
             <div>
-              <label htmlFor="intake-landmark" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+              <label htmlFor="intake-landmark" className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
                 Nearest Landmark *
               </label>
               <input
@@ -242,7 +242,7 @@ export function EmergencyIntakePage() {
             </div>
 
             <div>
-              <label htmlFor="intake-callback" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+              <label htmlFor="intake-callback" className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
                 Callback Number (Optional)
               </label>
               <input
@@ -256,7 +256,7 @@ export function EmergencyIntakePage() {
             </div>
 
             <div>
-              <label htmlFor="intake-notes" className="block font-mono text-[11px] font-bold uppercase text-[var(--color-ink-muted)]">
+              <label htmlFor="intake-notes" className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
                 Short Description (Optional)
               </label>
               <textarea

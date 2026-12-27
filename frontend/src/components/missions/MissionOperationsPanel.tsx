@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldAlert } from 'lucide-react';
+import { formatIstTime } from '../../utils/datetime';
 import { useEffect, useState } from 'react';
 import {
   acknowledgeHandoverApi,
@@ -63,7 +64,7 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
     try {
       const rows = await fetchOperationalBoardApi(activeFilter);
       setMissions(rows);
-      setLastUpdated(new Date().toLocaleTimeString());
+      setLastUpdated(formatIstTime(new Date()));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load mission operations board.');
     } finally {
@@ -237,7 +238,7 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
                 <div className="mt-2 grid gap-2 text-[11px] text-[var(--color-ink-muted)] sm:grid-cols-3">
                   <div>Ambulance Assigned: <strong className="text-[var(--color-navy)]">{m.ambulanceAssigned ? 'Yes' : 'Pending'}</strong></div>
                   <div>Hospital Status: <strong className="text-[var(--color-navy)]">{m.receivingHospitalStatus ?? 'PENDING'}</strong></div>
-                  <div>Last Update: <strong className="text-[var(--color-navy)]">{new Date(m.updatedAt).toLocaleTimeString()}</strong></div>
+                  <div>Last Update: <strong className="text-[var(--color-navy)]">{formatIstTime(m.updatedAt)}</strong></div>
                 </div>
               ) : (
                 <>
@@ -394,8 +395,8 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
                               {ev.new_state ? ` (${ev.previous_state ?? '—'} → ${ev.new_state})` : ''}
                               {ev.reason ? ` — ${ev.reason}` : ''}
                             </span>
-                            <span className="font-mono text-[10px] text-[var(--color-ink-muted)]">
-                              {new Date(ev.event_occurred_at).toLocaleTimeString()}
+                            <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
+                              {formatIstTime(ev.event_occurred_at)}
                             </span>
                           </div>
                         ))

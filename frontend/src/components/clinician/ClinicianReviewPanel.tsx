@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatIstDateTime } from '../../utils/datetime';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -320,8 +321,8 @@ export function ClinicianReviewPanel({
                       <span className="font-mono font-bold text-[#27e8f2]">
                         Version v{v.version_number} · {v.information_provenance}
                       </span>
-                      <span className="font-mono text-[10px] text-[#96b3c4]">
-                        {new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ')} UTC
+                      <span className="font-mono text-[11px] text-[#96b3c4]">
+                        {formatIstDateTime(v.created_at)}
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-[#d6eaf5]">

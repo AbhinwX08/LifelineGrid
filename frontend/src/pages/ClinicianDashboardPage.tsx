@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatIstDateTimeSeconds } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -334,8 +335,8 @@ export function ClinicianDashboardPage() {
                       <span className="font-mono text-xs font-bold text-[#eaf7fc]">
                         {ev.mission_code} · {ev.event_type.replaceAll('_', ' ')}
                       </span>
-                      <span className="font-mono text-[10px] text-[#96b3c4]">
-                        {new Date(ev.event_occurred_at).toISOString().slice(0, 19).replace('T', ' ')} UTC
+                      <span className="font-mono text-[11px] text-[#96b3c4]">
+                        {formatIstDateTimeSeconds(ev.event_occurred_at)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#c6dce8]">

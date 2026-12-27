@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatIstDate } from '../utils/datetime';
 import { CloudSun, Download, Globe2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   fetchPublicStatsOverview,
@@ -273,8 +274,8 @@ export function PublicStatsPage() {
                 <div><strong>Min / Max:</strong> {validVals.length ? `${Math.min(...validVals).toFixed(2)} / ${Math.max(...validVals).toFixed(2)} ${activeMeta.unit}` : 'N/A'}</div>
                 <div><strong>Mean:</strong> {avgVal !== null ? `${avgVal.toFixed(2)} ${activeMeta.unit}` : 'N/A'}</div>
                 <div><strong>License:</strong> {activeMeta.license}</div>
-                <div className="sm:col-span-3 text-[11px] text-slate-600">
-                  Source: {activeMeta.datasetName} · Retrieved: {new Date(activeMeta.retrievedAt).toISOString().slice(0, 10)} · {activeMeta.methodologyNote}
+                <div className="sm:col-span-3 text-[12px] text-slate-600">
+                  Source: {activeMeta.datasetName} · Retrieved: {formatIstDate(activeMeta.retrievedAt)} · {activeMeta.methodologyNote}
                 </div>
               </div>
             )}

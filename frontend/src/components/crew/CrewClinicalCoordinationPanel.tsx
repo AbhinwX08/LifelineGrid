@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatIstDateTime, formatIstTime } from '../../utils/datetime';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -223,7 +224,7 @@ export function CrewClinicalCoordinationPanel({
             packetStatus={packet.packetStage}
             lastUpdatedLabel={
               packet.referralRequest?.updated_at
-                ? new Date(packet.referralRequest.updated_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+                ? formatIstDateTime(packet.referralRequest.updated_at)
                 : null
             }
             footerLabel="Crew-authorized handover view"
@@ -234,7 +235,7 @@ export function CrewClinicalCoordinationPanel({
           />
           <div className="grid gap-4 xl:grid-cols-12">
           {/* Left: Submit / Update Patient Information Form */}
-          <section className="lg-crew-panel p-5 xl:col-span-6">
+          <section className="lg-crew-panel lg-form-surface p-5 xl:col-span-6">
             <h3 className="font-display text-sm font-bold text-[#eaf7fc]">
               {packet.referralRequest
                 ? 'Submit Updated Field Observations (New Version)'
@@ -420,8 +421,8 @@ export function CrewClinicalCoordinationPanel({
                         <span className="font-mono text-[10px] font-bold text-[#ffd38f]">
                           {c.status} · {c.requester_name.replace(/\s*\[DEMO\]/gi, '')}
                         </span>
-                        <span className="font-mono text-[9px] text-[#96b3c4]">
-                          {new Date(c.requested_at).toLocaleTimeString()}
+                        <span className="font-mono text-[11px] text-[#96b3c4]">
+                          {formatIstTime(c.requested_at)}
                         </span>
                       </div>
                       <p className="mt-1 text-[#fef3c7]">{c.question}</p>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, ChevronDown, LogOut, RefreshCw, Stethoscope } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ClinicianDepartment } from '../../services/clinician.service';
+import { formatIstClockParts } from '../../utils/datetime';
 
 interface ClinicianTopBarProps {
   connectionStatus: 'online' | 'degraded' | 'offline';
@@ -50,14 +51,7 @@ export function ClinicianTopBar({
     return () => window.clearInterval(t);
   }, []);
 
-  const utcTime = now.toISOString().slice(11, 19);
-  const utcDate = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const connClasses =
     connectionStatus === 'online'
@@ -104,13 +98,13 @@ export function ClinicianTopBar({
         </span>
       </div>
 
-      {/* Center: UTC clock + Department selector */}
+      {/* Center: IST clock + Department selector */}
       <div className="hidden items-center gap-4 xl:flex">
         <div className="text-center">
           <p className="font-mono text-base leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {utcTime} <span className="text-[11px] text-[#27e8f2]">UTC</span>
+            {istTime} <span className="text-[11px] text-[#27e8f2]">{istZone}</span>
           </p>
-          <p className="mt-1 text-[10px] text-[#96b3c4]">{utcDate}</p>
+          <p className="mt-1 text-[11px] text-[#96b3c4]">{istDate}</p>
         </div>
 
         <label className="flex items-center gap-2 rounded-xl border border-[#17445b] bg-[#092337] px-3 py-1.5 text-xs text-[#eaf7fc]">

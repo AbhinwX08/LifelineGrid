@@ -1,4 +1,5 @@
 import { AlertTriangle, RefreshCw, ShieldAlert } from 'lucide-react';
+import { formatIstDateTime } from '../utils/datetime';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiGet, apiPost } from '../services/http-client';
@@ -113,7 +114,7 @@ export function FamilyStatusPage() {
                 {status.missionCode}
               </h1>
               <p className="text-xs text-[var(--color-ink-muted)]">
-                Last updated {new Date(status.lastUpdatedAt).toLocaleString()}
+                Last updated {formatIstDateTime(status.lastUpdatedAt)}
               </p>
             </div>
             <button

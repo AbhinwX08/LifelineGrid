@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bell, LogOut, RefreshCw, Search } from 'lucide-react';
+import { formatIstClockParts, formatIstTime } from '../../utils/datetime';
 
 export type DispatchSystemStatus = 'online' | 'degraded' | 'offline';
 
@@ -47,14 +48,7 @@ export function DispatcherTopBar({
     return () => window.clearInterval(timer);
   }, []);
 
-  const utcTime = now.toISOString().slice(11, 19);
-  const utcDate = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const statusTone =
     systemStatus === 'online'
@@ -89,14 +83,14 @@ export function DispatcherTopBar({
         </p>
       </div>
 
-      {/* Center: Live UTC Clock */}
+      {/* Center: Live IST Clock */}
       <div className="hidden items-center gap-4 border-l border-[#17445b] pl-4 xl:flex">
         <div>
           <p className="font-mono text-lg leading-none font-bold tracking-wider text-[#eaf7fc] tabular-nums">
-            {utcTime} <span className="text-xs font-semibold text-[#27e8f2]">UTC</span>
+            {istTime} <span className="text-xs font-semibold text-[#27e8f2]">{istZone}</span>
           </p>
-          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#a9c2d0]">
-            <span>{utcDate}</span>
+          <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[#a9c2d0]">
+            <span>{istDate}</span>
             <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
             <span className="font-semibold text-[#eaf7fc]">
               {systemStatus === 'offline' ? 'Disconnected' : 'Polling'}
@@ -114,9 +108,9 @@ export function DispatcherTopBar({
           <span className={`h-2 w-2 rounded-full ${dotColor}`} aria-hidden="true" />
           <div className="leading-tight">
             <p>{statusLabel}</p>
-            <p className="text-[9px] font-medium opacity-85">
+            <p className="text-[11px] font-medium opacity-85">
               {lastUpdatedAt
-                ? `Updated ${lastUpdatedAt.toISOString().slice(11, 16)} UTC`
+                ? `Updated ${formatIstTime(lastUpdatedAt)}`
                 : systemDetail}
             </p>
           </div>

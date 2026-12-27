@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { formatIstDate, formatIstDateTime } from '../../utils/datetime';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -121,7 +122,7 @@ function buildMissionSheetSvg(mission: OperationalMissionRow): string {
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const stage = mission.canonicalStage.replaceAll('_', ' ');
-  const dateLabel = new Date(mission.updatedAt).toLocaleDateString();
+  const dateLabel = formatIstDate(mission.updatedAt);
   const isCompleted = mission.canonicalStage === 'MISSION_COMPLETED';
   const accent = isCompleted ? '#207f61' : '#0b6e68';
   const badgeBg = isCompleted ? '#dcf7ee' : '#dff5f2';
@@ -262,7 +263,7 @@ export function PatientRecordsView({
                     </div>
                   </div>
                   <span className="font-mono text-[11px] text-[#526273]">
-                    {new Date(m.updatedAt).toLocaleString()}
+                    {formatIstDateTime(m.updatedAt)}
                   </span>
                 </li>
               );
@@ -576,8 +577,8 @@ export function PatientNotificationsView({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold text-[#102533]">{n.title}</p>
-                <span className="font-mono text-[10px] text-[#526273]">
-                  {new Date(n.created_at).toLocaleString()}
+                <span className="font-mono text-[11px] text-[#526273]">
+                  {formatIstDateTime(n.created_at)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#4c6270]">{n.message}</p>

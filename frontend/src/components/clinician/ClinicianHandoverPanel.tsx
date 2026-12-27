@@ -80,7 +80,7 @@ export function ClinicianHandoverPanel({
   }
 
   return (
-    <section className="lg-clin-panel mt-4 space-y-4 p-5">
+    <section className="lg-clin-panel lg-form-surface mt-4 space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base font-extrabold text-[#eaf7fc]">

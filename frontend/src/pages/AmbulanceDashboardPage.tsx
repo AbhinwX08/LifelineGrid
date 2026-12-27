@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { formatIstDateTime } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -367,8 +368,8 @@ export function AmbulanceDashboardPage() {
                               <span className="font-mono font-bold text-[#eaf7fc]">
                                 {ev.event_type.replaceAll('_', ' ')}
                               </span>
-                              <span className="font-mono text-[10px] text-[#96b3c4]">
-                                {new Date(ev.event_occurred_at).toLocaleString()}
+                              <span className="font-mono text-[11px] text-[#96b3c4]">
+                                {formatIstDateTime(ev.event_occurred_at)}
                               </span>
                             </div>
                             <p className="text-[11px] text-[#a9c2d0]">
@@ -448,7 +449,7 @@ export function AmbulanceDashboardPage() {
           ) : activeSection === 'communication' ? (
             /* 5. COMMUNICATION WORKSPACE */
             <div className="grid gap-4 lg:grid-cols-2">
-              <section className="lg-crew-panel p-5">
+              <section className="lg-crew-panel lg-form-surface p-5">
                 <div className="flex items-center gap-2 border-b border-[#17445b]/80 pb-3">
                   <MessageSquare className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
                   <h2 className="font-display text-base font-bold text-[#eaf7fc]">

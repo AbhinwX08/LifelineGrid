@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, AlertTriangle, RefreshCw } from 'lucide-react';
+import { formatIstDateTimeSeconds } from '../../utils/datetime';
 import {
   fetchCommandCentreTrendsApi,
   type OperationalTrendsPayload,
@@ -60,7 +61,7 @@ export function OperationalTrends() {
               Operational Trends
             </h2>
             <p className="text-xs text-[#b8c8d6]">
-              Understand mission activity and referral patterns across the selected UTC period (synthetic demo database).
+              Understand mission activity and referral patterns across the selected period (synthetic demo database; displayed in IST).
             </p>
           </div>
         </div>
@@ -141,7 +142,7 @@ export function OperationalTrends() {
               decimals={trends.referralAcceptance.ratePercent === null ? 0 : 1}
               title="Referral acceptance rate"
               caption={`${trends.referralAcceptance.acceptedCount} accepted / ${trends.referralAcceptance.totalCount} total (${trends.referralAcceptance.declinedCount} declined)`}
-              updatedText={`UTC · ${period}`}
+              updatedText={`IST display · ${period}`}
               trend="none"
               accent="#2e85ff"
               periods={PERIODS}
@@ -153,8 +154,8 @@ export function OperationalTrends() {
             />
           </div>
 
-          <p className="rounded-xl border border-[#17445b] bg-[#0c1a29] px-3.5 py-2 font-mono text-[10px] text-[#b8c8d6]">
-            Origin: {trends.dataOrigin} · Captured: {new Date(trends.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC · Denominator rule: {trends.referralAcceptance.denominatorRule}. No patient-identifiable data exposed.
+          <p className="rounded-xl border border-[#17445b] bg-[#0c1a29] px-3.5 py-2 font-mono text-[11px] text-[#b8c8d6]">
+            Origin: {trends.dataOrigin} · Captured: {formatIstDateTimeSeconds(trends.capturedAt)} · Denominator rule: {trends.referralAcceptance.denominatorRule}. No patient-identifiable data exposed.
           </p>
         </div>
       )}

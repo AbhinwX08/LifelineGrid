@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, ChevronDown, LogOut, RefreshCw, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchAdminSearchApi, type AdminSearchResults } from '../../services/admin.service';
+import { formatIstClockParts } from '../../utils/datetime';
 
 interface AdminTopBarProps {
   pageTitle: string;
@@ -53,14 +54,7 @@ export function AdminTopBar({
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const utcTime = now.toISOString().slice(11, 19);
-  const utcDate = now.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const statusTone =
     platformStatus === 'Operational'
@@ -102,13 +96,13 @@ export function AdminTopBar({
         </span>
       </div>
 
-      {/* Center: UTC clock + Authorized Search */}
+      {/* Center: IST clock + Authorized Search */}
       <div className="hidden items-center gap-4 xl:flex">
         <div className="text-center">
           <p className="font-mono text-sm leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {utcTime} <span className="text-[10px] text-[#27e8f2]">UTC</span>
+            {istTime} <span className="text-[11px] text-[#27e8f2]">{istZone}</span>
           </p>
-          <p className="mt-1 text-[10px] text-[#96b3c4]">{utcDate}</p>
+          <p className="mt-1 text-[11px] text-[#96b3c4]">{istDate}</p>
         </div>
 
         <div className="relative w-64">

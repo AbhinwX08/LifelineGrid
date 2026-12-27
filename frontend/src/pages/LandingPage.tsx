@@ -553,7 +553,7 @@ export function LandingPage() {
         className="w-full border-t border-[#17445b]/60 bg-[#051423]/55 py-12 pb-24 sm:py-16 lg:pb-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="lg-pub-card grid gap-6 p-6 lg:grid-cols-2 sm:p-8">
+          <div className="lg-pub-card lg-form-surface grid gap-6 p-6 lg:grid-cols-2 sm:p-8">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-[#27e8f2]/35 bg-[#09273e]/80 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#7ef2ff] uppercase">
                 Contact &amp; Partnerships
@@ -564,11 +564,6 @@ export function LandingPage() {
               >
                 Collaborate With Lifeline Grid
               </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#bdd4e1]">
-              Reach out regarding hospital partnerships, technical integrations, or prototype
-              demonstrations. Note: external email/SMTP delivery is not configured in this local
-              build, so form submission will transparently indicate that no email was sent.
-            </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#17445b] bg-[#061c2c] px-3 py-2 font-mono text-xs text-[#a9c2d0]">
               <Mail className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
               <span>contact-placeholder@configure-domain.example</span>
