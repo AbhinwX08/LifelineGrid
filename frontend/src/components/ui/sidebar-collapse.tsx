@@ -3,34 +3,16 @@ import { useCallback, useState } from 'react';
 import { cn } from '../../lib/utils';
 
 /**
- * Shared persistent collapse preference for all Lifeline Grid role sidebars.
- * - Defaults to expanded on wide desktop (>= 1280px) and compact on tablet (1024-1279px)
- *   when no explicit user preference is stored.
+ * Shared collapse state for all Lifeline Grid role sidebars.
+ * Always defaults to collapsed (`true`) whenever a dashboard opens so users
+ * get maximum workspace space immediately and expand navigation only on demand.
  */
-export function useSidebarCollapsed(storageKey: string): readonly [boolean, () => void] {
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const saved = window.localStorage.getItem(storageKey);
-      if (saved === '1') return true;
-      if (saved === '0') return false;
-    } catch {
-      // Ignore storage access errors in restricted browsers.
-    }
-    return window.innerWidth >= 1024 && window.innerWidth < 1280;
-  });
+export function useSidebarCollapsed(_storageKey?: string): readonly [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState<boolean>(true);
 
   const toggle = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(storageKey, next ? '1' : '0');
-      } catch {
-        // Ignore storage errors.
-      }
-      return next;
-    });
-  }, [storageKey]);
+    setCollapsed((prev) => !prev);
+  }, []);
 
   return [collapsed, toggle] as const;
 }
@@ -48,7 +30,7 @@ export function SidebarCollapseButton({
   ariaLabel,
   className,
 }: SidebarCollapseButtonProps) {
-  const label = ariaLabel ?? (collapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation');
+  const label = ariaLabel ?? (collapsed ? 'Open navigation' : 'Close navigation');
 
   return (
     <button
@@ -56,18 +38,18 @@ export function SidebarCollapseButton({
       onClick={onToggle}
       aria-label={label}
       aria-expanded={!collapsed}
-      title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      title={label}
       className={cn(
-        'hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#17445b] bg-[#092337]/90 text-[#96b3c4] transition-colors',
-        'hover:border-[#27e8f2]/50 hover:bg-[#0d2f49] hover:text-[#eaf7fc]',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]/70 lg:inline-flex',
+        'hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#27e8f2]/40 bg-[#0c3148] text-[#bfeef7] shadow-sm transition-colors',
+        'hover:border-[#27e8f2] hover:bg-[#124563] hover:text-white',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]/80 lg:inline-flex',
         className
       )}
     >
       {collapsed ? (
-        <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
+        <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+        <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
       )}
     </button>
   );
