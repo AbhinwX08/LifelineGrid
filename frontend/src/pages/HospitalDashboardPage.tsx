@@ -5,6 +5,10 @@ import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { HospitalBedLedgerPanel } from '../components/hospital/HospitalBedLedgerPanel';
 import { HospitalBottomRow } from '../components/hospital/HospitalBottomRow';
 import { HospitalCampusVisual } from '../components/hospital/HospitalCampusVisual';
+import { HospitalDepartmentDirectory } from '../components/hospital/HospitalDepartmentDirectory';
+import { HospitalNotificationDrawer } from '../components/hospital/HospitalNotificationDrawer';
+import { HospitalTrustnetDrawer } from '../components/hospital/HospitalTrustnetDrawer';
+import { isCapacitySnapshotStale } from '../components/hospital/hospitalFormatters';
 import { HospitalKpiRow } from '../components/hospital/HospitalKpiRow';
 import { HospitalRightColumn } from '../components/hospital/HospitalRightColumn';
 import {
@@ -40,6 +44,11 @@ export function HospitalDashboardPage() {
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
   const [connStatus, setConnStatus] = useState<'online' | 'degraded' | 'offline'>('degraded');
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
+  const [directorySelectedId, setDirectorySelectedId] = useState<string | null>(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [trustnetOpen, setTrustnetOpen] = useState(false);
 
   // Append-only Bed Capacity Form state
   const [capDeptId, setCapDeptId] = useState('');
@@ -71,6 +80,9 @@ export function HospitalDashboardPage() {
 
       if (ovRes.status === 'fulfilled') {
         setOverview(ovRes.value);
+        if (typeof ovRes.value.unreadNotifications === 'number') {
+          setUnreadNotifications(ovRes.value.unreadNotifications);
+        }
         if (ovRes.value.departments[0]) {
           setCapDeptId((prev) => prev || ovRes.value.departments[0]!.department_id);
         }
@@ -167,12 +179,19 @@ export function HospitalDashboardPage() {
             overview?.hospital.address_line || overview?.hospital.jurisdiction_code || 'Registered Facility'
           }
           operatingStatus={overview?.hospital.operating_status ?? 'UNKNOWN'}
+          lastUpdatedAt={overview?.hospital.last_updated_at ?? null}
+          departments={depts}
           departmentCount={depts.length}
           connectionStatus={connStatus}
           pendingCount={pendingCount}
+          unreadNotifications={unreadNotifications}
           userName={user?.displayName ?? 'Hospital Staff'}
           onRefresh={() => void loadAll()}
-          onOpenIncoming={() => setActiveSection('incoming')}
+          onOpenNotifications={() => setNotifOpen(true)}
+          onOpenDirectory={() => {
+            setDirectorySelectedId(null);
+            setDirectoryOpen(true);
+          }}
           onSignOut={() => void handleSignOut()}
         />
 
@@ -189,6 +208,9 @@ export function HospitalDashboardPage() {
                 emergencyArrivals={activeIncoming.length}
                 totalBeds={totalBeds}
                 availableBeds={availableBeds}
+                departmentCount={depts.length}
+                anySnapshotStale={depts.some((d) => isCapacitySnapshotStale(d.expires_at))}
+                handoverStats={overview?.handoverStats}
                 onNavigate={setActiveSection}
               />
 
@@ -196,14 +218,23 @@ export function HospitalDashboardPage() {
                 <HospitalCampusVisual
                   hospitalName={overview?.hospital.name ?? 'Hospital Facility'}
                   operatingStatus={overview?.hospital.operating_status ?? 'UNKNOWN'}
-                  capturedAt={overview?.capturedAt ?? null}
+                  lastUpdatedAt={overview?.hospital.last_updated_at ?? null}
                   departments={depts}
+                  onSelectDepartment={(deptId) => {
+                    setDirectorySelectedId(deptId);
+                    setDirectoryOpen(true);
+                  }}
                 />
                 <HospitalRightColumn
                   departments={depts}
                   incomingReferrals={activeIncoming}
+                  lastUpdatedAt={overview?.capturedAt ?? null}
                   onOpenEd={() => setActiveSection('incoming')}
                   onOpenIncoming={() => setActiveSection('incoming')}
+                  onSelectDepartment={(deptId) => {
+                    setDirectorySelectedId(deptId);
+                    setDirectoryOpen(true);
+                  }}
                 />
               </div>
 
@@ -218,7 +249,9 @@ export function HospitalDashboardPage() {
               <HospitalBottomRow
                 departments={depts}
                 capabilities={overview?.capabilities ?? []}
+                services={overview?.services ?? []}
                 recentActivity={overview?.recentActivity ?? []}
+                loadError={loadError}
                 trustnet={
                   overview?.trustnet ?? {
                     verification_status: 'UNKNOWN',
@@ -227,9 +260,49 @@ export function HospitalDashboardPage() {
                   }
                 }
                 onNavigate={setActiveSection}
+                onSelectDepartment={(deptId) => {
+                  setDirectorySelectedId(deptId);
+                  setDirectoryOpen(true);
+                }}
+                onOpenTrustnet={() => setTrustnetOpen(true)}
               />
             </>
           ) : null}
+
+          <HospitalDepartmentDirectory
+            open={directoryOpen}
+            hospitalName={overview?.hospital.name ?? 'Hospital Operations'}
+            departments={depts}
+            staff={overview?.staff ?? []}
+            services={overview?.services ?? []}
+            capabilities={overview?.capabilities ?? []}
+            initialSelectedId={directorySelectedId}
+            onClose={() => setDirectoryOpen(false)}
+          />
+
+          <HospitalNotificationDrawer
+            open={notifOpen}
+            onClose={() => setNotifOpen(false)}
+            onUnreadChange={setUnreadNotifications}
+            onNavigate={setActiveSection}
+          />
+
+          <HospitalTrustnetDrawer
+            open={trustnetOpen}
+            hospitalName={overview?.hospital.name ?? 'Hospital Operations'}
+            trustnet={
+              overview?.trustnet ?? {
+                verification_status: 'UNKNOWN',
+                verification_category: 'FACILITY_AVAILABILITY',
+                evidence_reference: null,
+                verification_timestamp: null,
+                expiry_timestamp: null,
+                status_reason: 'No TRUSTNET passport recorded.',
+              }
+            }
+            capabilities={overview?.capabilities ?? []}
+            onClose={() => setTrustnetOpen(false)}
+          />
 
           {activeSection === 'incoming' ? (
             <div className="lg-hosp-subview-light space-y-4">
@@ -415,7 +488,11 @@ export function HospitalDashboardPage() {
                 </div>
               </div>
               <div className="lg-hosp-subview-light">
-                <TrustnetPassportPanel />
+                <TrustnetPassportPanel
+                  entityFilter="HOSPITAL"
+                  title="Hospital TRUSTNET Evidence Passports"
+                  subtitle="Facility capability and availability verification records — entity-scoped to hospitals only."
+                />
               </div>
               {overview?.hospital.id ? (
                 <HospitalTrustHistoryCard
