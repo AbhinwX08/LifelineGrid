@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Bell, Building2, HeartPulse, LogOut, MapPin, RefreshCw } from 'lucide-react';
-import { formatIstClockParts } from '../../utils/datetime';
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Building2, ChevronDown, Info, LogOut, MapPin, RefreshCw } from 'lucide-react';
+import type { HospitalDepartmentCapacity } from '../../services/hospital-ops.service';
+import { formatIstClockParts, formatIstDateTime } from '../../utils/datetime';
+import { getDiversionStatusMeta, summarizeEdCapacityStatus } from './hospitalFormatters';
 
 interface HospitalTopBarProps {
   hospitalName: string;
   hospitalLocation: string;
   operatingStatus: string;
+  lastUpdatedAt?: string | null;
+  departments: HospitalDepartmentCapacity[];
   departmentCount: number;
   connectionStatus: 'online' | 'degraded' | 'offline';
   pendingCount: number;
+  unreadNotifications: number;
   userName: string;
   onRefresh: () => void;
-  onOpenIncoming: () => void;
+  onOpenNotifications: () => void;
+  onOpenDirectory: () => void;
   onSignOut: () => void;
 }
 
@@ -30,44 +36,106 @@ export function HospitalTopBar({
   hospitalName,
   hospitalLocation,
   operatingStatus,
+  lastUpdatedAt,
+  departments,
   departmentCount,
   connectionStatus,
-  pendingCount,
+  pendingCount: _pendingCount,
+  unreadNotifications,
   userName,
   onRefresh,
-  onOpenIncoming,
+  onOpenNotifications,
+  onOpenDirectory,
   onSignOut,
 }: HospitalTopBarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const statusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    if (!statusOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (statusRef.current && !statusRef.current.contains(e.target as Node)) {
+        setStatusOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStatusOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [statusOpen]);
+
   const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
-  const isOp = operatingStatus === 'OPERATIONAL';
-  const pillStyle =
-    isOp
-      ? 'border-[#00c99a]/45 bg-[#00c99a]/15 text-[#7ef2d4]'
-      : operatingStatus === 'LIMITED_DIVERSION'
-        ? 'border-[#ffb547]/45 bg-[#ffb547]/15 text-[#ffd38f]'
-        : 'border-[#ff4d61]/45 bg-[#ff4d61]/15 text-[#ff9aa6]';
+  const diversionMeta = getDiversionStatusMeta(operatingStatus);
+  const edSummary = summarizeEdCapacityStatus(departments);
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/90 px-4 py-3 backdrop-blur-md lg:px-5">
-      {/* Left: Hospital Identity */}
+    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/90 px-4 py-3 backdrop-blur-md lg:px-5">
+      {/* Left: Hospital Identity + Single Authoritative Hospital-Wide Status Popover */}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="truncate font-display text-base font-extrabold tracking-tight text-[#eaf7fc] sm:text-lg">
             {hospitalName.replace(/\s*\[DEMO\]/i, '')}
           </h1>
-          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${pillStyle}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${isOp ? 'bg-[#00c99a]' : 'bg-[#ffb547]'}`} aria-hidden="true" />
-            <span>{operatingStatus.replaceAll('_', ' ')}</span>
-          </span>
+          <div ref={statusRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setStatusOpen((p) => !p)}
+              aria-expanded={statusOpen}
+              aria-haspopup="dialog"
+              aria-label={`Hospital-wide operating status: ${diversionMeta.label}. Click for details.`}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${diversionMeta.pillClass}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${diversionMeta.dotClass}`} aria-hidden="true" />
+              <span>{diversionMeta.label}</span>
+              <Info className="h-3 w-3 opacity-80" aria-hidden="true" />
+            </button>
+
+            {statusOpen ? (
+              <div
+                role="dialog"
+                aria-label="Hospital operating status details"
+                className="absolute top-full left-0 z-50 mt-2 w-72 rounded-xl border border-[#1d546e] bg-[#061c2c] p-3.5 text-xs shadow-2xl"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-bold text-[#eaf7fc]">{diversionMeta.label}</span>
+                  <span className="rounded-full border border-[#17445b] bg-[#051828] px-2 py-0.5 font-mono text-[9px] text-[#7ef2f7]">
+                    {diversionMeta.scope}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#a9c2d0]">
+                  {diversionMeta.description}
+                </p>
+                <dl className="mt-2.5 space-y-1 border-t border-[#17445b]/70 pt-2 text-[10.5px]">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#7c99aa]">Facility Updated</dt>
+                    <dd className="font-mono text-[#eaf7fc]">
+                      {lastUpdatedAt ? formatIstDateTime(lastUpdatedAt) : 'Not recorded'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#7c99aa]">ED Snapshot ({edSummary.departmentCode ?? '—'})</dt>
+                    <dd className="font-mono font-bold text-[#7ef2d4]">
+                      {edSummary.statusLabel}
+                      {edSummary.isStale ? ' · STALE' : ''}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ) : null}
+          </div>
         </div>
         <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#96b3c4]">
           <MapPin className="h-3 w-3 shrink-0 text-[#27e8f2]" aria-hidden="true" />
@@ -98,20 +166,19 @@ export function HospitalTopBar({
         </div>
       </div>
 
-      {/* Right: Depts + Emergency Status + Actions */}
+      {/* Right: Interactive Department Directory trigger + Actions (duplicate ED diversion pill removed) */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="hidden items-center gap-1.5 text-xs sm:flex">
+        <button
+          type="button"
+          onClick={onOpenDirectory}
+          aria-label={`Open department directory (${departmentCount} departments)`}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#17445b] bg-[#092337] px-2.5 py-1.5 text-xs transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d2f47] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
+        >
           <Building2 className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
           <span className="font-mono font-bold text-[#eaf7fc]">{departmentCount}</span>
-          <span className="text-[#96b3c4]">Depts</span>
-        </div>
-
-        <div className="hidden items-center gap-1.5 text-xs md:flex">
-          <HeartPulse className={`h-4 w-4 ${isOp ? 'text-[#00c99a]' : 'text-[#ffb547]'}`} aria-hidden="true" />
-          <span className={`font-semibold ${isOp ? 'text-[#7ef2d4]' : 'text-[#ffd38f]'}`}>
-            ED {isOp ? 'Open' : operatingStatus.replaceAll('_', ' ')}
-          </span>
-        </div>
+          <span className="hidden text-[#b8dbe9] sm:inline">Depts</span>
+          <ChevronDown className="h-3 w-3 text-[#7c99aa]" aria-hidden="true" />
+        </button>
 
         <button
           type="button"
@@ -124,14 +191,14 @@ export function HospitalTopBar({
 
         <button
           type="button"
-          onClick={onOpenIncoming}
-          aria-label={`Incoming referrals${pendingCount > 0 ? `, ${pendingCount} pending` : ''}`}
+          onClick={onOpenNotifications}
+          aria-label={`Open notifications (${unreadNotifications} unread)`}
           className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#eaf7fc] hover:border-[#27e8f2]/55"
         >
           <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-          {pendingCount > 0 ? (
+          {unreadNotifications > 0 ? (
             <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c81e36] px-1 text-[9px] font-bold text-white">
-              {pendingCount}
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
             </span>
           ) : null}
         </button>

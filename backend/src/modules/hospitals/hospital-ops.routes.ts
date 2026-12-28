@@ -57,10 +57,10 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
   const hospitalBase = await getMyHospitalIdentity(db, principal);
   const hospitalId = hospitalBase.id;
 
-  const [hospRes, tnRes, deptRes, capRes, svcRes, refSumRes, actRes] = await Promise.all([
+  const [hospRes, tnRes, deptRes, capRes, svcRes, staffRes, refSumRes, actRes, hoStatsRes, unreadNotifRes] = await Promise.all([
     db.query(
       `SELECT id, facility_code, name, facility_type, address_line,
-              jurisdiction_code, operating_status, affordability_band
+              jurisdiction_code, operating_status, affordability_band, last_updated_at
        FROM hospitals
        WHERE id = $1 AND tenant_id = $2
        LIMIT 1`,
@@ -68,7 +68,9 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
     ),
     db.query(
       `SELECT verification_status, verification_category, evidence_reference,
-              verification_timestamp, expiry_timestamp, status_reason
+              evidence_type, source_channel, verification_method,
+              verification_timestamp, expiry_timestamp, next_check_timestamp,
+              status_reason, suspension_reason, version_number
        FROM trustnet_passports
        WHERE tenant_id = $1 AND resource_type = 'HOSPITAL' AND resource_id = $2
        LIMIT 1`,
@@ -116,6 +118,15 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
        ORDER BY service_name ASC`,
       [hospitalId]
     ),
+    db.query(
+      `SELECT hs.id, hs.department_id, hs.staff_role, hs.can_decide_referrals,
+              hs.can_acknowledge_handover, hs.status, u.display_name
+       FROM hospital_staff hs
+       JOIN users u ON u.id = hs.user_id
+       WHERE hs.hospital_id = $1 AND u.tenant_id = $2
+       ORDER BY hs.staff_role ASC, u.display_name ASC`,
+      [hospitalId, principal.tenantId]
+    ),
     db.query<{ status: string; cnt: string }>(
       `SELECT rr.status, COUNT(*)::text AS cnt
        FROM referral_requests rr
@@ -143,7 +154,43 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
        LIMIT 50`,
       [principal.tenantId, hospitalId]
     ),
+    db.query<{ total_records: string; sample_count: string; avg_minutes: string | null }>(
+      `SELECT
+         COUNT(*)::text AS total_records,
+         COUNT(*) FILTER (
+           WHERE rh.acknowledged_at IS NOT NULL
+             AND rh.handed_over_at IS NOT NULL
+             AND rh.acknowledged_at >= rh.handed_over_at
+         )::text AS sample_count,
+         ROUND(
+           AVG(EXTRACT(EPOCH FROM (rh.acknowledged_at - rh.handed_over_at)) / 60.0)
+             FILTER (
+               WHERE rh.acknowledged_at IS NOT NULL
+                 AND rh.handed_over_at IS NOT NULL
+                 AND rh.acknowledged_at >= rh.handed_over_at
+             )::numeric,
+           1
+         )::text AS avg_minutes
+       FROM referral_handover_records rh
+       WHERE rh.receiving_hospital_id = $1`,
+      [hospitalId]
+    ),
+    db.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM notification_records
+       WHERE tenant_id = $1 AND recipient_user_id = $2 AND is_read = FALSE`,
+      [principal.tenantId, principal.userId]
+    ),
   ]);
+
+  const hoRow = hoStatsRes.rows[0];
+  const sampleCount = Number(hoRow?.sample_count ?? 0);
+  const totalRecords = Number(hoRow?.total_records ?? 0);
+  const avgMinutes =
+    sampleCount > 0 && hoRow?.avg_minutes !== null && hoRow?.avg_minutes !== undefined
+      ? Number(hoRow.avg_minutes)
+      : null;
+  const unreadNotifications = Number(unreadNotifRes.rows[0]?.cnt ?? 0);
 
   const statusCounts: Record<string, number> = {};
   for (const row of refSumRes.rows) {
@@ -164,6 +211,7 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
     departments: deptRes.rows,
     capabilities: capRes.rows,
     services: svcRes.rows,
+    staff: staffRes.rows,
     referralsSummary: {
       pending: (statusCounts['PENDING'] ?? 0) + (statusCounts['SUBMITTED'] ?? 0),
       needsClarification: statusCounts['NEEDS_CLARIFICATION'] ?? 0,
@@ -171,8 +219,84 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
       declined: statusCounts['DECLINED'] ?? 0,
       handoverAcknowledged: statusCounts['HANDOVER_ACKNOWLEDGED'] ?? 0,
     },
+    handoverStats: {
+      avgMinutes,
+      sampleCount,
+      totalRecords,
+      source: 'referral_handover_records',
+    },
+    unreadNotifications,
     recentActivity: actRes.rows,
   });
+});
+
+// GET /api/v1/hospitals/me/notifications — strictly scoped to authenticated hospital user
+hospitalOpsRouter.get('/me/notifications', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const [rowsRes, unreadRes] = await Promise.all([
+    db.query(
+      `SELECT nr.id, nr.care_mission_id, nr.channel, nr.event_type,
+              nr.title, nr.body, nr.is_read, nr.read_at, nr.created_at,
+              cm.mission_code
+       FROM notification_records nr
+       LEFT JOIN care_missions cm ON cm.id = nr.care_mission_id
+       WHERE nr.tenant_id = $1 AND nr.recipient_user_id = $2
+       ORDER BY nr.created_at DESC
+       LIMIT 50`,
+      [principal.tenantId, principal.userId]
+    ),
+    db.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM notification_records
+       WHERE tenant_id = $1 AND recipient_user_id = $2 AND is_read = FALSE`,
+      [principal.tenantId, principal.userId]
+    ),
+  ]);
+  sendSuccess(res, 200, {
+    items: rowsRes.rows,
+    unreadCount: Number(unreadRes.rows[0]?.cnt ?? 0),
+  });
+});
+
+// POST /api/v1/hospitals/me/notifications/:id/read — idempotent mark-read for own notification
+hospitalOpsRouter.post(
+  '/me/notifications/:id/read',
+  requireCsrf,
+  validateRequest({ params: z.object({ id: z.string().uuid() }) }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const notifId = String(req.params.id);
+    const updated = await db.query(
+      `UPDATE notification_records
+       SET is_read = TRUE, read_at = COALESCE(read_at, NOW())
+       WHERE id = $1 AND tenant_id = $2 AND recipient_user_id = $3
+       RETURNING id, is_read, read_at`,
+      [notifId, principal.tenantId, principal.userId]
+    );
+    if (updated.rowCount === 0) {
+      throw new AppError({
+        statusCode: 404,
+        code: 'NOTIFICATION_NOT_FOUND',
+        message: 'Notification not found for this account.',
+      });
+    }
+    sendSuccess(res, 200, updated.rows[0]);
+  }
+);
+
+// POST /api/v1/hospitals/me/notifications/read-all — mark all unread own notifications read
+hospitalOpsRouter.post('/me/notifications/read-all', requireCsrf, async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const updated = await db.query(
+    `UPDATE notification_records
+     SET is_read = TRUE, read_at = COALESCE(read_at, NOW())
+     WHERE tenant_id = $1 AND recipient_user_id = $2 AND is_read = FALSE`,
+    [principal.tenantId, principal.userId]
+  );
+  sendSuccess(res, 200, { markedRead: updated.rowCount ?? 0 });
 });
 
 // POST /api/v1/hospitals/me/capacity — append-only timestamped bed snapshot (no overwriting history)

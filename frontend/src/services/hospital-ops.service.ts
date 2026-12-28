@@ -31,6 +31,16 @@ export interface HospitalServiceRow {
   service_status: string;
 }
 
+export interface HospitalStaffRow {
+  id: string;
+  department_id: string | null;
+  staff_role: string;
+  can_decide_referrals: boolean;
+  can_acknowledge_handover: boolean;
+  status: string;
+  display_name: string;
+}
+
 export interface HospitalActivityRow {
   id: string;
   event_type: string;
@@ -40,6 +50,26 @@ export interface HospitalActivityRow {
   new_state: string | null;
   event_occurred_at: string;
   mission_code: string;
+}
+
+export interface HospitalNotificationRow {
+  id: string;
+  care_mission_id: string | null;
+  mission_code: string | null;
+  channel: string;
+  event_type: string;
+  title: string;
+  body: string;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface HospitalHandoverStats {
+  avgMinutes: number | null;
+  sampleCount: number;
+  totalRecords: number;
+  source: string;
 }
 
 export interface HospitalOverviewPayload {
@@ -53,18 +83,26 @@ export interface HospitalOverviewPayload {
     jurisdiction_code: string;
     operating_status: string;
     affordability_band: string | null;
+    last_updated_at?: string | null;
   };
   trustnet: {
     verification_status: string;
     verification_category: string;
     evidence_reference: string | null;
+    evidence_type?: string | null;
+    source_channel?: string | null;
+    verification_method?: string | null;
     verification_timestamp: string | null;
     expiry_timestamp: string | null;
+    next_check_timestamp?: string | null;
     status_reason: string;
+    suspension_reason?: string | null;
+    version_number?: number | null;
   };
   departments: HospitalDepartmentCapacity[];
   capabilities: HospitalCapabilityRow[];
   services: HospitalServiceRow[];
+  staff?: HospitalStaffRow[];
   referralsSummary: {
     pending: number;
     needsClarification: number;
@@ -72,7 +110,30 @@ export interface HospitalOverviewPayload {
     declined: number;
     handoverAcknowledged: number;
   };
+  handoverStats?: HospitalHandoverStats;
+  unreadNotifications?: number;
   recentActivity: HospitalActivityRow[];
+}
+
+export async function fetchHospitalNotificationsApi(signal?: AbortSignal): Promise<{
+  items: HospitalNotificationRow[];
+  unreadCount: number;
+}> {
+  const res = await apiGet<{ items: HospitalNotificationRow[]; unreadCount: number }>(
+    '/hospitals/me/notifications',
+    signal
+  );
+  return res.data;
+}
+
+export async function markHospitalNotificationReadApi(id: string) {
+  const res = await apiPost(`/hospitals/me/notifications/${id}/read`, {});
+  return res.data;
+}
+
+export async function markAllHospitalNotificationsReadApi() {
+  const res = await apiPost<{ markedRead: number }>('/hospitals/me/notifications/read-all', {});
+  return res.data;
 }
 
 export async function fetchHospitalOverviewApi(
