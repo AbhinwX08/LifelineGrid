@@ -6,11 +6,7 @@ export default defineConfig({
     globals: false,
     testTimeout: 15000,
     hookTimeout: 30000,
-    poolOptions: {
-      forks: {
-        maxForks: 4,
-      },
-    },
+    maxWorkers: 4,
     include: ['tests/**/*.test.ts'],
     env: {
       NODE_ENV: 'test',
