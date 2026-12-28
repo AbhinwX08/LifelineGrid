@@ -60,7 +60,7 @@ describe('Ambulance Crew Workspace API (/api/v1/fleet/me/*)', () => {
     expect(res.body.data.vehicle.vehicleCode).toBe('AMB-C3');
     expect(res.body.data.integrations.liveGpsConfigured).toBe(false);
     expect(res.body.data.integrations.liveVitalsConfigured).toBe(false);
-    expect(res.body.data.integrations.weatherProviderConfigured).toBe(false);
+    expect(res.body.data.integrations.weatherProviderConfigured).toBe(true);
     expect(res.body.data.integrations.externalMessagingConfigured).toBe(false);
     expect(res.body.data.activeMission).not.toBeNull();
 
