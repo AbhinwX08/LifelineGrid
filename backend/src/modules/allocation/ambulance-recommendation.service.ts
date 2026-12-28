@@ -408,19 +408,54 @@ export async function evaluateMissionRecommendations(
     );
 
     if (rankingResult.hasNoEligibleResource) {
-      await tx.query(
-        `INSERT INTO mission_exceptions (
-           care_mission_id, tenant_id, exception_type, severity, status,
-           summary, detail, raised_by_user_id
-         ) VALUES ($1,$2,'NO_ELIGIBLE_AMBULANCE','CRITICAL','OPEN',$3,$4::jsonb,$5)`,
-        [
-          missionId,
-          principal.tenantId,
-          'No verified eligible ambulance passed mandatory gates.',
-          JSON.stringify({ recommendationId: recId, excludedCount: rankingResult.excludedCount }),
-          principal.userId,
-        ]
+      const existingExc = await tx.query<{ id: string; detail: Record<string, unknown> | null }>(
+        `SELECT id, detail
+         FROM mission_exceptions
+         WHERE care_mission_id = $1
+           AND tenant_id = $2
+           AND exception_type = 'NO_ELIGIBLE_AMBULANCE'
+           AND status IN ('OPEN', 'ACKNOWLEDGED')
+         ORDER BY raised_at DESC
+         LIMIT 1`,
+        [missionId, principal.tenantId]
       );
+      if (existingExc.rows[0]) {
+        const prevCount = Number(existingExc.rows[0].detail?.['occurrenceCount'] ?? 1);
+        await tx.query(
+          `UPDATE mission_exceptions
+           SET detail = $1::jsonb
+           WHERE id = $2`,
+          [
+            JSON.stringify({
+              ...(existingExc.rows[0].detail ?? {}),
+              recommendationId: recId,
+              excludedCount: rankingResult.excludedCount,
+              lastEvaluatedAt: evaluatedAtIso,
+              occurrenceCount: Number.isFinite(prevCount) ? prevCount + 1 : 2,
+            }),
+            existingExc.rows[0].id,
+          ]
+        );
+      } else {
+        await tx.query(
+          `INSERT INTO mission_exceptions (
+             care_mission_id, tenant_id, exception_type, severity, status,
+             summary, detail, raised_by_user_id
+           ) VALUES ($1,$2,'NO_ELIGIBLE_AMBULANCE','CRITICAL','OPEN',$3,$4::jsonb,$5)`,
+          [
+            missionId,
+            principal.tenantId,
+            'No verified eligible ambulance passed mandatory gates.',
+            JSON.stringify({
+              recommendationId: recId,
+              excludedCount: rankingResult.excludedCount,
+              lastEvaluatedAt: evaluatedAtIso,
+              occurrenceCount: 1,
+            }),
+            principal.userId,
+          ]
+        );
+      }
     }
 
     await tx.query(

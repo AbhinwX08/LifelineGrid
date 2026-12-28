@@ -6,6 +6,7 @@ import { PublicHeader } from '../components/public/PublicHeader';
 export function PublicLayout() {
   const { pathname } = useLocation();
   const isFullBleedHome = pathname === '/';
+  const isFullBleedLogin = pathname === '/login';
   // Never obscure the emergency intake form with the FAQ launcher
   const showFaqWidget = pathname !== '/intake';
 
@@ -20,7 +21,7 @@ export function PublicLayout() {
       <PublicHeader />
       <main
         className={
-          isFullBleedHome
+          isFullBleedHome || isFullBleedLogin
             ? 'w-full flex-1'
             : 'mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10'
         }

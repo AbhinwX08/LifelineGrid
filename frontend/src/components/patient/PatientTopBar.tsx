@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, Clock, Settings, Siren } from 'lucide-react';
 import { formatIstTime, formatIstWeekdayDate, getIstHour } from '../../utils/datetime';
+import type { PatientNotificationRecord } from '../../services/patient.service';
+import { PatientNotificationPopover } from './PatientNotificationPopover';
 
 export type ConnectionState = 'connected' | 'degraded' | 'offline';
 
@@ -9,8 +11,12 @@ interface PatientTopBarProps {
   connectionState: ConnectionState;
   connectionLabel: string;
   unreadCount: number;
+  notifications: PatientNotificationRecord[];
+  readNotificationIds: ReadonlySet<string>;
+  onMarkNotificationRead: (id: string) => void;
+  onMarkAllNotificationsRead: () => void;
+  onNotificationClick: (notification: PatientNotificationRecord) => void;
   onEmergencySupport: () => void;
-  onOpenNotifications: () => void;
   onOpenSettings: () => void;
 }
 
@@ -36,11 +42,17 @@ export function PatientTopBar({
   connectionState,
   connectionLabel,
   unreadCount,
+  notifications,
+  readNotificationIds,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onNotificationClick,
   onEmergencySupport,
-  onOpenNotifications,
   onOpenSettings,
 }: PatientTopBarProps) {
   const [now, setNow] = useState(() => new Date());
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const bellRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -71,7 +83,7 @@ export function PatientTopBar({
         : 'bg-[#b42332]';
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/65 bg-white/45 px-4 py-3.5 backdrop-blur-md sm:px-6">
+    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-white/65 bg-white/45 px-4 py-3.5 backdrop-blur-md sm:px-6">
       {/* Left: Avatar + Personalized Greeting */}
       <div className="flex min-w-0 items-center gap-3">
         <div className="relative shrink-0">
@@ -122,19 +134,38 @@ export function PatientTopBar({
           <span className="sm:hidden">SOS</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenNotifications}
-          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-          className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-white/75 text-[#172a40] shadow-xs transition-colors hover:bg-white"
-        >
-          <Bell className="h-4 w-4" aria-hidden="true" />
-          {unreadCount > 0 ? (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#d7263d] px-1 text-[9px] font-bold text-white">
-              {unreadCount}
-            </span>
-          ) : null}
-        </button>
+        <div className="relative">
+          <button
+            ref={bellRef}
+            type="button"
+            onClick={() => setPopoverOpen((prev) => !prev)}
+            aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+            aria-expanded={popoverOpen}
+            aria-haspopup="dialog"
+            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-white/75 text-[#172a40] shadow-xs transition-colors hover:bg-white"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {unreadCount > 0 ? (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#d7263d] px-1 text-[9px] font-bold text-white">
+                {unreadCount}
+              </span>
+            ) : null}
+          </button>
+
+          <PatientNotificationPopover
+            open={popoverOpen}
+            onClose={() => setPopoverOpen(false)}
+            notifications={notifications}
+            readIds={readNotificationIds}
+            onMarkRead={onMarkNotificationRead}
+            onMarkAllRead={onMarkAllNotificationsRead}
+            onNotificationClick={(n) => {
+              setPopoverOpen(false);
+              onNotificationClick(n);
+            }}
+            anchorRef={bellRef}
+          />
+        </div>
 
         <button
           type="button"

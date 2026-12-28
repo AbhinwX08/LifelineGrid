@@ -85,7 +85,7 @@ export function DispatcherHospitalCapacityCard({
       </div>
 
       <p className="mt-2.5 text-[10px] text-[#96b3c4]">
-        Reporting-state summary — live bed counts unavailable without hospital HMIS feed.
+        HMIS feed not connected.
       </p>
     </section>
   );

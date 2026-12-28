@@ -37,8 +37,12 @@ export interface ActiveShiftItem {
   suspension_reason: string | null;
 }
 
-export async function fetchTrustnetResourcesApi(signal?: AbortSignal): Promise<TrustnetResourceItem[]> {
-  const res = await apiGet<{ resources: TrustnetResourceItem[] }>('/trustnet/resources', signal);
+export async function fetchTrustnetResourcesApi(
+  signal?: AbortSignal,
+  resourceType?: 'AMBULANCE' | 'HOSPITAL'
+): Promise<TrustnetResourceItem[]> {
+  const qs = resourceType ? `?resourceType=${encodeURIComponent(resourceType)}` : '';
+  const res = await apiGet<{ resources: TrustnetResourceItem[] }>(`/trustnet/resources${qs}`, signal);
   return res.data.resources;
 }
 

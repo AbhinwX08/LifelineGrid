@@ -7,6 +7,9 @@ import {
   type MissionViabilityReport,
   type ViabilityStatus,
 } from '../../services/viability.service';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+
+const INITIAL_ALERTS_COUNT = 4;
 
 const STATUS_STYLE: Record<ViabilityStatus, string> = {
   VIABLE: 'bg-[#00c99a]/18 text-[#7ef2d4] border-[#00c99a]/40',
@@ -28,6 +31,11 @@ export function MissionViabilityPanel({
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
+
+  useEffect(() => {
+    setAlertsExpanded(false);
+  }, [missionId]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!missionId) {
@@ -139,28 +147,42 @@ export function MissionViabilityPanel({
               <p className="font-mono text-[10px] font-bold uppercase text-[#96b3c4]">
                 Active Alerts ({report.activeAlerts.length})
               </p>
-              {report.activeAlerts.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f59e0b]/35 bg-[#f59e0b]/10 p-2 text-xs"
-                >
-                  <div>
-                    <span className="font-mono text-[10px] font-bold text-[#fde68a]">[{a.severity}]</span>{' '}
-                    <span className="text-[#eaf7fc]">{a.summary}</span>{' '}
-                    <span className="font-mono text-[10px] text-[#96b3c4]">({a.status})</span>
+              <div id="viability-active-alerts-list" className="space-y-1.5">
+                {(alertsExpanded
+                  ? report.activeAlerts
+                  : report.activeAlerts.slice(0, INITIAL_ALERTS_COUNT)
+                ).map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f59e0b]/35 bg-[#f59e0b]/10 p-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono text-[10px] font-bold text-[#fde68a]">[{a.severity}]</span>{' '}
+                      <span className="text-[#eaf7fc]">{a.summary}</span>{' '}
+                      <span className="font-mono text-[10px] text-[#96b3c4]">({a.status})</span>
+                    </div>
+                    {a.status === 'OPEN' ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleAck(a.id)}
+                        className="cursor-pointer rounded border border-[#f59e0b]/50 px-2 py-0.5 text-[10px] font-bold text-[#fde68a]"
+                      >
+                        Acknowledge
+                      </button>
+                    ) : null}
                   </div>
-                  {a.status === 'OPEN' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleAck(a.id)}
-                      className="cursor-pointer rounded border border-[#f59e0b]/50 px-2 py-0.5 text-[10px] font-bold text-[#fde68a]"
-                    >
-                      Acknowledge
-                    </button>
-                  ) : null}
-                </div>
-              ))}
+                ))}
+              </div>
+              <ShowMoreToggle
+                expanded={alertsExpanded}
+                onToggle={() => setAlertsExpanded((prev) => !prev)}
+                totalCount={report.activeAlerts.length}
+                initialCount={INITIAL_ALERTS_COUNT}
+                tone="dark"
+                controlsId="viability-active-alerts-list"
+                sectionLabel="active viability alerts"
+              />
             </div>
           ) : null}
         </div>

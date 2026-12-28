@@ -3,6 +3,9 @@ import { formatIstDateTime } from '../../utils/datetime';
 import { useEffect, useState } from 'react';
 import { apiGet, apiPost } from '../../services/http-client';
 import { LoadingState } from '../ui/LoadingState';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+
+const INITIAL_FAMILY_REQUESTS_COUNT = 5;
 
 interface FamilyRequestRow {
   id: string;
@@ -24,6 +27,7 @@ export function DispatcherFamilyRequestsPanel() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [requestsExpanded, setRequestsExpanded] = useState(false);
 
   async function loadRequests() {
     setLoading(true);
@@ -94,7 +98,7 @@ export function DispatcherFamilyRequestsPanel() {
         </div>
       ) : null}
 
-      <div className="mt-4 space-y-2">
+      <div id="family-referral-requests-list" className="mt-4 space-y-2">
         {loading ? (
           <LoadingState label="Loading family requests..." />
         ) : requests.length === 0 ? (
@@ -102,7 +106,7 @@ export function DispatcherFamilyRequestsPanel() {
             No family second-referral requests currently pending review.
           </p>
         ) : (
-          requests.map((r) => (
+          (requestsExpanded ? requests : requests.slice(0, INITIAL_FAMILY_REQUESTS_COUNT)).map((r) => (
             <div key={r.id} className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-offwhite)] p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -148,6 +152,17 @@ export function DispatcherFamilyRequestsPanel() {
           ))
         )}
       </div>
+      {!loading ? (
+        <ShowMoreToggle
+          expanded={requestsExpanded}
+          onToggle={() => setRequestsExpanded((prev) => !prev)}
+          totalCount={requests.length}
+          initialCount={INITIAL_FAMILY_REQUESTS_COUNT}
+          tone="light"
+          controlsId="family-referral-requests-list"
+          sectionLabel="family second-referral requests"
+        />
+      ) : null}
     </section>
   );
 }

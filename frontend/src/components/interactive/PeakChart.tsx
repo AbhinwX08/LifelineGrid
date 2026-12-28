@@ -701,8 +701,14 @@ export function PeakChart({
     maximumFractionDigits: decimals,
   });
 
+  const axisFirst = labels?.[0] ?? '';
+  const axisMid =
+    labels && labels.length >= 3 ? labels[Math.floor((labels.length - 1) / 2)] ?? '' : '';
+  const axisLast = labels && labels.length >= 2 ? labels[labels.length - 1] ?? '' : '';
+  const hasAxisLabels = Boolean(axisFirst && axisLast);
+
   return (
-    <div ref={containerRef} className={`flex w-full justify-center overflow-hidden py-4 ${className ?? ''}`}>
+    <div ref={containerRef} className={`flex w-full justify-center py-6 sm:px-4 ${className ?? ''}`}>
       <figure
         aria-label={ariaSummary ?? `${title}: ${finalDigits}${valueSuffix}`}
         style={{
@@ -718,7 +724,14 @@ export function PeakChart({
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', filter: tint }}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            maxWidth: 'none',
+            pointerEvents: 'none',
+            filter: tint,
+          }}
         />
 
         {/* Hover / touch scrubbing surface */}
@@ -928,6 +941,28 @@ export function PeakChart({
           </div>
         </div>
 
+        {hasAxisLabels ? (
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: px(PLOT_X0),
+              right: px(CW - PLOT_X1),
+              top: px(398),
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontFamily: 'var(--font-mono)',
+              fontSize: px(13.5),
+              color: 'rgba(184, 212, 228, 0.85)',
+              pointerEvents: 'none',
+            }}
+          >
+            <span>{axisFirst}</span>
+            {axisMid ? <span>{axisMid}</span> : null}
+            <span>{axisLast}</span>
+          </div>
+        ) : null}
+
         {caption ? (
           <p
             style={{
@@ -935,7 +970,7 @@ export function PeakChart({
               left: px(24),
               right: px(24),
               textAlign: 'center',
-              top: px(568),
+              top: px(576),
               fontSize: px(13.5),
               color: '#b8c8d6',
               margin: 0,

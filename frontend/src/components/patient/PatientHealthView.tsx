@@ -44,6 +44,8 @@ export function PatientHealthView({ vitals, onRefreshLatest }: PatientHealthView
   const [temp, setTemp] = useState('');
   const [rr, setRr] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [showAllReadings, setShowAllReadings] = useState(false);
   const [formMsg, setFormMsg] = useState<string | null>(null);
   const [formErr, setFormErr] = useState<string | null>(null);
 
@@ -194,12 +196,6 @@ export function PatientHealthView({ vitals, onRefreshLatest }: PatientHealthView
         </div>
       ) : null}
 
-      {/* Disclaimer */}
-      <p className="rounded-xl border border-[#c27b0e]/25 bg-[#fff8ea] px-4 py-2.5 text-xs text-[#8a5104]">
-        {vitals?.disclaimer ??
-          'Simulated demonstration readings only — not a clinically validated medical monitoring device. In an emergency, call 112 or 108.'}
-      </p>
-
       {/* Interactive Trends Chart + Source filter */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <label className="flex items-center gap-2 text-xs font-semibold text-[#35505c]">
@@ -224,15 +220,22 @@ export function PatientHealthView({ vitals, onRefreshLatest }: PatientHealthView
         onRangeChange={setRange}
       />
 
-      {/* Manual Entry Form (Inter typography) */}
+      {/* Manual Entry Form (collapsible Level 2 interaction, Inter typography) */}
       <section className="lg-patient-card lg-form-surface p-5">
-        <div className="flex items-center gap-2">
-          <Plus className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-[#102533]">Log Manual Measurement</h3>
-        </div>
-        <p className="mt-1 text-xs text-[#526273]">
-          Saved as an immutable <strong>MANUALLY ENTERED</strong> reading linked to your profile. Enter only the measurements you have.
-        </p>
+        <button
+          type="button"
+          onClick={() => setFormOpen((prev) => !prev)}
+          aria-expanded={formOpen}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <Plus className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-[#102533]">Log Manual Measurement</h3>
+          </div>
+          <span className="rounded-full bg-[#e8f6f5] px-3 py-1 text-[11px] font-semibold text-[#077d73]">
+            {formOpen ? 'Hide Form' : 'Add Reading'}
+          </span>
+        </button>
 
         {formMsg ? (
           <p role="status" className="mt-3 rounded-xl bg-[#ddf5ef] px-3 py-2 text-xs font-semibold text-[#066c5f]">
@@ -245,6 +248,7 @@ export function PatientHealthView({ vitals, onRefreshLatest }: PatientHealthView
           </p>
         ) : null}
 
+        {formOpen ? (
         <form onSubmit={(e) => void handleManualSubmit(e)} className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="block text-xs text-[#172a40]">
             Heart Rate (BPM)
@@ -334,10 +338,32 @@ export function PatientHealthView({ vitals, onRefreshLatest }: PatientHealthView
             </button>
           </div>
         </form>
+        ) : null}
       </section>
 
-      {/* Readings History Table */}
-      <HealthHistoryTable observations={history?.observations ?? []} />
+      {/* Readings History Table (Level 3 progressive disclosure: latest 6 by default) */}
+      <div className="space-y-2.5">
+        <HealthHistoryTable
+          observations={
+            showAllReadings
+              ? (history?.observations ?? [])
+              : (history?.observations ?? []).slice(0, 6)
+          }
+        />
+        {(history?.observations?.length ?? 0) > 6 ? (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllReadings((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#077d73]/30 bg-white px-4 py-2 text-xs font-bold text-[#077d73] shadow-xs transition-colors hover:bg-[#e8f6f5]"
+            >
+              {showAllReadings
+                ? 'Show Recent 6 Readings'
+                : `View All Readings (${history?.observations.length ?? 0})`}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -6,7 +6,6 @@ import {
   MapPin,
   RefreshCw,
   ShieldAlert,
-  ShieldBan,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -22,6 +21,10 @@ import {
 } from '../../services/allocation.service';
 import { TrustnetStatusBadge } from '../trustnet/TrustnetStatusBadge';
 import { LoadingState } from '../ui/LoadingState';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+import { ExcludedCandidatesPanel } from './ExcludedCandidatesPanel';
+
+const INITIAL_ELIGIBLE_COUNT = 5;
 
 function formatEtaRange(c: RecommendationCandidateItem): string {
   if (c.etaMinSeconds === null || c.etaMaxSeconds === null) {
@@ -70,6 +73,7 @@ export function RecommendationPanel() {
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [eligibleExpanded, setEligibleExpanded] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -255,6 +259,7 @@ export function RecommendationPanel() {
                   setSnapshot(null);
                   setFeedback(null);
                   setError(null);
+                  setEligibleExpanded(false);
                 }}
                 className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-ink)]"
               >
@@ -325,7 +330,11 @@ export function RecommendationPanel() {
                   <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--color-teal-ink)]">
                     Eligible Ranked Candidates ({eligibleCandidates.length})
                   </h3>
-                  {eligibleCandidates.map((c) => {
+                  <div id="eligible-candidates-list" className="space-y-2">
+                  {(eligibleExpanded
+                    ? eligibleCandidates
+                    : eligibleCandidates.slice(0, INITIAL_ELIGIBLE_COUNT)
+                  ).map((c) => {
                     const isExpanded = expandedCandidateId === c.candidateId;
                     const isOverriding = overrideTargetId === c.ambulanceId;
                     return (
@@ -446,58 +455,25 @@ export function RecommendationPanel() {
                       </div>
                     );
                   })}
+                  </div>
+                  <ShowMoreToggle
+                    expanded={eligibleExpanded}
+                    onToggle={() => setEligibleExpanded((prev) => !prev)}
+                    totalCount={eligibleCandidates.length}
+                    initialCount={INITIAL_ELIGIBLE_COUNT}
+                    tone="light"
+                    controlsId="eligible-candidates-list"
+                    sectionLabel="eligible ranked candidates"
+                  />
                 </div>
               ) : null}
 
               {/* Excluded Candidates (Never Ranked) */}
               {excludedCandidates.length > 0 ? (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--color-coral-ink)]">
-                    Excluded Candidates — Blocked Before Ranking ({excludedCandidates.length})
-                  </h3>
-                  <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[var(--color-border)] bg-[var(--color-offwhite)] text-[var(--color-ink-muted)]">
-                          <th className="px-3 py-2 font-mono font-bold uppercase">Unit</th>
-                          <th className="px-3 py-2 font-mono font-bold uppercase">Truth State</th>
-                          <th className="px-3 py-2 font-mono font-bold uppercase">Exclusion Codes</th>
-                          <th className="px-3 py-2 font-mono font-bold uppercase">Reasons</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--color-border)]">
-                        {excludedCandidates.map((c) => (
-                          <tr key={c.candidateId} className="hover:bg-[var(--color-offwhite)]">
-                            <td className="px-3 py-2.5 font-mono font-bold text-[var(--color-navy)] whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1">
-                                <ShieldBan className="h-3.5 w-3.5 text-[var(--color-coral)]" aria-hidden="true" />
-                                {c.vehicleCode}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <TrustnetStatusBadge status={c.readinessFreshnessState} />
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <div className="flex flex-wrap gap-1">
-                                {c.exclusionCodes.map((code) => (
-                                  <span
-                                    key={code}
-                                    className="rounded-[var(--radius-sm)] border border-[var(--color-coral)]/35 bg-[var(--color-coral-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-coral-ink)]"
-                                  >
-                                    {code}
-                                  </span>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2.5 text-[11px] text-[var(--color-ink-muted)]">
-                              {c.exclusionReason}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                <ExcludedCandidatesPanel
+                  candidates={excludedCandidates}
+                  evaluatedAt={snapshot.evaluatedAt}
+                />
               ) : null}
             </div>
           ) : null}

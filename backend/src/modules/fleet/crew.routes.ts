@@ -6,6 +6,7 @@ import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { validateRequest } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import { env } from '../../config/env.js';
 import { toCanonicalStage } from '../missions/mission.state-machine.js';
 
 async function requireDb(): Promise<DatabaseClient> {
@@ -444,7 +445,7 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
       liveGpsConfigured: false,
       liveVitalsConfigured: false,
       liveRoutingConfigured: false,
-      weatherProviderConfigured: false,
+      weatherProviderConfigured: env.OPEN_METEO_ENABLED,
       externalMessagingConfigured: false,
       map3dEnabled: false,
     },

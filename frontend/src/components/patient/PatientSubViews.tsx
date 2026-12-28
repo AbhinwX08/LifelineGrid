@@ -1,10 +1,12 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { formatIstDate, formatIstDateTime } from '../../utils/datetime';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
   Bell,
+  ChevronDown,
+  ChevronUp,
   Clock,
   FileCheck2,
   MapPin,
@@ -15,6 +17,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import { DetailRow, DetailSection, PatientDetailDrawer } from './PatientDetailDrawer';
 import type { OperationalMissionRow } from '../../services/mission-lifecycle.service';
 import type {
   EmergencyContactRecord,
@@ -23,12 +26,99 @@ import type {
   PatientProfileRecord,
 } from '../../services/patient.service';
 
+const TERMINAL_MISSION_STAGES = new Set([
+  'MISSION_COMPLETED',
+  'MISSION_CANCELLED',
+  'CLOSED',
+  'HANDOVER_COMPLETED',
+]);
+
+function MissionDetailsDrawer({
+  mission,
+  onClose,
+}: {
+  mission: OperationalMissionRow | null;
+  onClose: () => void;
+}) {
+  return (
+    <PatientDetailDrawer
+      open={Boolean(mission)}
+      onClose={onClose}
+      title={mission ? mission.missionCode : 'Mission Details'}
+      subtitle={mission ? mission.canonicalStage.replaceAll('_', ' ') : undefined}
+      badge={
+        mission ? (
+          <span className="rounded-full bg-[#dff5f2] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#066c5f]">
+            {TERMINAL_MISSION_STAGES.has(mission.canonicalStage) ? 'Archived' : 'Active'}
+          </span>
+        ) : null
+      }
+    >
+      {mission ? (
+        <>
+          <DetailSection title="Status & Progress">
+            <DetailRow label="Current stage" value={mission.canonicalStage.replaceAll('_', ' ')} />
+            <DetailRow
+              label="ETA"
+              value={
+                mission.etaMaxSeconds != null
+                  ? `${mission.isSimulatedEta ? '~' : ''}${Math.max(1, Math.round(mission.etaMaxSeconds / 60))} min${mission.isSimulatedEta ? ' (simulated)' : ''}`
+                  : 'Unavailable'
+              }
+            />
+            <DetailRow label="Last updated" value={formatIstDateTime(mission.updatedAt)} mono />
+          </DetailSection>
+          <DetailSection title="Confirmed Resources">
+            <DetailRow
+              label="Ambulance"
+              value={mission.assignedAmbulanceCode ?? 'Not assigned'}
+              mono={Boolean(mission.assignedAmbulanceCode)}
+            />
+            <DetailRow
+              label="Receiving hospital"
+              value={mission.receivingHospitalName ?? 'Awaiting confirmation'}
+            />
+          </DetailSection>
+          <DetailSection title="Reference Identifiers">
+            <DetailRow label="Mission code" value={mission.missionCode} mono />
+            <DetailRow
+              label="Handover ref"
+              value={mission.handoverReference ?? 'Not recorded'}
+              mono={Boolean(mission.handoverReference)}
+            />
+          </DetailSection>
+        </>
+      ) : null}
+    </PatientDetailDrawer>
+  );
+}
+
 // --- 1. Emergency Assistance View ---
 export function PatientEmergencyView({
   missions,
 }: {
   missions: OperationalMissionRow[];
 }) {
+  const [group, setGroup] = useState<'active' | 'recent' | 'archived'>(() =>
+    missions.some((m) => !TERMINAL_MISSION_STAGES.has(m.canonicalStage)) ? 'active' : 'recent'
+  );
+  const [selectedMission, setSelectedMission] = useState<OperationalMissionRow | null>(null);
+
+  const activeMissions = useMemo(
+    () => missions.filter((m) => !TERMINAL_MISSION_STAGES.has(m.canonicalStage)),
+    [missions]
+  );
+  const archivedMissions = useMemo(
+    () => missions.filter((m) => TERMINAL_MISSION_STAGES.has(m.canonicalStage)),
+    [missions]
+  );
+  const visibleMissions =
+    group === 'active'
+      ? activeMissions
+      : group === 'archived'
+        ? archivedMissions
+        : missions.slice(0, 5);
+
   return (
     <div className="space-y-4">
       <div className="lg-patient-card p-6">
@@ -80,42 +170,84 @@ export function PatientEmergencyView({
       </div>
 
       <div className="lg-patient-card p-6">
-        <h3 className="font-display text-sm font-bold text-[#102533]">
-          My Authorized Care Missions ({missions.length})
-        </h3>
-        {missions.length === 0 ? (
-          <p className="mt-3 text-xs text-[#526273]">
-            No emergency coordination missions are currently linked to your account.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-display text-sm font-bold text-[#102533]">
+            Care Missions
+          </h3>
+          <div className="flex items-center gap-1.5" role="tablist" aria-label="Mission categories">
+            {(
+              [
+                { id: 'active', label: `Active (${activeMissions.length})` },
+                { id: 'recent', label: `Recent (${Math.min(5, missions.length)})` },
+                { id: 'archived', label: `Archived (${archivedMissions.length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={group === tab.id}
+                onClick={() => setGroup(tab.id)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                  group === tab.id
+                    ? 'bg-[#077d73] text-white'
+                    : 'bg-white/80 text-[#38525f] hover:bg-[#e6f6f5]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visibleMissions.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-[#077d73]/25 bg-white/60 p-4 text-center text-xs text-[#526273]">
+            {group === 'active'
+              ? 'No active Care Missions right now.'
+              : group === 'archived'
+                ? 'No archived Care Missions yet.'
+                : 'No emergency coordination missions are linked to your account.'}
           </p>
         ) : (
-          <div className="mt-3 space-y-2.5">
-            {missions.map((m) => (
-              <div
+          <div className="mt-3 space-y-2">
+            {visibleMissions.map((m) => (
+              <button
                 key={m.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/75 p-4"
+                type="button"
+                onClick={() => setSelectedMission(m)}
+                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/75 p-4 text-left transition-colors hover:border-[#077d73]/35 hover:bg-white"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-mono text-xs font-bold text-[#102533]">{m.missionCode}</p>
                   <p className="mt-0.5 text-xs text-[#4c6270]">
-                    Stage: <strong>{m.canonicalStage.replaceAll('_', ' ')}</strong>
-                    {m.assignedAmbulanceCode ? ` · Unit: ${m.assignedAmbulanceCode}` : ''}
-                    {m.receivingHospitalName ? ` · Hospital: ${m.receivingHospitalName}` : ''}
+                    {m.canonicalStage.replaceAll('_', ' ')}
+                    {m.receivingHospitalName ? ` · ${m.receivingHospitalName}` : ''}
                   </p>
                 </div>
-                <span className="rounded-full bg-[#dff5f2] px-3 py-1 font-mono text-[10px] font-bold text-[#066c5f]">
-                  {m.etaMaxSeconds != null
-                    ? `${m.isSimulatedEta ? '~' : ''}${Math.max(1, Math.round(m.etaMaxSeconds / 60))}m ${m.isSimulatedEta ? 'SIM' : 'ETA'}`
-                    : 'ETA unavailable'}
-                </span>
-              </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[#dff5f2] px-3 py-1 font-mono text-[10px] font-bold text-[#066c5f]">
+                    {m.etaMaxSeconds != null
+                      ? `${m.isSimulatedEta ? '~' : ''}${Math.max(1, Math.round(m.etaMaxSeconds / 60))}m ${m.isSimulatedEta ? 'SIM' : 'ETA'}`
+                      : 'ETA unavailable'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#077d73]">Details →</span>
+                </div>
+              </button>
             ))}
           </div>
         )}
       </div>
+
+      <MissionDetailsDrawer
+        mission={selectedMission}
+        onClose={() => setSelectedMission(null)}
+      />
     </div>
   );
 }
 
+import { ClothGallery, type ClothGalleryItem } from '../ui/cloth-gallery';
+import { resolveHospitalImage } from '../../data/hospital-images';
 import { FrostedFolderLookbook, type FolderSheet } from '../ui/frosted-folder-lookbook';
 
 function buildMissionSheetSvg(mission: OperationalMissionRow): string {
@@ -151,10 +283,14 @@ function buildMissionSheetSvg(mission: OperationalMissionRow): string {
 // --- 2. My Health Records View ---
 export function PatientRecordsView({
   missions,
+  hasVitals = false,
 }: {
   missions: OperationalMissionRow[];
+  hasVitals?: boolean;
 }) {
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
+  const [drawerMission, setDrawerMission] = useState<OperationalMissionRow | null>(null);
+  const [showArchive, setShowArchive] = useState(false);
 
   const folderSheets = useMemo<FolderSheet[]>(
     () =>
@@ -174,15 +310,16 @@ export function PatientRecordsView({
       <div className="lg-patient-card p-6">
         <h2 className="font-display text-xl font-extrabold text-[#102533]">My Health Records</h2>
         <p className="mt-1 text-xs text-[#4c6270]">
-          External diagnostic PDFs, wearable vitals, prescriptions, and appointments are not yet
-          connected to an external EHR/ABDM integration. Only authorized Care Mission summaries are
-          displayed below.
+          External EHR/ABDM PDFs, prescriptions, and appointments are not connected yet. Available
+          vitals and authorized Care Mission summaries are shown below.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-dashed border-[#077d73]/30 bg-white/60 p-4 text-center">
-            <p className="text-xs font-bold text-[#102533]">Wearable Vitals</p>
-            <p className="mt-1 text-[11px] text-[#526273]">No health readings available.</p>
+          <div className={`rounded-2xl border p-4 text-center ${hasVitals ? 'border-[#077d73]/30 bg-[#edf8f7]' : 'border-dashed border-[#077d73]/30 bg-white/60'}`}>
+            <p className="text-xs font-bold text-[#102533]">Health Vitals</p>
+            <p className="mt-1 text-[11px] text-[#3f5f63]">
+              {hasVitals ? 'Tracked above in Health History.' : 'No health readings recorded yet.'}
+            </p>
           </div>
           <div className="rounded-2xl border border-dashed border-[#077d73]/30 bg-white/60 p-4 text-center">
             <p className="text-xs font-bold text-[#102533]">Medications</p>
@@ -204,7 +341,7 @@ export function PatientRecordsView({
               </h3>
               <p className="text-[11px] text-[#526273]">
                 Open the frosted folder to preview your latest {folderSheets.length} Care Mission
-                summaries and select a record below.
+                summaries.
               </p>
             </div>
             <span className="rounded-full border border-[#077d73]/30 bg-[#dff5f2] px-2.5 py-1 font-mono text-[10px] font-bold text-[#077d73]">
@@ -223,54 +360,84 @@ export function PatientRecordsView({
             tint="#35d6c3"
             paper="#f3f7fc"
             background="#081422"
-            height="420px"
+            height="460px"
             selectedSheetId={selectedMissionId}
             onSheetSelect={(sheet) => {
-              if (sheet.id) setSelectedMissionId(sheet.id);
+              if (!sheet.id) return;
+              setSelectedMissionId(sheet.id);
+              const found = missions.find((m) => m.id === sheet.id) ?? null;
+              if (found) setDrawerMission(found);
             }}
           />
         </div>
       ) : null}
 
-      <div className="lg-patient-card p-6">
-        <h3 className="font-display text-sm font-bold text-[#102533]">
-          Authorized Care Mission Records ({missions.length})
-        </h3>
-        {missions.length === 0 ? (
-          <p className="mt-3 text-xs text-[#526273]">No Care Mission records found.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-[#077d73]/12">
-            {missions.map((m) => {
-              const isSelected = selectedMissionId === m.id;
-              return (
-                <li
-                  key={m.id}
-                  onClick={() => setSelectedMissionId(m.id)}
-                  className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-3 transition-colors ${
-                    isSelected ? 'bg-[#dff5f2]/90 ring-1 ring-[#077d73]/45' : 'hover:bg-[#eef8f7]/70'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff5f2] text-[#077d73]">
-                      <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#102533]">Care Mission {m.missionCode}</p>
-                      <p className="text-[11px] text-[#526273]">
-                        {m.canonicalStage.replaceAll('_', ' ')}
-                        {m.handoverReference ? ` · Handover ${m.handoverReference}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#526273]">
-                    {formatIstDateTime(m.updatedAt)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      <div className="lg-patient-card p-5">
+        <button
+          type="button"
+          onClick={() => setShowArchive((prev) => !prev)}
+          aria-expanded={showArchive}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+        >
+          <h3 className="font-display text-sm font-bold text-[#102533]">
+            Mission Records Archive ({missions.length})
+          </h3>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f6f5] px-3 py-1 text-[11px] font-semibold text-[#077d73]">
+            {showArchive ? 'Hide Archive' : 'View All'}
+            {showArchive ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </span>
+        </button>
+
+        {showArchive ? (
+          missions.length === 0 ? (
+            <p className="mt-3 text-xs text-[#526273]">No Care Mission records found.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-[#077d73]/12">
+              {missions.map((m) => {
+                const isSelected = selectedMissionId === m.id;
+                return (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedMissionId(m.id);
+                        setDrawerMission(m);
+                      }}
+                      className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-3 text-left transition-colors ${
+                        isSelected ? 'bg-[#dff5f2]/90 ring-1 ring-[#077d73]/45' : 'hover:bg-[#eef8f7]/70'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff5f2] text-[#077d73]">
+                          <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="text-xs font-bold text-[#102533]">{m.missionCode}</p>
+                          <p className="text-[11px] text-[#526273]">
+                            {m.canonicalStage.replaceAll('_', ' ')}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-mono text-[11px] text-[#526273]">
+                        {formatIstDateTime(m.updatedAt)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : null}
       </div>
+
+      <MissionDetailsDrawer
+        mission={drawerMission}
+        onClose={() => setDrawerMission(null)}
+      />
     </div>
   );
 }
@@ -280,11 +447,43 @@ export function PatientHospitalsView({
   hospitals,
   routingNote,
   onRequestLocation,
+  selectedHospitalId,
+  onSelectHospital,
 }: {
   hospitals: NearbyHospitalRecord[];
   routingNote: string;
   onRequestLocation: () => void;
+  selectedHospitalId?: string | null;
+  onSelectHospital?: (hospitalId: string) => void;
 }) {
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(selectedHospitalId ?? null);
+  const [drawerHospital, setDrawerHospital] = useState<NearbyHospitalRecord | null>(null);
+  const activeHospitalId = selectedHospitalId ?? localSelectedId;
+
+  const galleryItems: ClothGalleryItem[] = useMemo(
+    () =>
+      hospitals.map((h) => ({
+        image: resolveHospitalImage(h).src,
+        title: h.name.replace(/\s*\[DEMO\]/i, ''),
+        subtitle: h.facilityType.replaceAll('_', ' '),
+      })),
+    [hospitals]
+  );
+
+  const activeIndex = useMemo(() => {
+    if (!activeHospitalId) return 0;
+    const found = hospitals.findIndex((h) => h.id === activeHospitalId);
+    return found >= 0 ? found : 0;
+  }, [activeHospitalId, hospitals]);
+
+  useEffect(() => {
+    if (!activeHospitalId) return;
+    const el = document.querySelector(`[data-hospital-id="${activeHospitalId}"]`);
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [activeHospitalId]);
+
   return (
     <div className="lg-patient-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -302,8 +501,46 @@ export function PatientHospitalsView({
         </button>
       </div>
 
+      {hospitals.length > 0 ? (
+        <div className="relative mt-4 h-[280px] w-full overflow-hidden rounded-2xl border border-[#077d73]/14 bg-[#edf7f6] sm:h-[320px] lg:h-[350px]">
+          <ClothGallery
+            items={galleryItems}
+            activeIndex={activeIndex}
+            onSelect={(_item, idx) => {
+              const chosen = hospitals[idx];
+              if (!chosen) return;
+              setLocalSelectedId(chosen.id);
+              setDrawerHospital(chosen);
+              onSelectHospital?.(chosen.id);
+            }}
+            arrangement="row"
+            view="gallery"
+            size={60}
+            clothWidth={140}
+            gap={12}
+            tilt={2.8}
+            scatter={2.5}
+            speed={24}
+            glide={0.85}
+            softness={52}
+            flutter={44}
+            breeze={11}
+            touch={58}
+            shading={58}
+            titleSize={15}
+            captureScroll={false}
+            backgroundColor="#edf7f6"
+            textColor="#102533"
+            mutedColor="#4c6270"
+            backColor="#d7ece9"
+            accentColor="#077d73"
+          />
+        </div>
+      ) : null}
+
       <div className="mt-5 grid gap-3.5 md:grid-cols-2">
         {hospitals.map((h) => {
+          const isSelected = activeHospitalId === h.id;
           const isVerified = h.verificationStatus === 'VERIFIED_CURRENT';
           const isStale = h.verificationStatus === 'STALE';
           const directionsHref =
@@ -314,7 +551,12 @@ export function PatientHospitalsView({
           return (
             <article
               key={h.id}
-              className="flex flex-col justify-between rounded-2xl border border-white/85 bg-white/80 p-4 shadow-xs"
+              data-hospital-id={h.id}
+              className={`flex flex-col justify-between rounded-2xl border p-4 shadow-xs transition-colors ${
+                isSelected
+                  ? 'border-[#077d73] bg-[#effaf8] ring-2 ring-[#077d73]/25'
+                  : 'border-white/85 bg-white/80'
+              }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -345,7 +587,7 @@ export function PatientHospitalsView({
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {h.capabilities.slice(0, 4).map((c) => (
+                  {h.capabilities.slice(0, 2).map((c) => (
                     <span
                       key={c.code}
                       className="rounded-full bg-[#e6f6f5] px-2 py-0.5 text-[10px] font-semibold text-[#06655d]"
@@ -353,18 +595,36 @@ export function PatientHospitalsView({
                       {c.name}
                     </span>
                   ))}
+                  {h.capabilities.length > 2 ? (
+                    <span className="rounded-full bg-[#f0f5f7] px-2 py-0.5 text-[10px] font-semibold text-[#4c6270]">
+                      +{h.capabilities.length - 2} more
+                    </span>
+                  ) : null}
                   {h.capabilities.length === 0 ? (
-                    <span className="text-[10px] text-[#526273]">No verified capabilities listed</span>
+                    <span className="text-[10px] text-[#526273]">Capabilities not yet listed</span>
                   ) : null}
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#077d73]/10 pt-3">
-                <span className="font-mono text-[11px] text-[#4c6270]">
-                  {h.distanceKm !== null
-                    ? `${h.distanceKm} km (straight-line)`
-                    : 'Distance unavailable'}
-                </span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#077d73]/10 pt-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalSelectedId(h.id);
+                      setDrawerHospital(h);
+                      onSelectHospital?.(h.id);
+                    }}
+                    className="cursor-pointer rounded-full border border-[#077d73]/30 bg-white px-3 py-1.5 text-[11px] font-bold text-[#077d73] hover:bg-[#e6f6f5]"
+                  >
+                    View Details
+                  </button>
+                  {h.distanceKm !== null ? (
+                    <span className="font-mono text-[11px] text-[#4c6270]">
+                      {h.distanceKm} km
+                    </span>
+                  ) : null}
+                </div>
                 {directionsHref ? (
                   <a
                     href={directionsHref}
@@ -372,17 +632,100 @@ export function PatientHospitalsView({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded-full bg-[#077d73] px-3 py-1.5 text-[11px] font-bold text-white no-underline hover:bg-[#066960]"
                   >
-                    <span>Map / Directions</span>
+                    <span>Directions</span>
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </a>
-                ) : (
-                  <span className="text-[10px] text-[#526273]">Coords unavailable</span>
-                )}
+                ) : null}
               </div>
             </article>
           );
         })}
       </div>
+
+      <PatientDetailDrawer
+        open={Boolean(drawerHospital)}
+        onClose={() => setDrawerHospital(null)}
+        title={drawerHospital ? drawerHospital.name.replace(/\s*\[DEMO\]/i, '') : 'Hospital'}
+        subtitle={drawerHospital ? drawerHospital.facilityType.replaceAll('_', ' ') : undefined}
+        badge={
+          drawerHospital ? (
+            <span className="rounded-full bg-[#d5f3eb] px-2.5 py-0.5 text-[10px] font-bold text-[#066c5f]">
+              {drawerHospital.verificationStatus.replaceAll('_', ' ')}
+            </span>
+          ) : null
+        }
+        footer={
+          drawerHospital && drawerHospital.latitude !== null && drawerHospital.longitude !== null ? (
+            <a
+              href={`https://www.openstreetmap.org/?mlat=${drawerHospital.latitude}&mlon=${drawerHospital.longitude}#map=15/${drawerHospital.latitude}/${drawerHospital.longitude}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lg-patient-cta-teal inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold no-underline"
+            >
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open Map / Directions</span>
+            </a>
+          ) : undefined
+        }
+      >
+        {drawerHospital ? (
+          <>
+            <img
+              src={resolveHospitalImage(drawerHospital).src}
+              alt={`${drawerHospital.name} exterior`}
+              className="h-44 w-full rounded-2xl border border-[#077d73]/15 object-cover"
+            />
+            <DetailSection title="Overview & Location">
+              <DetailRow label="Category" value={drawerHospital.facilityType.replaceAll('_', ' ')} />
+              <DetailRow label="Address" value={drawerHospital.addressLine} />
+              <DetailRow
+                label="Distance"
+                value={
+                  drawerHospital.distanceKm !== null
+                    ? `${drawerHospital.distanceKm} km (straight-line)`
+                    : 'Share location for distance'
+                }
+              />
+              <DetailRow label="Status" value={drawerHospital.operatingStatus.replaceAll('_', ' ')} />
+            </DetailSection>
+            <DetailSection title="Recorded Capabilities & Services">
+              {drawerHospital.capabilities.length === 0 ? (
+                <p className="text-[#526273]">No recorded capabilities available.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {drawerHospital.capabilities.map((c) => (
+                    <span
+                      key={c.code}
+                      className="rounded-full bg-[#e6f6f5] px-2.5 py-1 text-[11px] font-semibold text-[#06655d]"
+                    >
+                      {c.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="mt-2 text-[11px] text-[#526273]">
+                Listed capabilities do not confirm live bed availability or case acceptance.
+              </p>
+            </DetailSection>
+            <DetailSection title="Verification & Source (TRUSTNET)">
+              <DetailRow label="Facility code" value={drawerHospital.facilityCode} mono />
+              <DetailRow
+                label="Verification"
+                value={drawerHospital.verificationStatus.replaceAll('_', ' ')}
+              />
+              <DetailRow
+                label="Last verified"
+                value={
+                  drawerHospital.verificationTimestamp
+                    ? formatIstDateTime(drawerHospital.verificationTimestamp)
+                    : 'Not recorded'
+                }
+                mono={Boolean(drawerHospital.verificationTimestamp)}
+              />
+            </DetailSection>
+          </>
+        ) : null}
+      </PatientDetailDrawer>
     </div>
   );
 }
@@ -440,44 +783,62 @@ export function PatientContactsView({
           </p>
         ) : (
           <ul className="mt-4 space-y-2.5">
-            {contacts.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/85 bg-white/80 p-3.5"
-              >
-                <div>
-                  <p className="text-sm font-bold text-[#102533]">
-                    {c.contact_name}{' '}
-                    <span className="text-xs font-normal text-[#526273]">({c.relationship})</span>
-                  </p>
-                  <p className="font-mono text-xs text-[#4c6270]">{c.contact_reference}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {c.is_primary ? (
-                    <span className="rounded-full bg-[#077d73] px-2.5 py-1 text-[10px] font-bold text-white">
-                      Primary
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void onSetPrimary(c.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#077d73]/30 bg-white px-2.5 py-1 text-[10px] font-bold text-[#077d73] hover:bg-[#ddf5f1]"
-                    >
-                      <Star className="h-3 w-3" aria-hidden="true" />
-                      <span>Set Primary</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${c.contact_name}`}
-                    onClick={() => void onDelete(c.id)}
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#d7263d]/30 text-[#b42332] hover:bg-[#fce8e9]"
+            {[...contacts]
+              .sort((a, b) => Number(b.is_primary) - Number(a.is_primary))
+              .map((c) => {
+                const isDialable = /^\+?[\d\s\-()]{6,}$/.test(c.contact_reference.trim());
+                return (
+                  <li
+                    key={c.id}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                      c.is_primary
+                        ? 'border-[#077d73]/35 bg-[#eef9f7]'
+                        : 'border-white/85 bg-white/80'
+                    }`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            ))}
+                    <div>
+                      <p className="text-sm font-bold text-[#102533]">
+                        {c.contact_name}{' '}
+                        <span className="text-xs font-normal text-[#526273]">({c.relationship})</span>
+                      </p>
+                      <p className="font-mono text-xs text-[#4c6270]">{c.contact_reference}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isDialable ? (
+                        <a
+                          href={`tel:${c.contact_reference.replace(/[^\d+]/g, '')}`}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#077d73] px-2.5 py-1 text-[10px] font-bold text-white no-underline hover:bg-[#066960]"
+                        >
+                          <PhoneCall className="h-3 w-3" aria-hidden="true" />
+                          <span>Call</span>
+                        </a>
+                      ) : null}
+                      {c.is_primary ? (
+                        <span className="rounded-full bg-[#077d73]/15 px-2.5 py-1 text-[10px] font-bold text-[#066c5f]">
+                          Primary
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void onSetPrimary(c.id)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#077d73]/30 bg-white px-2.5 py-1 text-[10px] font-bold text-[#077d73] hover:bg-[#ddf5f1]"
+                        >
+                          <Star className="h-3 w-3" aria-hidden="true" />
+                          <span>Set Primary</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${c.contact_name}`}
+                        onClick={() => void onDelete(c.id)}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#d7263d]/30 text-[#b42332] hover:bg-[#fce8e9]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
           </ul>
         )}
       </div>
@@ -665,65 +1026,77 @@ export function PatientSettingsView({
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-xs font-semibold text-[#172a40]">
-          Display Name
-          <input
-            required
-            minLength={2}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
-          />
-        </label>
-        <label className="block text-xs font-semibold text-[#172a40]">
-          Callback Reference
-          <input
-            value={contactReference}
-            onChange={(e) => setContactReference(e.target.value)}
-            placeholder="+91-XXXXXXXXXX"
-            className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
-          />
-        </label>
-        <label className="block text-xs font-semibold text-[#172a40]">
-          Preferred Language
-          <select
-            value={preferredLanguage}
-            onChange={(e) => setPreferredLanguage(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
-          >
-            <option value="en">English</option>
-            <option value="hi">Hindi</option>
-            <option value="pa">Punjabi</option>
-          </select>
-        </label>
-        <label className="block text-xs font-semibold text-[#172a40]">
-          Facility Preference
-          <select
-            value={affordability}
-            onChange={(e) => setAffordability(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
-          >
-            <option value="">No preference</option>
-            <option value="PUBLIC">Public</option>
-            <option value="LOW_COST">Low Cost</option>
-            <option value="INSURED">Insured</option>
-            <option value="ANY">Any</option>
-          </select>
-        </label>
-      </div>
+      <fieldset className="space-y-3 rounded-2xl border border-[#077d73]/12 bg-[#f7fbfb] p-4">
+        <legend className="px-1 font-mono text-[10px] font-bold tracking-wider text-[#4c6270] uppercase">
+          Personal &amp; Contact Information
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-semibold text-[#172a40]">
+            Display Name
+            <input
+              required
+              minLength={2}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-[#172a40]">
+            Phone / Callback Number
+            <input
+              value={contactReference}
+              onChange={(e) => setContactReference(e.target.value)}
+              placeholder="+91-XXXXXXXXXX"
+              className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
+            />
+          </label>
+        </div>
+      </fieldset>
 
-      <label className="block text-xs font-semibold text-[#172a40]">
-        Emergency Coordination Notes
-        <textarea
-          rows={3}
-          maxLength={500}
-          value={coordinationNotes}
-          onChange={(e) => setCoordinationNotes(e.target.value)}
-          placeholder="Optional access or communication notes for authorized responders…"
-          className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
-        />
-      </label>
+      <fieldset className="space-y-3 rounded-2xl border border-[#077d73]/12 bg-[#f7fbfb] p-4">
+        <legend className="px-1 font-mono text-[10px] font-bold tracking-wider text-[#4c6270] uppercase">
+          Emergency Coordination Preferences
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-semibold text-[#172a40]">
+            Preferred Language
+            <select
+              value={preferredLanguage}
+              onChange={(e) => setPreferredLanguage(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
+            >
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="pa">Punjabi</option>
+            </select>
+          </label>
+          <label className="block text-xs font-semibold text-[#172a40]">
+            Hospital Preference
+            <select
+              value={affordability}
+              onChange={(e) => setAffordability(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
+            >
+              <option value="">No preference</option>
+              <option value="PUBLIC">Public</option>
+              <option value="LOW_COST">Low Cost</option>
+              <option value="INSURED">Insured</option>
+              <option value="ANY">Any</option>
+            </select>
+          </label>
+        </div>
+        <label className="block text-xs font-semibold text-[#172a40]">
+          Emergency Coordination Notes
+          <textarea
+            rows={3}
+            maxLength={500}
+            value={coordinationNotes}
+            onChange={(e) => setCoordinationNotes(e.target.value)}
+            placeholder="Optional access or communication notes for authorized responders…"
+            className="mt-1 w-full rounded-xl border border-[#b9c6cf] bg-white px-3 py-2 text-xs text-[#102533]"
+          />
+        </label>
+      </fieldset>
 
       <button
         type="submit"

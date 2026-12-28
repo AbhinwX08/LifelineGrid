@@ -1,7 +1,23 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, CloudOff, LogOut, RefreshCw } from 'lucide-react';
+import {
+  Bell,
+  ChevronDown,
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudOff,
+  CloudRain,
+  CloudSun,
+  LogOut,
+  RefreshCw,
+  Sun,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { formatIstClockParts } from '../../utils/datetime';
+import { fetchTricityWeather, type WeatherSnapshot } from '../../services/public-stats.service';
+import { APP_TIMEZONE, formatIstClockParts, formatIstTime } from '../../utils/datetime';
+import { CrewSunArcWidget } from './CrewSunArcWidget';
+import { pickNearestWeather, wmoWeatherLabel } from './weatherHelpers';
 
 export type CrewConnectionLabel = 'Connected' | 'Reconnecting' | 'Offline' | 'Data unavailable';
 
@@ -10,8 +26,13 @@ interface CrewTopBarProps {
   crewName: string;
   teamCode: string | null;
   vehicleCode: string | null;
+  unreadNotifications: number;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  locationLabel?: string | null;
   hasMultipleWorkspaces: boolean;
   onRefresh: () => void;
+  onOpenNotifications: () => void;
   onSignOut: () => void;
 }
 
@@ -26,22 +47,77 @@ function getInitials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
 }
 
+function WeatherIcon({ code }: { code: number | null }) {
+  if (code === 0 || code === 1) return <Sun className="h-4 w-4 text-[#ffd38f]" aria-hidden="true" />;
+  if (code === 2) return <CloudSun className="h-4 w-4 text-[#ffd38f]" aria-hidden="true" />;
+  if (code === 45 || code === 48) return <CloudFog className="h-4 w-4 text-[#a9c2d0]" aria-hidden="true" />;
+  if (code !== null && code >= 51 && code <= 57) {
+    return <CloudDrizzle className="h-4 w-4 text-[#38bdf8]" aria-hidden="true" />;
+  }
+  if (code !== null && ((code >= 61 && code <= 67) || (code >= 80 && code <= 82))) {
+    return <CloudRain className="h-4 w-4 text-[#38bdf8]" aria-hidden="true" />;
+  }
+  if (code !== null && code >= 95) {
+    return <CloudLightning className="h-4 w-4 text-[#fbbf24]" aria-hidden="true" />;
+  }
+  return <Cloud className="h-4 w-4 text-[#a9c2d0]" aria-hidden="true" />;
+}
+
 export function CrewTopBar({
   connectionState,
   crewName,
   teamCode,
   vehicleCode,
+  unreadNotifications,
+  locationLat,
+  locationLng,
+  locationLabel,
   hasMultipleWorkspaces,
   onRefresh,
+  onOpenNotifications,
   onSignOut,
 }: CrewTopBarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(true);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(t);
   }, []);
+
+  const loadWeather = (force = false, signal?: AbortSignal) => {
+    setWeatherLoading(true);
+    setWeatherError(null);
+    fetchTricityWeather(force, signal)
+      .then((payload) => {
+        if (signal?.aborted) return;
+        const picked = pickNearestWeather(payload.locations ?? [], locationLat, locationLng);
+        setWeather(picked);
+        if (!picked) setWeatherError('No weather station data returned');
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setWeatherError(err instanceof Error ? err.message : 'Provider unreachable');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setWeatherLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadWeather(false, controller.signal);
+    const interval = window.setInterval(() => loadWeather(false), 10 * 60_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locationLat, locationLng]);
 
   const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
@@ -55,14 +131,14 @@ export function CrewTopBar({
   const cleanName = crewName.replace(/\s*\[DEMO\]/gi, '');
 
   return (
-    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/95 px-4 py-3 backdrop-blur-md lg:px-5">
-      {/* Left title + connection pill */}
+    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/95 px-4 py-2.5 backdrop-blur-md lg:px-5">
+      {/* Left: Title + Operational Status */}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div className="min-w-0">
           <h1 className="truncate font-display text-base font-extrabold tracking-tight text-[#eaf7fc] sm:text-lg">
             Ambulance Crew Dashboard
           </h1>
-          <p className="truncate text-[11px] text-[#96b3c4]">
+          <p className="truncate text-[11px] text-[#91a7b6]">
             Real-Time Guidance. Safer Care.
           </p>
         </div>
@@ -82,31 +158,127 @@ export function CrewTopBar({
         </span>
       </div>
 
-      {/* Center: IST clock + honest Weather unavailable pill */}
-      <div className="hidden items-center gap-4 xl:flex">
-        <div className="text-center">
-          <p className="font-mono text-base leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {istTime}{' '}
-            <span className="text-[11px] font-semibold text-[#27e8f2]">{istZone}</span>
-          </p>
-          <p className="mt-1 text-[11px] text-[#96b3c4]">{istDate}</p>
-        </div>
+      {/* Middle: Live Sun Arc (interactive daylight timeline) + Live Weather (Open-Meteo) */}
+      <div className="order-3 flex w-full flex-wrap items-center gap-2 lg:order-none lg:w-auto lg:flex-nowrap lg:gap-2.5">
+        <CrewSunArcWidget
+          place={locationLabel ?? weather?.label ?? null}
+          latitude={locationLat ?? weather?.latitude ?? null}
+          longitude={locationLng ?? weather?.longitude ?? null}
+          timeZone={weather?.timezone || APP_TIMEZONE}
+          now={now}
+          istTime={istTime}
+          istZone={istZone}
+          istDate={istDate}
+        />
 
-        <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#17445b] bg-[#092337] px-3 py-1.5 text-[11px] text-[#96b3c4]">
-          <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Weather unavailable</span>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setWeatherOpen((p) => !p)}
+            aria-expanded={weatherOpen}
+            aria-label="Toggle weather details"
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#17445b] bg-[#0a2133] px-3 py-1.5 text-left transition-colors hover:border-[#38bfc4]/60"
+          >
+            {weather && !weatherError ? (
+              <>
+                <WeatherIcon code={weather.weatherCode} />
+                <div className="leading-tight">
+                  <p className="font-mono text-xs font-bold text-[#eaf7fc] tabular-nums">
+                    {Math.round(weather.temperatureC)}°C{' '}
+                    <span className="font-sans text-[10.5px] font-medium text-[#a9c2d0]">
+                      · {wmoWeatherLabel(weather.weatherCode)}
+                    </span>
+                  </p>
+                  <p className="font-mono text-[9.5px] text-[#91a7b6]">
+                    Wind {weather.windSpeedKph ?? '—'} km/h · RH {weather.relativeHumidityPct ?? '—'}%
+                  </p>
+                </div>
+                <ChevronDown className="h-3 w-3 text-[#91a7b6]" aria-hidden="true" />
+              </>
+            ) : weatherLoading ? (
+              <span className="text-[11px] text-[#91a7b6]">Loading weather…</span>
+            ) : (
+              <>
+                <CloudOff className="h-3.5 w-3.5 shrink-0 text-[#91a7b6]" aria-hidden="true" />
+                <span className="text-[11px] text-[#91a7b6]">Weather unavailable</span>
+              </>
+            )}
+          </button>
+
+          {weatherOpen ? (
+            <div className="absolute top-full left-0 z-40 mt-2 w-64 rounded-xl border border-[#17445b] bg-[#061a2b] p-3 text-xs shadow-2xl sm:left-auto sm:right-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#17445b]/70 pb-2">
+                <span className="font-display font-bold text-[#eaf7fc]">
+                  {weather ? weather.label : 'Regional Weather'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => loadWeather(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#17445b] px-2 py-0.5 font-mono text-[10px] text-[#7ef2f7] hover:border-[#38bfc4]"
+                >
+                  <RefreshCw className={`h-2.5 w-2.5 ${weatherLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  Retry
+                </button>
+              </div>
+              {weather ? (
+                <dl className="mt-2 space-y-1 text-[11px]">
+                  <div className="flex justify-between">
+                    <dt className="text-[#91a7b6]">Condition</dt>
+                    <dd className="font-semibold text-[#eaf7fc]">{wmoWeatherLabel(weather.weatherCode)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#91a7b6]">Temperature</dt>
+                    <dd className="font-mono text-[#eaf7fc]">{weather.temperatureC.toFixed(1)}°C</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#91a7b6]">Precipitation</dt>
+                    <dd className="font-mono text-[#eaf7fc]">{weather.precipitationMm ?? 0} mm</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#91a7b6]">Wind</dt>
+                    <dd className="font-mono text-[#eaf7fc]">{weather.windSpeedKph ?? '—'} km/h</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#91a7b6]">Updated</dt>
+                    <dd className="font-mono text-[#91a7b6]">{formatIstTime(weather.fetchedAt)}</dd>
+                  </div>
+                  <p className="mt-1.5 border-t border-[#17445b]/60 pt-1.5 font-mono text-[9.5px] text-[#91a7b6]">
+                    Source: Open-Meteo (CC BY 4.0){weather.isStaleFallback ? ' · Cached fallback' : ''}
+                  </p>
+                </dl>
+              ) : (
+                <p className="mt-2 text-[11px] text-[#ff9aa6]">
+                  {weatherError ?? 'Weather data unavailable.'}
+                </p>
+              )}
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {/* Right: refresh + crew profile dropdown */}
-      <div className="flex shrink-0 items-center gap-2.5">
+      {/* Right: Refresh + Notifications + Crew Profile */}
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={onRefresh}
           aria-label="Refresh crew workspace"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#a9c2d0] hover:border-[#27e8f2]/55 hover:text-[#27e8f2]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#0a2133] text-[#a9c2d0] hover:border-[#38bfc4]/60 hover:text-[#38bfc4]"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenNotifications}
+          aria-label={`Open notifications (${unreadNotifications} unread)`}
+          className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#0a2133] text-[#a9c2d0] hover:border-[#38bfc4]/60 hover:text-[#38bfc4]"
+        >
+          <Bell className="h-4 w-4" aria-hidden="true" />
+          {unreadNotifications > 0 ? (
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#e11d48] px-1 font-mono text-[9px] font-bold text-white">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          ) : null}
         </button>
 
         <div className="relative">
@@ -115,26 +287,26 @@ export function CrewTopBar({
             onClick={() => setMenuOpen((p) => !p)}
             aria-label="Crew profile menu"
             aria-expanded={menuOpen}
-            className="flex cursor-pointer items-center gap-2.5 rounded-full border border-[#17445b] bg-[#092337] py-1 pr-2.5 pl-1 hover:border-[#27e8f2]/50"
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-[#17445b] bg-[#0a2133] py-1 pr-2.5 pl-1 hover:border-[#38bfc4]/55"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#27e8f2]/50 bg-[#0d2b40] font-display text-[11px] font-bold text-[#eaf7fc]">
+            <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full border border-[#38bfc4]/50 bg-[#0d2b40] font-display text-[11px] font-bold text-[#eaf7fc]">
               {getInitials(cleanName)}
             </span>
             <span className="hidden text-left leading-tight sm:block">
-              <span className="block max-w-[130px] truncate text-xs font-bold text-[#eaf7fc]">
+              <span className="block max-w-[120px] truncate text-xs font-bold text-[#eaf7fc]">
                 {teamCode ?? cleanName}
               </span>
-              <span className="block font-mono text-[10px] text-[#27e8f2]">
+              <span className="block font-mono text-[10px] text-[#38bfc4]">
                 {vehicleCode ?? 'Unassigned'}
               </span>
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#96b3c4]" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-[#91a7b6]" aria-hidden="true" />
           </button>
 
           {menuOpen ? (
             <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-[#17445b] bg-[#061a2b] p-2 shadow-2xl">
               <p className="truncate px-2 py-1 text-xs font-bold text-[#eaf7fc]">{cleanName}</p>
-              <p className="px-2 pb-2 font-mono text-[10px] text-[#96b3c4]">
+              <p className="px-2 pb-2 font-mono text-[10px] text-[#91a7b6]">
                 AMBULANCE_CREW · {vehicleCode ?? 'No unit'}
               </p>
               {hasMultipleWorkspaces ? (

@@ -13,13 +13,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
-  fetchCommandCentreMapApi,
   fetchCommandCentreOverviewApi,
-  type CommandCentreMapData,
   type CommandCentreOverview,
   type GuardSeverity,
 } from '../../services/command-centre.service';
-import { TricityOperationsMap } from '../map/TricityOperationsMap';
 import { DataBarChart } from '../ui/DataBarChart';
 import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import { ErrorBanner } from '../ui/ErrorBanner';
@@ -66,7 +63,6 @@ interface TricityCommandCentreProps {
 
 export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentreProps) {
   const [overview, setOverview] = useState<CommandCentreOverview | null>(null);
-  const [mapData, setMapData] = useState<CommandCentreMapData | null>(null);
   const [selectedZoneCode, setSelectedZoneCode] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,12 +72,8 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
     setLoading(true);
     setError(null);
     try {
-      const [ov, mp] = await Promise.all([
-        fetchCommandCentreOverviewApi(signal),
-        fetchCommandCentreMapApi(undefined, signal),
-      ]);
+      const ov = await fetchCommandCentreOverviewApi(signal);
       setOverview(ov);
-      setMapData(mp);
       setAgeSeconds(0);
     } catch (err) {
       if (signal?.aborted) return;
@@ -336,15 +328,6 @@ export function TricityCommandCentre({ onNavigateSection }: TricityCommandCentre
           </div>
         </div>
       </section>
-
-      {mapData ? (
-        <TricityOperationsMap
-          data={mapData}
-          selectedZoneCode={selectedZoneCode}
-          onZoneChange={setSelectedZoneCode}
-          onInspectMission={() => onNavigateSection?.('active')}
-        />
-      ) : null}
     </div>
   );
 }

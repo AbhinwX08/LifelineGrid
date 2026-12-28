@@ -2,7 +2,6 @@ import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
-  Bell,
   FileText,
   Home,
   LogOut,
@@ -44,7 +43,6 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'records', label: 'My Health Records', icon: FileText },
   { id: 'hospitals', label: 'Nearby Hospitals', icon: MapPin },
   { id: 'contacts', label: 'Emergency Contacts', icon: Users },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -136,7 +134,7 @@ export function PatientSidebar({
             />
           </div>
 
-          <nav className={`flex flex-col gap-1.5 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Patient sections">
+          <nav className={`flex flex-col gap-2 ${collapsed ? 'lg:items-center' : 'items-start'}`} aria-label="Patient sections">
             {NAV_ITEMS.map(({ id, label, icon }) => (
               <DashboardNavPillItem
                 key={id}

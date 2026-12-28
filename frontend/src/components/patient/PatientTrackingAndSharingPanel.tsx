@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, CheckCircle2, Link2, MapPin, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, ChevronUp, Link2, MapPin, ShieldCheck, ShieldOff } from 'lucide-react';
 import {
   createPatientShareLinkApi,
   fetchNotificationPreferencesApi,
@@ -19,6 +19,7 @@ export function PatientTrackingAndSharingPanel({
   const [tracking, setTracking] = useState<PatientMissionTrackingDto | null>(null);
   const [prefs, setPrefs] = useState<PatientNotificationPreferencesDto | null>(null);
   const [newToken, setNewToken] = useState<string | null>(null);
+  const [showChannels, setShowChannels] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,7 +114,7 @@ export function PatientTrackingAndSharingPanel({
               Confirmed Status
             </p>
             <p className="font-bold text-[#eaf7fc]">{tracking.statusLabel}</p>
-            <ul className="space-y-1 text-[#cde3ee]">
+            <ul className="space-y-1.5 text-[#cde3ee]">
               <li>
                 Ambulance:{' '}
                 <strong>
@@ -129,10 +130,6 @@ export function PatientTrackingAndSharingPanel({
                 </strong>
               </li>
               <li>
-                Location Freshness: <strong>{tracking.location.freshness}</strong> —{' '}
-                {tracking.location.explanation}
-              </li>
-              <li>
                 ETA:{' '}
                 <strong>
                   {tracking.eta.available &&
@@ -140,8 +137,11 @@ export function PatientTrackingAndSharingPanel({
                   tracking.eta.etaMaxSeconds !== null
                     ? `${Math.max(1, Math.round(tracking.eta.etaMinSeconds / 60))}–${Math.max(2, Math.round(tracking.eta.etaMaxSeconds / 60))} min`
                     : 'Unavailable'}
-                </strong>{' '}
-                <span className="text-[#88aec2]">({tracking.eta.note})</span>
+                </strong>
+              </li>
+              <li className="text-[11px] text-[#88aec2]">
+                Live location: <span className="font-semibold text-[#b9d6e4]">{tracking.location.freshness}</span>
+                {tracking.location.freshness === 'UNAVAILABLE' ? ' (not shown yet)' : ''}
               </li>
             </ul>
           </div>
@@ -212,14 +212,28 @@ export function PatientTrackingAndSharingPanel({
       )}
 
       {prefs && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#17445b]/70 pt-3 text-[11px] text-[#a9c2d0]">
-          <Bell className="h-3.5 w-3.5 text-[#ffd38f]" aria-hidden="true" />
-          <span>
-            Channels: In-app <strong>{prefs.channels.inApp}</strong> · Email{' '}
-            <strong>{prefs.channels.email}</strong> · SMS <strong>{prefs.channels.sms}</strong> ·
-            Push <strong>{prefs.channels.push}</strong>
-          </span>
-          <span className="text-[#88aec2]">— {prefs.note}</span>
+        <div className="border-t border-[#17445b]/70 pt-2.5 text-[11px] text-[#a9c2d0]">
+          <button
+            type="button"
+            onClick={() => setShowChannels((prev) => !prev)}
+            aria-expanded={showChannels}
+            className="flex cursor-pointer items-center gap-1.5 font-medium text-[#cde3ee] hover:text-white"
+          >
+            <Bell className="h-3.5 w-3.5 text-[#ffd38f]" aria-hidden="true" />
+            <span>Notification delivery details (In-app {prefs.channels.inApp})</span>
+            {showChannels ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+          {showChannels ? (
+            <p className="mt-1.5 pl-5 text-[11px] text-[#9ebcd0]">
+              In-app: <strong>{prefs.channels.inApp}</strong> · Email:{' '}
+              <strong>{prefs.channels.email}</strong> · SMS: <strong>{prefs.channels.sms}</strong> ·
+              Push: <strong>{prefs.channels.push}</strong> — {prefs.note}
+            </p>
+          ) : null}
         </div>
       )}
     </section>

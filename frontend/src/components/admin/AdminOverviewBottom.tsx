@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, BarChart3, Clock } from 'lucide-react';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
 import { formatIstTime } from '../../utils/datetime';
 import type {
   AdminAlertRow,
@@ -25,6 +26,8 @@ export function AdminOverviewBottom({
   onOpenAlerts,
 }: AdminOverviewBottomProps) {
   const [chartTab, setChartTab] = useState<'referrals' | 'missions'>('referrals');
+  const [showAllAudit, setShowAllAudit] = useState(false);
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
 
   const bars =
     chartTab === 'referrals'
@@ -117,26 +120,34 @@ export function AdminOverviewBottom({
         {auditEvents.length === 0 ? (
           <p className="mt-4 text-xs text-[#96b3c4]">No audit events recorded yet.</p>
         ) : (
-          <ul tabIndex={0} aria-label="Recent audit events" className="mt-3 max-h-[210px] space-y-2.5 overflow-y-auto pr-1">
-            {auditEvents.slice(0, 20).map((ev) => (
-              <li key={ev.id} className="flex items-start gap-2.5 text-xs">
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#27e8f2]" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-2">
-                    <span className="truncate font-mono text-[11px] font-bold text-[#eaf7fc]">
-                      {ev.action}
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
-                      {formatIstTime(ev.event_timestamp)}
-                    </span>
+          <>
+            <ul tabIndex={0} aria-label="Recent audit events" className="mt-3 max-h-[210px] space-y-2.5 overflow-y-auto pr-1">
+              {(showAllAudit ? auditEvents.slice(0, 20) : auditEvents.slice(0, 5)).map((ev) => (
+                <li key={ev.id} className="flex items-start gap-2.5 text-xs">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#27e8f2]" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex justify-between gap-2">
+                      <span className="truncate font-mono text-[11px] font-bold text-[#eaf7fc]">
+                        {ev.action}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
+                        {formatIstTime(ev.event_timestamp)}
+                      </span>
+                    </div>
+                    <p className="truncate text-[10px] text-[#a9c2d0]">
+                      {ev.entity_type} · {ev.actor_role ?? 'SYSTEM'}
+                    </p>
                   </div>
-                  <p className="truncate text-[10px] text-[#a9c2d0]">
-                    {ev.entity_type} · {ev.actor_role ?? 'SYSTEM'}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+            <ShowMoreToggle
+              expanded={showAllAudit}
+              onToggle={() => setShowAllAudit((prev) => !prev)}
+              totalCount={Math.min(auditEvents.length, 20)}
+              initialCount={5}
+            />
+          </>
         )}
       </section>
 
@@ -159,22 +170,30 @@ export function AdminOverviewBottom({
         {alerts.length === 0 ? (
           <p className="mt-4 text-xs text-[#7ef2d4]">No active alerts reported.</p>
         ) : (
-          <ul tabIndex={0} aria-label="Active alerts" className="mt-3 max-h-[210px] space-y-2 overflow-y-auto pr-1">
-            {alerts.slice(0, 20).map((al) => {
-              const sevClass =
-                al.severity === 'CRITICAL' || al.severity === 'HIGH'
-                  ? 'border-[#ff4d61]/45 bg-[#2a161c]/70 text-[#fecdd3]'
-                  : 'border-[#ffb547]/45 bg-[#2a2114]/70 text-[#fde68a]';
-              return (
-                <li key={al.id} className={`rounded-xl border px-3 py-2 text-[11px] ${sevClass}`}>
-                  <p className="truncate font-bold">{al.title}</p>
-                  <p className="mt-0.5 truncate font-mono text-[9px] opacity-85">
-                    [{al.severity}] {al.source}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul tabIndex={0} aria-label="Active alerts" className="mt-3 max-h-[210px] space-y-2 overflow-y-auto pr-1">
+              {(showAllAlerts ? alerts.slice(0, 20) : alerts.slice(0, 5)).map((al) => {
+                const sevClass =
+                  al.severity === 'CRITICAL' || al.severity === 'HIGH'
+                    ? 'border-[#ff4d61]/45 bg-[#2a161c]/70 text-[#fecdd3]'
+                    : 'border-[#ffb547]/45 bg-[#2a2114]/70 text-[#fde68a]';
+                return (
+                  <li key={al.id} className={`rounded-xl border px-3 py-2 text-[11px] ${sevClass}`}>
+                    <p className="truncate font-bold">{al.title}</p>
+                    <p className="mt-0.5 truncate font-mono text-[9px] opacity-85">
+                      [{al.severity}] {al.source}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+            <ShowMoreToggle
+              expanded={showAllAlerts}
+              onToggle={() => setShowAllAlerts((prev) => !prev)}
+              totalCount={Math.min(alerts.length, 20)}
+              initialCount={5}
+            />
+          </>
         )}
       </section>
     </div>

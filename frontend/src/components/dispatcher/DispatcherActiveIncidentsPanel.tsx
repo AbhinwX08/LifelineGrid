@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Activity, ArrowRight, MapPin, ShieldAlert, Truck } from 'lucide-react';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
 import type { MapMission } from '../../services/command-centre.service';
 
 interface DispatcherActiveIncidentsPanelProps {
@@ -53,6 +54,7 @@ export function DispatcherActiveIncidentsPanel({
   onViewAll,
 }: DispatcherActiveIncidentsPanelProps) {
   const [filter, setFilter] = useState<'ALL' | 'ESCALATED' | 'UNASSIGNED'>('ALL');
+  const [showAllIncidents, setShowAllIncidents] = useState(false);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -68,7 +70,8 @@ export function DispatcherActiveIncidentsPanel({
     });
   }, [missions, filter, searchQuery]);
 
-  const visible = filtered.slice(0, 40);
+  const capped = filtered.slice(0, 40);
+  const visible = showAllIncidents ? capped : capped.slice(0, 8);
 
   return (
     <section className="lg-dispatch-panel flex h-full min-w-0 flex-col p-3.5">
@@ -112,8 +115,18 @@ export function DispatcherActiveIncidentsPanel({
           <Activity className="h-6 w-6 text-[#96b3c4]" aria-hidden="true" />
           <p className="mt-2 text-xs font-semibold text-[#eaf7fc]">No matching incidents</p>
           <p className="mt-1 text-[11px] text-[#96b3c4]">Try clearing the search or filter.</p>
+          {filter !== 'ALL' ? (
+            <button
+              type="button"
+              onClick={() => setFilter('ALL')}
+              className="mt-3 cursor-pointer rounded-full border border-[#27e8f2]/50 bg-[#0d2b40] px-3 py-1 text-[10px] font-semibold text-[#27e8f2] hover:bg-[#133b56]"
+            >
+              Reset Filter
+            </button>
+          ) : null}
         </div>
       ) : (
+        <>
         <div className="space-y-2 overflow-y-auto pr-0.5" style={{ maxHeight: '420px' }}>
           {visible.map((m) => {
             const sev = severityMeta(m);
@@ -170,6 +183,13 @@ export function DispatcherActiveIncidentsPanel({
             );
           })}
         </div>
+        <ShowMoreToggle
+          expanded={showAllIncidents}
+          onToggle={() => setShowAllIncidents((prev) => !prev)}
+          totalCount={capped.length}
+          initialCount={8}
+        />
+        </>
       )}
     </section>
   );

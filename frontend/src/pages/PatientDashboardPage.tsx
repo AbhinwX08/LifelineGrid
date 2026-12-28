@@ -71,6 +71,16 @@ export function PatientDashboardPage() {
   );
   const [notifications, setNotifications] = useState<PatientNotificationRecord[]>([]);
   const [deliveryMode, setDeliveryMode] = useState('IN_APP_ONLY');
+  const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(null);
+  const readStorageKey = `lg_patient_read_notifs_${user?.id ?? 'anon'}`;
+  const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(readStorageKey);
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
   const [vitals, setVitals] = useState<PatientVitalsLatestPayload | null>(null);
   const [vitalsError, setVitalsError] = useState<string | null>(null);
 
@@ -208,10 +218,53 @@ export function PatientDashboardPage() {
     navigate('/login', { replace: true });
   };
 
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setReadNotificationIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        try {
+          localStorage.setItem(readStorageKey, JSON.stringify([...next]));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [readStorageKey]
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    const next = new Set(notifications.map((n) => n.id));
+    setReadNotificationIds(next);
+    try {
+      localStorage.setItem(readStorageKey, JSON.stringify([...next]));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [notifications, readStorageKey]);
+
+  const handleNotificationClick = useCallback((n: PatientNotificationRecord) => {
+    const text = `${n.title} ${n.message}`.toLowerCase();
+    if (text.includes('hospital') || text.includes('referral')) {
+      setActiveSection('hospitals');
+    } else if (text.includes('contact') || text.includes('family')) {
+      setActiveSection('contacts');
+    } else if (text.includes('vital') || text.includes('record')) {
+      setActiveSection('records');
+    } else {
+      setActiveSection('emergency');
+    }
+  }, []);
+
   const activeMission =
     missions.find((m) => !TERMINAL_STAGES.has(m.canonicalStage)) ?? null;
   const displayName = profile?.display_name ?? user?.displayName ?? 'Patient';
-  const unreadCount = notifications.length;
+  const unreadCount = notifications.reduce(
+    (acc, n) => acc + (readNotificationIds.has(n.id) ? 0 : 1),
+    0
+  );
 
   return (
     <div className="lg-patient-shell flex min-h-screen flex-col lg:flex-row">
@@ -232,8 +285,12 @@ export function PatientDashboardPage() {
           connectionState={connectionState}
           connectionLabel={connectionLabel}
           unreadCount={unreadCount}
+          notifications={notifications}
+          readNotificationIds={readNotificationIds}
+          onMarkNotificationRead={markNotificationRead}
+          onMarkAllNotificationsRead={markAllNotificationsRead}
+          onNotificationClick={handleNotificationClick}
           onEmergencySupport={() => setActiveSection('emergency')}
-          onOpenNotifications={() => setActiveSection('notifications')}
           onOpenSettings={() => setActiveSection('settings')}
         />
 
@@ -271,6 +328,10 @@ export function PatientDashboardPage() {
                   locationProvided={locationProvided}
                   onRequestLocation={handleRequestLocation}
                   onViewAll={() => setActiveSection('hospitals')}
+                  onSelectHospital={(hospitalId) => {
+                    setSelectedHospitalId(hospitalId);
+                    setActiveSection('hospitals');
+                  }}
                 />
                 <div className="md:col-span-2 xl:col-span-1">
                   <PatientCareOrbitCard
@@ -323,7 +384,7 @@ export function PatientDashboardPage() {
                     .catch(() => undefined);
                 }}
               />
-              <PatientRecordsView missions={missions} />
+              <PatientRecordsView missions={missions} hasVitals={Boolean(vitals?.hasReadings)} />
             </div>
           ) : null}
 
@@ -332,6 +393,8 @@ export function PatientDashboardPage() {
               hospitals={hospitals}
               routingNote={routingNote}
               onRequestLocation={handleRequestLocation}
+              selectedHospitalId={selectedHospitalId}
+              onSelectHospital={setSelectedHospitalId}
             />
           ) : null}
 

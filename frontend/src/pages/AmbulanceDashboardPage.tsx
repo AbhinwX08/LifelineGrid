@@ -36,12 +36,13 @@ import {
 } from '../services/trustnet.service';
 import { CrewSidebar, type CrewSectionId } from '../components/crew/CrewSidebar';
 import { CrewTopBar, type CrewConnectionLabel } from '../components/crew/CrewTopBar';
-import { CrewMissionAndPatientCards } from '../components/crew/CrewMissionAndPatientCards';
+import { CrewMissionKpiRibbon } from '../components/crew/CrewMissionKpiRibbon';
 import { CrewBodyAndVitalsPanel } from '../components/crew/CrewBodyAndVitalsPanel';
 import { CrewMissionMapPanel } from '../components/crew/CrewMissionMapPanel';
 import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
 import { CrewBottomRow } from '../components/crew/CrewBottomRow';
 import { CrewClinicalCoordinationPanel } from '../components/crew/CrewClinicalCoordinationPanel';
+import type { PatientVitalsLatestPayload } from '../services/vitals.service';
 import '../styles/crew-dashboard.css';
 
 export function AmbulanceDashboardPage() {
@@ -52,6 +53,7 @@ export function AmbulanceDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [workspace, setWorkspace] = useState<CrewWorkspacePayload | null>(null);
+  const [latestVitals, setLatestVitals] = useState<PatientVitalsLatestPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +95,10 @@ export function AmbulanceDashboardPage() {
   }, []);
 
   const missionId = workspace?.activeMission?.id ?? null;
+
+  useEffect(() => {
+    setLatestVitals(null);
+  }, [missionId]);
   const { state: sseState } = useMissionSse(missionId, () => {
     void loadWorkspace();
   });
@@ -202,8 +208,13 @@ export function AmbulanceDashboardPage() {
           crewName={workspace?.crew.displayName ?? user?.displayName ?? 'Crew Member'}
           teamCode={workspace?.crew.crewCode ?? null}
           vehicleCode={workspace?.vehicle?.vehicleCode ?? null}
+          unreadNotifications={unreadCount}
+          locationLat={mission?.pickup.latitude ?? workspace?.vehicle?.latitude ?? null}
+          locationLng={mission?.pickup.longitude ?? workspace?.vehicle?.longitude ?? null}
+          locationLabel={mission?.pickup.locationLabel ?? null}
           hasMultipleWorkspaces={(user?.memberships.length ?? 0) > 1}
           onRefresh={() => void loadWorkspace()}
+          onOpenNotifications={() => setActiveSection('communication')}
           onSignOut={() => void handleSignOut()}
         />
 
@@ -237,19 +248,25 @@ export function AmbulanceDashboardPage() {
               Loading Ambulance Crew Dashboard…
             </div>
           ) : activeSection === 'home' ? (
-            /* 1. FIELD HOME — mirrors uploaded reference composition */
+            /* 1. FIELD HOME — mirrors Screenshot 2 reference hierarchy */
             <div className="space-y-4">
-              <div className="grid min-w-0 gap-4 xl:grid-cols-[268px_minmax(0,1fr)_minmax(340px,1.25fr)]">
-                <CrewMissionAndPatientCards
-                  mission={mission}
-                  vehicleCode={workspace.vehicle?.vehicleCode ?? null}
-                  onViewMissionDetails={() => setActiveSection('mission')}
-                  onViewRoute={() => setActiveSection('navigation')}
-                  onViewPatientDetails={() => setActiveSection('patient')}
-                  onViewShiftStatus={() => setActiveSection('settings')}
-                />
+              <CrewMissionKpiRibbon
+                mission={mission}
+                vehicleCode={workspace.vehicle?.vehicleCode ?? null}
+                operationalStatus={workspace.vehicle?.operationalStatus ?? null}
+                onOpenMission={() => setActiveSection('mission')}
+                onOpenMap={() => setActiveSection('navigation')}
+                onOpenCrew={() => setActiveSection('settings')}
+              />
 
-                <CrewBodyAndVitalsPanel />
+              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,0.98fr)_minmax(0,1.22fr)]">
+                <div id="crew-vitals-panel" className="min-w-0">
+                  <CrewBodyAndVitalsPanel
+                    mission={mission}
+                    onViewPatientDetails={() => setActiveSection('patient')}
+                    onVitalsChange={setLatestVitals}
+                  />
+                </div>
 
                 <CrewMissionMapPanel mission={mission} vehicle={workspace.vehicle} compact />
               </div>
@@ -257,6 +274,7 @@ export function AmbulanceDashboardPage() {
               <CrewBottomRow
                 mission={mission}
                 workspace={workspace}
+                vitals={latestVitals}
                 actionBusy={actionBusy}
                 onAcknowledge={() =>
                   mission &&
@@ -295,6 +313,12 @@ export function AmbulanceDashboardPage() {
                 }}
                 onOpenEscalate={() => setEscalateOpen(true)}
                 onOpenMissionDetails={() => setActiveSection('mission')}
+                onOpenPatient={() => setActiveSection('patient')}
+                onOpenVitals={() => {
+                  document.getElementById('crew-vitals-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }}
+                onOpenCrew={() => setActiveSection('settings')}
+                onOpenClinicalCoordination={() => setActiveSection('clinical-coordination')}
               />
             </div>
           ) : activeSection === 'mission' ? (

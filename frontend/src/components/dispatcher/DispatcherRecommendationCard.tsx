@@ -1,15 +1,54 @@
-import { useState } from 'react';
-import { ArrowRight, CheckCircle2, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-react';
 import {
   acceptRecommendationApi,
   evaluateMissionRecommendationsApi,
+  type RecommendationCandidateItem,
   type RecommendationSnapshot,
 } from '../../services/allocation.service';
 import type { MapMission } from '../../services/command-centre.service';
+import { formatIstTime } from '../../utils/datetime';
+import { Ambulance3DViewer, type AmbulanceVisualStatus } from './Ambulance3DViewer';
 
 interface DispatcherRecommendationCardProps {
   selectedMission: MapMission | null;
   onDispatched: () => void;
+}
+
+function candidateVisualStatus(
+  candidate: RecommendationCandidateItem | null,
+  mission: MapMission | null,
+  hasZeroEligibleEvaluation: boolean
+): AmbulanceVisualStatus {
+  if (candidate) {
+    if (!candidate.isEligible) {
+      if (candidate.readinessFreshnessState === 'SUSPENDED') return 'UNAVAILABLE';
+      return 'VERIFICATION_REQUIRED';
+    }
+    return 'AVAILABLE';
+  }
+  if (mission?.assignedAmbulanceCode) {
+    if (
+      mission.canonicalStage === 'EN_ROUTE_TO_PATIENT' ||
+      mission.canonicalStage === 'EN_ROUTE_TO_HOSPITAL'
+    ) {
+      return 'EN_ROUTE';
+    }
+    return 'ASSIGNED';
+  }
+  if (hasZeroEligibleEvaluation) {
+    return 'UNAVAILABLE';
+  }
+  return 'PREVIEW';
 }
 
 export function DispatcherRecommendationCard({
@@ -17,47 +56,97 @@ export function DispatcherRecommendationCard({
   onDispatched,
 }: DispatcherRecommendationCardProps) {
   const [snapshot, setSnapshot] = useState<RecommendationSnapshot | null>(null);
+  const [selectedCandId, setSelectedCandId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmStep, setConfirmStep] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const topCandidate =
-    snapshot?.missionId === selectedMission?.id
-      ? snapshot?.candidates.find((c) => c.isEligible && c.rankPosition === 1) ??
-        snapshot?.candidates.find((c) => c.isEligible) ??
-        null
+  // Guard against stale async responses when rapidly switching incidents
+  const evalSeqRef = useRef(0);
+
+  // Clear stale transient state whenever the selected incident changes
+  useEffect(() => {
+    evalSeqRef.current += 1;
+    setLoading(false);
+    setSelectedCandId(null);
+    setConfirmStep(false);
+    setDetailsOpen(false);
+    setError(null);
+    setSuccessMsg(null);
+  }, [selectedMission?.id]);
+
+  const activeSnapshot =
+    snapshot && selectedMission && snapshot.missionId === selectedMission.id
+      ? snapshot
       : null;
+
+  const eligibleCandidates = useMemo(
+    () =>
+      activeSnapshot
+        ? activeSnapshot.candidates
+            .filter((c) => c.isEligible)
+            .sort((a, b) => (a.rankPosition ?? 999) - (b.rankPosition ?? 999))
+        : [],
+    [activeSnapshot]
+  );
+
+  const focusedCandidate =
+    eligibleCandidates.find((c) => c.candidateId === selectedCandId) ??
+    eligibleCandidates[0] ??
+    null;
+
+  // Summarize actual backend failed gates when 0 units are eligible
+  const gateBreakdown = useMemo(() => {
+    if (!activeSnapshot || activeSnapshot.eligibleCount > 0) return [];
+    const counts = new Map<string, number>();
+    for (const c of activeSnapshot.candidates) {
+      for (const code of c.failedGateCodes ?? []) {
+        counts.set(code, (counts.get(code) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+  }, [activeSnapshot]);
 
   async function handleEvaluate() {
     if (!selectedMission) return;
+    const reqId = ++evalSeqRef.current;
+    const missionId = selectedMission.id;
     setLoading(true);
     setError(null);
     setSuccessMsg(null);
     try {
-      const res = await evaluateMissionRecommendationsApi(selectedMission.id);
+      const res = await evaluateMissionRecommendationsApi(missionId);
+      if (evalSeqRef.current !== reqId) return; // stale response discarded
       setSnapshot(res);
+      setSelectedCandId(null);
     } catch (err) {
+      if (evalSeqRef.current !== reqId) return;
       setError(err instanceof Error ? err.message : 'Unable to evaluate recommendations.');
     } finally {
-      setLoading(false);
+      if (evalSeqRef.current === reqId) setLoading(false);
     }
   }
 
   async function handleConfirmDispatch() {
-    if (!selectedMission || !snapshot || !topCandidate) return;
+    if (!selectedMission || !activeSnapshot || !focusedCandidate) return;
     setConfirming(true);
     setError(null);
     setSuccessMsg(null);
     try {
       const res = await acceptRecommendationApi(
         selectedMission.id,
-        snapshot.recommendationId,
-        topCandidate.ambulanceId
+        activeSnapshot.recommendationId,
+        focusedCandidate.ambulanceId
       );
       setSuccessMsg(
-        `Assigned ${res.vehicleCode ?? topCandidate.vehicleCode} to ${selectedMission.missionCode}.`
+        `Assigned ${res.vehicleCode ?? focusedCandidate.vehicleCode} to ${selectedMission.missionCode}.`
       );
+      setConfirmStep(false);
       onDispatched();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Dispatch confirmation failed.');
@@ -66,42 +155,110 @@ export function DispatcherRecommendationCard({
     }
   }
 
+  const hasZeroEligibleEvaluation = Boolean(
+    activeSnapshot && activeSnapshot.eligibleCount === 0
+  );
+  const viewerStatus = candidateVisualStatus(
+    focusedCandidate,
+    selectedMission,
+    hasZeroEligibleEvaluation
+  );
+  const viewerCode =
+    focusedCandidate?.vehicleCode ?? selectedMission?.assignedAmbulanceCode ?? null;
+  const viewerMetadata = focusedCandidate
+    ? {
+        typeCode: focusedCandidate.ambulanceTypeCode,
+        readiness: focusedCandidate.readinessFreshnessState,
+        zone: selectedMission?.zoneName ?? null,
+      }
+    : selectedMission?.assignedAmbulanceCode
+      ? {
+          typeCode: null,
+          readiness: 'ASSIGNED',
+          zone: selectedMission.zoneName,
+        }
+      : null;
+
   return (
-    <section className="lg-dispatch-panel-elevated flex flex-col p-4">
+    <section className="lg-dispatch-panel-elevated flex flex-col p-3.5">
+      {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-[#eaf7fc]">
-          <Sparkles className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
-          <span>Dispatch Recommendation</span>
-        </h2>
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-1.5 font-display text-[13px] font-bold text-[#eaf7fc]">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#27e8f2]" aria-hidden="true" />
+            <span className="truncate">Dispatch Advisor</span>
+          </h2>
+          {activeSnapshot?.evaluatedAt ? (
+            <p className="font-mono text-[9px] text-[#7fa0b3]">
+              Evaluated {formatIstTime(activeSnapshot.evaluatedAt)} · Sim/DB
+            </p>
+          ) : null}
+        </div>
         {selectedMission ? (
           <button
             type="button"
             disabled={loading}
             onClick={() => void handleEvaluate()}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/45 bg-[#00d5e8]/12 px-2 py-0.5 text-[10px] font-bold text-[#27e8f2] hover:bg-[#00d5e8]/22 disabled:opacity-50"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-[#27e8f2]/45 bg-[#00d5e8]/12 px-2.5 py-1 text-[10px] font-bold text-[#27e8f2] hover:bg-[#00d5e8]/22 disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{snapshot?.missionId === selectedMission.id ? 'Re-run' : 'Evaluate'}</span>
+            <span>{activeSnapshot ? 'Re-run' : 'Evaluate'}</span>
           </button>
         ) : null}
       </div>
 
-      {/* Sleek Dark 3D Ambulance Product Render */}
-      <div className="mt-3 overflow-hidden rounded-xl border border-[#17445b] bg-[#092337]">
-        <img
-          src="/assets/dispatcher/ambulance-3d.jpg"
-          alt="3D ambulance unit visual"
-          className="h-[124px] w-full scale-x-[-1] object-contain object-center"
+      {/* Compact Selected-Incident Context Summary */}
+      {selectedMission ? (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[#17445b]/80 bg-[#041421]/80 px-2.5 py-1.5 font-mono text-[9.5px]">
+          <div className="min-w-0">
+            <p className="truncate font-bold text-[#27e8f2]">{selectedMission.missionCode}</p>
+            <p className="truncate text-[#9eb8c7]">
+              {selectedMission.canonicalStage.replaceAll('_', ' ')} · {selectedMission.zoneName}
+            </p>
+          </div>
+          {selectedMission.hasActiveEscalation ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#ff4d61]/45 bg-[#ff4d61]/15 px-1.5 py-0.5 text-[8.5px] font-bold text-[#ff9aa6]">
+              <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+              Escalated
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Genuine Interactive Three.js 3D Ambulance Viewer */}
+      <div className="mt-2.5">
+        <Ambulance3DViewer
+          vehicleCode={viewerCode}
+          status={viewerStatus}
+          label={selectedMission ? selectedMission.missionCode : 'SELECT INCIDENT'}
+          metadata={viewerMetadata}
         />
       </div>
 
       {error ? (
-        <p role="alert" className="mt-2.5 rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-2.5 py-1.5 text-[11px] text-[#ff9aa6]">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="mt-2.5 space-y-1.5 rounded-lg border border-[#ff4d61]/45 bg-[#ff4d61]/15 px-2.5 py-2 text-[11px] text-[#ff9aa6]"
+        >
+          <p className="font-semibold">Evaluation failed</p>
+          <p className="text-[10.5px] opacity-90">{error}</p>
+          {selectedMission ? (
+            <button
+              type="button"
+              onClick={() => void handleEvaluate()}
+              className="cursor-pointer rounded border border-[#ff4d61]/50 px-2 py-0.5 text-[10px] font-semibold text-white"
+            >
+              Retry Evaluation
+            </button>
+          ) : null}
+        </div>
       ) : null}
+
       {successMsg ? (
-        <p role="status" className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-[#00c99a]/40 bg-[#00c99a]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#7ef2d4]">
+        <p
+          role="status"
+          className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-[#00c99a]/40 bg-[#00c99a]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#7ef2d4]"
+        >
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </p>
@@ -109,68 +266,150 @@ export function DispatcherRecommendationCard({
 
       {!selectedMission ? (
         <p className="mt-3 text-center text-[11px] text-[#96b3c4]">
-          Select an active incident on the left or map to run eligibility-first recommendations.
+          Select an incident to evaluate.
         </p>
-      ) : topCandidate ? (
-        <div className="mt-3 space-y-2.5">
+      ) : focusedCandidate ? (
+        <div className="mt-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold text-[#eaf7fc]">
-              {topCandidate.vehicleCode} ({topCandidate.ambulanceTypeCode})
+              {focusedCandidate.vehicleCode} ({focusedCandidate.ambulanceTypeCode})
             </span>
-            <span className="rounded-full border border-[#00c99a]/50 bg-[#00c99a]/18 px-2 py-0.5 text-[10px] font-bold text-[#7ef2d4]">
-              Eligible #1
+            <span className="rounded-full border border-[#00c99a]/50 bg-[#00c99a]/18 px-2 py-0.5 text-[9.5px] font-bold text-[#7ef2d4]">
+              Eligible #{focusedCandidate.rankPosition ?? 1}
             </span>
           </div>
 
-          <dl className="space-y-1.5 border-y border-[#17445b] py-2 text-[11px]">
-            <div className="flex justify-between gap-2">
-              <dt className="text-[#96b3c4]">ETA Estimate</dt>
+          {/* Multiple eligible candidate switcher */}
+          {eligibleCandidates.length > 1 ? (
+            <div className="flex flex-wrap gap-1">
+              {eligibleCandidates.slice(0, 3).map((c) => (
+                <button
+                  key={c.candidateId}
+                  type="button"
+                  onClick={() => setSelectedCandId(c.candidateId)}
+                  className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                    c.candidateId === focusedCandidate.candidateId
+                      ? 'border-[#27e8f2] bg-[#0e4255] text-white'
+                      : 'border-[#17445b] text-[#96b3c4]'
+                  }`}
+                >
+                  {c.vehicleCode}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <dl className="grid grid-cols-2 gap-1.5 text-[10px]">
+            <div className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1">
+              <dt className="text-[#7fa0b3]">ETA</dt>
               <dd className="font-mono font-semibold text-[#eaf7fc]">
-                {topCandidate.etaMaxSeconds != null
-                  ? `~${Math.max(1, Math.round(topCandidate.etaMaxSeconds / 60))} min (${topCandidate.isSimulatedEta ? 'SIM' : 'EST'})`
+                {focusedCandidate.etaMaxSeconds != null
+                  ? `~${Math.max(1, Math.round(focusedCandidate.etaMaxSeconds / 60))}m ${focusedCandidate.isSimulatedEta ? 'SIM' : 'EST'}`
                   : 'Unavailable'}
               </dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-[#96b3c4]">TRUSTNET</dt>
-              <dd className="font-mono font-semibold text-[#7ef2d4]">
-                {topCandidate.readinessFreshnessState}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-[#96b3c4]">Coverage Guard</dt>
-              <dd className="font-semibold text-[#eaf7fc]">
-                {topCandidate.reserveBreached ? 'Reserve Warning' : 'Within Reserve'}
+            <div className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1">
+              <dt className="text-[#7fa0b3]">TRUSTNET</dt>
+              <dd className="truncate font-mono font-semibold text-[#7ef2d4]">
+                {focusedCandidate.readinessFreshnessState}
               </dd>
             </div>
           </dl>
 
           <button
             type="button"
-            disabled={confirming || topCandidate.reserveBreached}
-            onClick={() => void handleConfirmDispatch()}
-            className="lg-dispatch-btn-cyan inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setDetailsOpen((p) => !p)}
+            aria-expanded={detailsOpen}
+            className="flex w-full cursor-pointer items-center justify-between text-[10px] font-semibold text-[#7cd4e0] hover:text-white"
           >
-            <span>{confirming ? 'Dispatching…' : 'Confirm Dispatch'}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Why this unit?</span>
+            {detailsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </button>
-          <p className="text-center text-[9px] text-[#96b3c4]">
-            Human-authorized • Revalidates eligibility transactionally
-          </p>
+
+          {detailsOpen ? (
+            <div className="rounded-lg border border-[#17445b] bg-[#041421] p-2 text-[10px] text-[#a9c2d0]">
+              <p>{focusedCandidate.recommendationExplanation ?? 'Passed all mandatory readiness gates.'}</p>
+              <p className="mt-1 font-mono text-[9px] text-[#7fa0b3]">
+                Coverage: {focusedCandidate.reserveBreached ? 'Reserve Warning' : 'Within Reserve'}
+              </p>
+            </div>
+          ) : null}
+
+          {confirmStep ? (
+            <div className="space-y-1.5 rounded-lg border border-[#27e8f2]/45 bg-[#062436] p-2">
+              <p className="text-[10px] font-semibold text-[#eaf7fc]">
+                Authorize assigning{' '}
+                <strong className="font-mono text-[#27e8f2]">
+                  {focusedCandidate.vehicleCode}
+                </strong>{' '}
+                to{' '}
+                <strong className="font-mono text-[#27e8f2]">
+                  {selectedMission.missionCode}
+                </strong>
+                ?
+              </p>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={confirming || focusedCandidate.reserveBreached}
+                  onClick={() => void handleConfirmDispatch()}
+                  className="lg-dispatch-btn-cyan inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-extrabold disabled:opacity-50"
+                >
+                  <span>{confirming ? 'Dispatching…' : 'Confirm Assignment'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={confirming}
+                  onClick={() => setConfirmStep(false)}
+                  className="cursor-pointer rounded-full border border-[#17445b] px-2.5 py-1.5 text-[11px] font-semibold text-[#9eb8c7] hover:text-white"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={confirming || focusedCandidate.reserveBreached}
+              onClick={() => setConfirmStep(true)}
+              className="lg-dispatch-btn-cyan inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>Review &amp; Confirm Dispatch</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
-      ) : snapshot?.missionId === selectedMission.id ? (
-        <div className="mt-3 rounded-xl border border-[#ffb547]/40 bg-[#ffb547]/10 p-3 text-[11px] text-[#ffd38f]">
+      ) : activeSnapshot ? (
+        <div className="mt-2.5 space-y-2 rounded-xl border border-[#ffb547]/40 bg-[#ffb547]/10 p-2.5 text-[10.5px] text-[#ffd38f]">
           <p className="flex items-center gap-1.5 font-bold">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>No Eligible Ambulance</span>
           </p>
-          <p className="mt-1 opacity-90">
-            {snapshot.excludedCount} unit(s) excluded by mandatory TRUSTNET / readiness gates.
+          <p className="text-[10px] opacity-90">
+            {activeSnapshot.excludedCount} units failed readiness gates.
           </p>
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((p) => !p)}
+            aria-expanded={detailsOpen}
+            className="inline-flex cursor-pointer items-center gap-1 font-mono text-[9.5px] font-bold text-[#fde68a] underline underline-offset-2"
+          >
+            <span>{detailsOpen ? 'Hide Details' : 'View Details →'}</span>
+          </button>
+          {detailsOpen && gateBreakdown.length > 0 ? (
+            <ul className="space-y-1 border-t border-[#ffb547]/30 pt-2 font-mono text-[9.5px]">
+              {gateBreakdown.map(([code, count]) => (
+                <li key={code} className="flex justify-between gap-2">
+                  <span className="truncate text-[#fde68a]">{code.replaceAll('_', ' ')}</span>
+                  <span className="shrink-0 font-bold text-white">{count}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : (
-        <div className="mt-3 space-y-2 text-center">
-          <p className="font-mono text-[11px] text-[#a9c2d0]">
+        <div className="mt-2.5 space-y-2 text-center">
+          <p className="font-mono text-[10.5px] text-[#a9c2d0]">
             Selected: <strong className="text-[#27e8f2]">{selectedMission.missionCode}</strong>
           </p>
           <button
@@ -179,7 +418,7 @@ export function DispatcherRecommendationCard({
             onClick={() => void handleEvaluate()}
             className="lg-dispatch-btn-cyan inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold disabled:opacity-60"
           >
-            <span>{loading ? 'Evaluating…' : 'Run Eligibility Engine'}</span>
+            <span>{loading ? 'Evaluating…' : 'Evaluate Resources'}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>

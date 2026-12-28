@@ -17,6 +17,9 @@ import {
 import { useMissionSse } from '../../hooks/useMissionSse';
 import type { WorkspaceType } from '../../types/auth';
 import { LoadingState } from '../ui/LoadingState';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+
+const INITIAL_MISSIONS_COUNT = 5;
 
 const FILTERS = [
   'ALL',
@@ -57,6 +60,11 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [missionsExpanded, setMissionsExpanded] = useState(false);
+
+  useEffect(() => {
+    setMissionsExpanded(false);
+  }, [filter]);
 
   async function loadBoard(activeFilter = filter) {
     setLoading(true);
@@ -200,7 +208,7 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
         </div>
       ) : null}
 
-      <div className="mt-4 space-y-3">
+      <div id="mission-operations-list" className="mt-4 space-y-3">
         {loading ? (
           <LoadingState label="Loading mission lifecycle records..." />
         ) : missions.length === 0 ? (
@@ -208,7 +216,7 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
             No authorized missions match this view.
           </p>
         ) : (
-          missions.map((m) => (
+          (missionsExpanded ? missions : missions.slice(0, INITIAL_MISSIONS_COUNT)).map((m) => (
             <div
               key={m.id}
               className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-offwhite)] p-3.5 text-xs"
@@ -409,6 +417,17 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
           ))
         )}
       </div>
+      {!loading ? (
+        <ShowMoreToggle
+          expanded={missionsExpanded}
+          onToggle={() => setMissionsExpanded((prev) => !prev)}
+          totalCount={missions.length}
+          initialCount={INITIAL_MISSIONS_COUNT}
+          tone="light"
+          controlsId="mission-operations-list"
+          sectionLabel="mission lifecycle records"
+        />
+      ) : null}
     </section>
   );
 }

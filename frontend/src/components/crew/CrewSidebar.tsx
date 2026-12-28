@@ -3,14 +3,9 @@ import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   BriefcaseMedical,
-  ClipboardList,
   Home,
   Menu,
-  MessageSquare,
-  Navigation,
   Settings,
-  Stethoscope,
-  UserRound,
   X,
 } from 'lucide-react';
 
@@ -32,17 +27,15 @@ interface CrewSidebarProps {
   onToggleMobile: () => void;
 }
 
+// Mission, Navigation, Patient Info, Clinical Coordination, and Communication are now
+// consolidated into the Orbital Mission Timeline, Quick Actions, and header notification bell.
+// Their underlying views, routes, APIs, and permissions remain fully preserved.
 const NAV_ITEMS: ReadonlyArray<{
   id: CrewSectionId;
   label: string;
   icon: typeof Home;
 }> = [
   { id: 'home', label: 'Field Home', icon: Home },
-  { id: 'mission', label: 'Active Mission', icon: ClipboardList },
-  { id: 'navigation', label: 'Navigation', icon: Navigation },
-  { id: 'patient', label: 'Patient Info', icon: UserRound },
-  { id: 'clinical-coordination', label: 'Clinical Coordination', icon: Stethoscope },
-  { id: 'communication', label: 'Communication', icon: MessageSquare },
   { id: 'health-kit', label: 'Health Kit', icon: BriefcaseMedical },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, AlertTriangle, RefreshCw } from 'lucide-react';
-import { formatIstDateTimeSeconds } from '../../utils/datetime';
 import {
   fetchCommandCentreTrendsApi,
   type OperationalTrendsPayload,
@@ -10,26 +9,37 @@ import { PeakChart } from '../interactive/PeakChart';
 
 const PERIODS: TrendPeriod[] = ['Weekly', 'Monthly', 'Yearly'];
 
+function getPeakLabel(labels: string[], data: number[]): string | null {
+  if (labels.length === 0 || data.length === 0) return null;
+  let peakIdx = 0;
+  for (let i = 1; i < data.length; i++) {
+    if ((data[i] ?? 0) > (data[peakIdx] ?? 0)) peakIdx = i;
+  }
+  return labels[peakIdx] ?? null;
+}
+
 export function OperationalTrends() {
   const [period, setPeriod] = useState<TrendPeriod>('Monthly');
   const [trends, setTrends] = useState<OperationalTrendsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
 
   const load = useCallback((p: TrendPeriod, signal?: AbortSignal) => {
+    const seq = ++reqSeqRef.current;
     setLoading(true);
     setError(null);
     fetchCommandCentreTrendsApi(p, signal)
       .then((res) => {
-        if (!signal?.aborted) setTrends(res);
+        if (signal?.aborted || reqSeqRef.current !== seq) return;
+        setTrends(res);
       })
       .catch((err) => {
-        if (!signal?.aborted) {
-          setError(err instanceof Error ? err.message : 'Unable to load operational trends.');
-        }
+        if (signal?.aborted || reqSeqRef.current !== seq) return;
+        setError(err instanceof Error ? err.message : 'Unable to load operational trends.');
       })
       .finally(() => {
-        if (!signal?.aborted) setLoading(false);
+        if (!signal?.aborted && reqSeqRef.current === seq) setLoading(false);
       });
   }, []);
 
@@ -115,21 +125,43 @@ export function OperationalTrends() {
           <div className="h-[360px] rounded-2xl border border-[#17445b]/70 bg-[#101c2c]/70" />
         </div>
       ) : (
-        <div className="mt-5 min-w-0 max-w-full space-y-4">
+        <div className="mt-4 min-w-0 max-w-full">
+          {trends.metrics.missionsCreated.labels.length >= 2 ? (
+            <p className="mb-1 text-center font-mono text-[10.5px] text-[#89a8ba]">
+              Range:{' '}
+              <span className="text-[#cfe4ee]">
+                {trends.metrics.missionsCreated.labels[0]} –{' '}
+                {trends.metrics.missionsCreated.labels[trends.metrics.missionsCreated.labels.length - 1]}
+              </span>{' '}
+              · {trends.metrics.missionsCreated.labels.length}{' '}
+              {period === 'Yearly' ? 'monthly' : 'daily'} buckets
+            </p>
+          ) : null}
+
           <div className="grid min-w-0 gap-6 md:grid-cols-2">
             <PeakChart
               data={trends.metrics.missionsCreated.data}
               labels={trends.metrics.missionsCreated.labels}
               value={trends.metrics.missionsCreated.total}
               title="Mission volume"
-              caption={`Peak bucket: ${trends.metrics.missionsCreated.peak} · source: ${trends.metrics.missionsCreated.sourceTable}`}
+              caption={`Peak: ${trends.metrics.missionsCreated.peak}${
+                getPeakLabel(
+                  trends.metrics.missionsCreated.labels,
+                  trends.metrics.missionsCreated.data
+                )
+                  ? ` (${getPeakLabel(
+                      trends.metrics.missionsCreated.labels,
+                      trends.metrics.missionsCreated.data
+                    )})`
+                  : ''
+              } · ${trends.metrics.missionsCreated.sourceTable}`}
               updatedText={`Synthetic DB · ${period}`}
               trend="none"
               accent="#23c7b7"
               periods={PERIODS}
               period={period}
               onPeriodChange={handlePeriodChange}
-              maxWidth={340}
+              maxWidth={360}
               formatValue={(v) => `${Math.round(v)} missions`}
               ariaSummary={`Mission volume for ${period}: total ${trends.metrics.missionsCreated.total} missions from ${trends.metrics.missionsCreated.sourceTable}.`}
             />
@@ -148,15 +180,11 @@ export function OperationalTrends() {
               periods={PERIODS}
               period={period}
               onPeriodChange={handlePeriodChange}
-              maxWidth={340}
+              maxWidth={360}
               formatValue={(v) => `${Math.round(v)} accepted`}
               ariaSummary={`Referral acceptance rate for ${period}: ${trends.referralAcceptance.acceptedCount} accepted out of ${trends.referralAcceptance.totalCount} total referrals.`}
             />
           </div>
-
-          <p className="rounded-xl border border-[#17445b] bg-[#0c1a29] px-3.5 py-2 font-mono text-[11px] text-[#b8c8d6]">
-            Origin: {trends.dataOrigin} · Captured: {formatIstDateTimeSeconds(trends.capturedAt)} · Denominator rule: {trends.referralAcceptance.denominatorRule}. No patient-identifiable data exposed.
-          </p>
         </div>
       )}
     </section>

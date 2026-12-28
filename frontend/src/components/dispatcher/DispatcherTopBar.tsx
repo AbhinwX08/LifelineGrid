@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, LogOut, RefreshCw, Search } from 'lucide-react';
+import { Bell, LogOut, RefreshCw, Search, X } from 'lucide-react';
 import { formatIstClockParts, formatIstTime } from '../../utils/datetime';
 
 export type DispatchSystemStatus = 'online' | 'degraded' | 'offline';
@@ -8,12 +8,13 @@ interface DispatcherTopBarProps {
   dispatcherName: string;
   systemStatus: DispatchSystemStatus;
   systemDetail: string;
+  connectionModeLabel?: string;
   searchQuery: string;
   onSearchChange: (val: string) => void;
   unreadCount: number;
   lastUpdatedAt: Date | null;
   onRefresh: () => void;
-  onOpenSettings: () => void;
+  onOpenNotifications: () => void;
   onSignOut: () => void;
 }
 
@@ -32,12 +33,13 @@ export function DispatcherTopBar({
   dispatcherName,
   systemStatus,
   systemDetail,
+  connectionModeLabel = 'Polling',
   searchQuery,
   onSearchChange,
   unreadCount,
   lastUpdatedAt,
   onRefresh,
-  onOpenSettings,
+  onOpenNotifications,
   onSignOut,
 }: DispatcherTopBarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -72,7 +74,7 @@ export function DispatcherTopBar({
         : 'bg-[#ff4d61]';
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/90 px-4 py-3 backdrop-blur-md lg:px-5">
+    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/95 px-4 py-3 backdrop-blur-md lg:px-5">
       {/* Left: Title */}
       <div className="min-w-0">
         <h1 className="font-display text-lg font-extrabold tracking-tight text-[#eaf7fc] sm:text-[21px]">
@@ -93,7 +95,7 @@ export function DispatcherTopBar({
             <span>{istDate}</span>
             <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
             <span className="font-semibold text-[#eaf7fc]">
-              {systemStatus === 'offline' ? 'Disconnected' : 'Polling'}
+              {systemStatus === 'offline' ? 'Disconnected' : connectionModeLabel}
             </span>
           </p>
         </div>
@@ -127,8 +129,18 @@ export function DispatcherTopBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by ID, location…"
-            className="w-[190px] rounded-full border border-[#17445b] bg-[#061a2b] py-1.5 pr-3 pl-8 text-xs text-[#eaf7fc] placeholder-[#96b3c4] focus:border-[#00d5e8] focus:outline-none lg:w-[220px]"
+            className="w-[190px] rounded-full border border-[#17445b] bg-[#061a2b] py-1.5 pr-8 pl-8 text-xs text-[#eaf7fc] placeholder-[#96b3c4] focus:border-[#00d5e8] focus:outline-none lg:w-[220px]"
           />
+          {searchQuery ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onSearchChange('')}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[#96b3c4] hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </label>
 
         <button
@@ -140,15 +152,19 @@ export function DispatcherTopBar({
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
+        {/* Single Top-Bar Notification Bell → Opens Right-Side Drawer */}
         <button
           type="button"
-          onClick={onOpenSettings}
-          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} active` : ''}`}
-          className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#eaf7fc] hover:border-[#27e8f2]/50"
+          onClick={() => {
+            setMenuOpen(false);
+            onOpenNotifications();
+          }}
+          aria-label={`Open notifications drawer${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+          className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#eaf7fc] transition-colors hover:border-[#27e8f2]/60"
         >
           <Bell className="h-3.5 w-3.5" aria-hidden="true" />
           {unreadCount > 0 ? (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c81e36] px-1 text-[9px] font-bold text-white">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c81e36] px-1 text-[9px] font-bold text-white transition-transform">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           ) : null}

@@ -1,109 +1,288 @@
-import { Activity, Droplets, Gauge, HeartPulse, Thermometer, Wind } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Activity,
+  Droplets,
+  Gauge,
+  HeartPulse,
+  RefreshCw,
+  Thermometer,
+  UserRound,
+  Wind,
+} from 'lucide-react';
+import type { CrewActiveMission } from '../../services/crew.service';
+import {
+  fetchMissionVitalsLatestApi,
+  isDispatcherVitalsPayload,
+  type MetricSummaryCard,
+  type PatientVitalsLatestPayload,
+} from '../../services/vitals.service';
+import { formatIstTime } from '../../utils/datetime';
+import { PatientAnatomy3DViewer } from './PatientAnatomy3DViewer';
 
-export function CrewBodyAndVitalsPanel() {
+interface CrewBodyAndVitalsPanelProps {
+  mission: CrewActiveMission | null;
+  onViewPatientDetails: () => void;
+  onVitalsChange?: (vitals: PatientVitalsLatestPayload | null) => void;
+}
+
+function RealSparkline({ points, color }: { points: MetricSummaryCard['sparkline']; color: string }) {
+  const vals = points
+    .map((p) => p.value)
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+
+  if (vals.length < 2) {
+    return (
+      <svg viewBox="0 0 54 18" className="h-4 w-14 shrink-0" aria-hidden="true">
+        <line
+          x1="0"
+          y1="9"
+          x2="54"
+          y2="9"
+          stroke="#2a556e"
+          strokeWidth="1.4"
+          strokeDasharray="3 3"
+        />
+      </svg>
+    );
+  }
+
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const coords = vals.map((v, i) => {
+    const x = (i / (vals.length - 1)) * 54;
+    const y = 16 - ((v - min) / span) * 13;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
   return (
-    <section className="lg-crew-panel grid min-w-0 gap-3 p-4 sm:grid-cols-[minmax(130px,0.9fr)_minmax(150px,1.1fr)]">
-      {/* Neutral human-body outline — strictly NO diagnostic markers or fabricated highlights */}
-      <div className="flex flex-col items-center justify-between">
-        <span className="rounded-full border border-[#41657a] bg-[#0d2b40] px-2 py-0.5 text-center font-mono text-[9px] font-bold text-[#a9c2d0]">
-          NEUTRAL OUTLINE
-        </span>
+    <svg viewBox="0 0 54 18" className="h-4 w-14 shrink-0" aria-hidden="true">
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={coords.join(' ')}
+      />
+    </svg>
+  );
+}
 
-        <div className="flex flex-1 items-center justify-center py-2">
-          <div className="relative flex items-center justify-center">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 bottom-1 h-8 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,213,232,0.34)_0%,transparent_72%)]"
-            />
-            <svg
-              viewBox="0 0 180 260"
-              className="relative h-[224px] w-auto max-w-full sm:h-[250px]"
-              role="img"
-              aria-label="Neutral human body outline information display with no diagnostic markers"
-            >
-            <defs>
-              <linearGradient id="crewBodyFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgba(39,232,242,0.24)" />
-                <stop offset="100%" stopColor="rgba(0,119,145,0.08)" />
-              </linearGradient>
-            </defs>
+function formatMetricValue(m: MetricSummaryCard | undefined): string {
+  if (!m || m.value === null) return '—';
+  if (m.key === 'blood_pressure') {
+    return m.secondaryValue !== null
+      ? `${Math.round(m.value)}/${Math.round(m.secondaryValue)}`
+      : `${Math.round(m.value)}`;
+  }
+  if (m.key === 'temperature_c') return m.value.toFixed(1);
+  return String(Math.round(m.value));
+}
 
-            {/* Hologram base rings */}
-            <ellipse cx="90" cy="244" rx="54" ry="8" fill="none" stroke="rgba(39,232,242,0.42)" strokeWidth="1.2" />
-            <ellipse cx="90" cy="244" rx="34" ry="5" fill="rgba(0,213,232,0.16)" stroke="rgba(39,232,242,0.65)" strokeWidth="1.1" />
+export function CrewBodyAndVitalsPanel({
+  mission,
+  onViewPatientDetails,
+  onVitalsChange,
+}: CrewBodyAndVitalsPanelProps) {
+  const [vitals, setVitals] = useState<PatientVitalsLatestPayload | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-            {/* Neutral body silhouette — zero red highlights or inferred injury */}
-            <circle cx="90" cy="30" r="16" fill="url(#crewBodyFill)" stroke="#27e8f2" strokeWidth="1.4" />
-            <path
-              d="M81 46h18l6 10 21 8c6 2 10 8 10 15l-4 58c-.5 5-4 8-8 8-3 0-6-3-6-7l2-50-7-2v12l-5 130c0 6-5 11-11 11-5 0-9-4-9-9l-3-72h-4l-3 72c0 5-4 9-9 9-6 0-11-5-11-11l-5-130V86l-7 2 2 50c0 4-3 7-6 7-4 0-7.5-3-8-8l-4-58c0-7 4-13 10-15l21-8 6-10Z"
-              fill="url(#crewBodyFill)"
-              stroke="#27e8f2"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-          </div>
-        </div>
+  const missionId = mission?.id ?? null;
 
-        <p className="text-center font-mono text-[9px] text-[#96b3c4]">
-          No diagnostic markers loaded
-        </p>
-      </div>
+  const loadVitals = (signal?: AbortSignal) => {
+    if (!missionId) {
+      setVitals(null);
+      onVitalsChange?.(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    fetchMissionVitalsLatestApi(missionId, signal)
+      .then((res) => {
+        if (signal?.aborted) return;
+        if (!isDispatcherVitalsPayload(res)) {
+          setVitals(res);
+          onVitalsChange?.(res);
+        } else {
+          setVitals(null);
+          onVitalsChange?.(null);
+        }
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setVitals(null);
+        onVitalsChange?.(null);
+        setError(err instanceof Error ? err.message : 'Unable to load vitals.');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false);
+      });
+  };
 
-      {/* Vital Signs — strictly honest unavailable state */}
-      <div className="flex min-w-0 flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <Activity className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
-            <h2 className="font-display text-xs font-bold text-[#eaf7fc]">Vital Signs</h2>
-          </div>
-          <span className="rounded-full border border-[#ffb547]/45 bg-[#ffb547]/15 px-2 py-0.5 font-mono text-[9px] font-bold text-[#ffd38f]">
-            Offline
-          </span>
-        </div>
+  useEffect(() => {
+    const controller = new AbortController();
+    loadVitals(controller.signal);
+    const t = window.setInterval(() => loadVitals(), 30_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionId]);
 
-        <p className="mt-2 rounded-lg border border-dashed border-[#17445b] bg-[#061a2b]/80 px-2.5 py-1.5 text-[10px] font-medium text-[#a9c2d0]">
-          Live device data unavailable
-        </p>
+  const cleanPatientName = mission?.patient?.displayName
+    ? mission.patient.displayName.replace(/\s*\[DEMO\]/gi, '')
+    : 'Unlinked Patient';
 
-        <ul className="mt-2.5 flex-1 space-y-2">
-          {[
-            { label: 'Heart Rate', unit: 'bpm', icon: HeartPulse, color: '#ff7888' },
-            { label: 'SpO₂', unit: '%', icon: Droplets, color: '#38e8ff' },
-            { label: 'Temp', unit: '°C', icon: Thermometer, color: '#7ef2d4' },
-            { label: 'BP', unit: 'mmHg', icon: Gauge, color: '#c4b5fd' },
-            { label: 'Resp. Rate', unit: '/min', icon: Wind, color: '#a9c2d0' },
-          ].map(({ label, unit, icon: Icon, color }) => (
-            <li
-              key={label}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/90 px-2.5 py-2"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
-                <div className="min-w-0 leading-tight">
-                  <p className="font-mono text-sm font-bold text-[#eaf7fc]">
-                    — <span className="text-[10px] font-normal text-[#96b3c4]">{unit}</span>
-                  </p>
-                  <p className="text-[9px] text-[#96b3c4]">{label}</p>
-                </div>
+  const freshness = vitals?.overallFreshness ?? 'UNAVAILABLE';
+  const badgeTone =
+    freshness === 'CURRENT'
+      ? 'border-[#00c99a]/45 bg-[#00c99a]/15 text-[#7ef2d4]'
+      : freshness === 'DELAYED' || freshness === 'STALE'
+        ? 'border-[#ffb547]/45 bg-[#ffb547]/15 text-[#ffd38f]'
+        : 'border-[#64748b]/45 bg-[#64748b]/18 text-[#cbd5e1]';
+
+  const metricDefs = [
+    {
+      key: 'heartRate',
+      label: 'Heart Rate',
+      unit: 'bpm',
+      icon: HeartPulse,
+      color: '#ff7888',
+      metric: vitals?.metrics.heartRate,
+    },
+    {
+      key: 'spo2',
+      label: 'SpO₂',
+      unit: '%',
+      icon: Droplets,
+      color: '#38e8ff',
+      metric: vitals?.metrics.spo2,
+    },
+    {
+      key: 'temperature',
+      label: 'Temp',
+      unit: '°C',
+      icon: Thermometer,
+      color: '#7ef2d4',
+      metric: vitals?.metrics.temperature,
+    },
+    {
+      key: 'bloodPressure',
+      label: 'BP',
+      unit: 'mmHg',
+      icon: Gauge,
+      color: '#c4b5fd',
+      metric: vitals?.metrics.bloodPressure,
+    },
+    {
+      key: 'respiratoryRate',
+      label: 'Resp. Rate',
+      unit: '/min',
+      icon: Wind,
+      color: '#a9c2d0',
+      metric: vitals?.metrics.respiratoryRate,
+    },
+  ];
+
+  return (
+    <section className="lg-crew-panel grid min-w-0 gap-4 rounded-2xl border border-[#17445b] bg-[#0d2232]/90 p-4 md:grid-cols-[minmax(195px,1.05fr)_minmax(210px,1.15fr)]">
+      {/* Left: Interactive 3D Human Anatomical Reference */}
+      <PatientAnatomy3DViewer />
+
+      {/* Right: Patient Identity + Live Database Vitals */}
+      <div className="flex min-w-0 flex-col justify-between">
+        <div>
+          {/* Patient compact header */}
+          <button
+            type="button"
+            onClick={onViewPatientDetails}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c] px-3 py-2 text-left transition-colors hover:border-[#38bfc4]/60"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#38bfc4]/40 bg-[#0d2b40] text-[#7ef2d4]">
+                <UserRound className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-display text-xs font-extrabold text-[#eaf7fc]">
+                  {cleanPatientName}
+                </p>
+                <p className="truncate font-mono text-[9.5px] text-[#91a7b6]">
+                  Ref: {mission?.patient?.refCode ?? '—'} · Lang:{' '}
+                  {mission?.patient?.preferredLanguage ?? '—'}
+                </p>
               </div>
-              <svg viewBox="0 0 48 14" className="h-3.5 w-12 shrink-0" aria-hidden="true">
-                <line
-                  x1="0"
-                  y1="7"
-                  x2="48"
-                  y2="7"
-                  stroke="#2a556e"
-                  strokeWidth="1.4"
-                  strokeDasharray="3 3"
-                />
-              </svg>
-            </li>
-          ))}
-        </ul>
+            </div>
+            <span className="shrink-0 font-mono text-[9px] font-bold text-[#38bfc4]">
+              Details →
+            </span>
+          </button>
 
-        <p className="mt-2 text-center font-mono text-[9px] text-[#96b3c4]">
-          Dashed line is decorative · No monitor connected
+          {/* Vitals header */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <Activity className="h-4 w-4 text-[#38bfc4]" aria-hidden="true" />
+              <h2 className="font-display text-xs font-bold text-[#eaf7fc]">Vital Signs</h2>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${badgeTone}`}>
+                {vitals?.hasReadings ? freshness : 'AWAITING'}
+              </span>
+              <button
+                type="button"
+                onClick={() => loadVitals()}
+                aria-label="Refresh vitals"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-[#17445b] text-[#91a7b6] hover:border-[#38bfc4] hover:text-white"
+              >
+                <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {error ? (
+            <p role="alert" className="mt-2 rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-2.5 py-1.5 text-[10.5px] text-[#ff9aa6]">
+              {error}
+            </p>
+          ) : null}
+
+          <ul className="mt-2.5 space-y-1.5">
+            {metricDefs.map(({ key, label, unit, icon: Icon, color, metric }) => {
+              const displayVal = formatMetricValue(metric);
+              const recorded = metric?.recordedAt ? formatIstTime(metric.recordedAt) : null;
+              return (
+                <li
+                  key={key}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/95 px-2.5 py-1.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
+                    <div className="min-w-0 leading-tight">
+                      <p className="font-mono text-sm font-extrabold text-[#eaf7fc] tabular-nums">
+                        {displayVal}{' '}
+                        <span className="text-[10px] font-normal text-[#91a7b6]">{unit}</span>
+                      </p>
+                      <p className="truncate text-[9.5px] text-[#91a7b6]">
+                        {label}
+                        {recorded ? ` · ${recorded}` : ' · Not recorded'}
+                      </p>
+                    </div>
+                  </div>
+                  <RealSparkline points={metric?.sparkline ?? []} color={color} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* Honest provenance footer */}
+        <p className="mt-2 rounded-lg border border-[#17445b]/60 bg-[#051828] px-2.5 py-1 text-center font-mono text-[9px] text-[#91a7b6]">
+          {vitals?.isSimulatedDemo
+            ? 'SIMULATED DEMO DATA · DB-persisted prototype vitals'
+            : vitals?.hasReadings
+              ? `Source: ${vitals.sourceType}`
+              : 'No monitor connected · Awaiting recorded readings'}
         </p>
       </div>
     </section>

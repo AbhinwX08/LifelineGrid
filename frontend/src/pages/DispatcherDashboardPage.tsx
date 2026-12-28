@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
@@ -9,6 +9,13 @@ import { DispatcherBottomRow } from '../components/dispatcher/DispatcherBottomRo
 import { DispatcherDarkMapPanel } from '../components/dispatcher/DispatcherDarkMapPanel';
 import { DispatcherHospitalCapacityCard } from '../components/dispatcher/DispatcherHospitalCapacityCard';
 import { DispatcherKpiRow } from '../components/dispatcher/DispatcherKpiRow';
+import {
+  DispatcherNotificationDrawer,
+} from '../components/dispatcher/DispatcherNotificationDrawer';
+import type {
+  PresentedNotification,
+  RawDispatcherNotification,
+} from '../components/dispatcher/notificationPresenter';
 import { DispatcherRecommendationCard } from '../components/dispatcher/DispatcherRecommendationCard';
 import {
   DispatcherSidebar,
@@ -18,6 +25,10 @@ import {
   DispatcherTopBar,
   type DispatchSystemStatus,
 } from '../components/dispatcher/DispatcherTopBar';
+import {
+  TrustnetVerificationDrawer,
+  TrustnetVerificationFloatingButton,
+} from '../components/dispatcher/TrustnetVerificationDrawer';
 import { DispatcherFamilyRequestsPanel } from '../components/family/DispatcherFamilyRequestsPanel';
 import { OperationalTrends } from '../components/analytics/OperationalTrends';
 import { MissionOperationsPanel } from '../components/missions/MissionOperationsPanel';
@@ -26,12 +37,15 @@ import { RouteIntelligencePanel } from '../components/routing/RouteIntelligenceP
 import { DispatcherReferralPanel } from '../components/referrals/DispatcherReferralPanel';
 import { TrustnetPassportPanel } from '../components/trustnet/TrustnetPassportPanel';
 import { useAuth } from '../context/AuthContext';
+import { apiGet } from '../services/http-client';
 import {
   fetchCommandCentreMapApi,
   fetchCommandCentreOverviewApi,
+  fetchCommandCentreTrendsApi,
   type CommandCentreMapData,
   type CommandCentreOverview,
   type MapMission,
+  type OperationalTrendsPayload,
 } from '../services/command-centre.service';
 import { fetchReadiness } from '../services/health.service';
 import {
@@ -40,6 +54,16 @@ import {
 } from '../services/trustnet.service';
 import '../styles/dispatcher-dashboard.css';
 
+interface DbNotificationRow {
+  id: string;
+  event_type: string;
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+  care_mission_id: string | null;
+}
+
 export function DispatcherDashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -47,9 +71,25 @@ export function DispatcherDashboardPage() {
   const [activeSection, setActiveSection] = useState<DispatcherSectionId>('command');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [verificationDrawerOpen, setVerificationDrawerOpen] = useState(false);
+  const [focusedResourceCode, setFocusedResourceCode] = useState<string | null>(null);
+  const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
+  const [dbNotifications, setDbNotifications] = useState<DbNotificationRow[]>([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifError, setNotifError] = useState<string | null>(null);
+  const storageKey = `lg_dispatcher_read_notifs_${user?.id ?? 'anon'}`;
+  const [readNotifIds, setReadNotifIds] = useState<Set<string>>(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
 
   const [overview, setOverview] = useState<CommandCentreOverview | null>(null);
   const [mapData, setMapData] = useState<CommandCentreMapData | null>(null);
+  const [weeklyTrends, setWeeklyTrends] = useState<OperationalTrendsPayload | null>(null);
   const [trustnetResources, setTrustnetResources] = useState<TrustnetResourceItem[]>([]);
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
@@ -61,11 +101,15 @@ export function DispatcherDashboardPage() {
   const loadAll = useCallback(async (signal?: AbortSignal) => {
     setLoadError(null);
     try {
-      const [healthRes, ovRes, mapRes, tnRes] = await Promise.allSettled([
+      setNotifLoading(true);
+      setNotifError(null);
+      const [healthRes, ovRes, mapRes, tnRes, trendsRes, notifRes] = await Promise.allSettled([
         fetchReadiness(signal),
         fetchCommandCentreOverviewApi(signal),
         fetchCommandCentreMapApi(undefined, signal),
         fetchTrustnetResourcesApi(signal),
+        fetchCommandCentreTrendsApi('Weekly', signal),
+        apiGet<{ notifications: DbNotificationRow[] }>('/referrals/notifications/me', signal),
       ]);
       if (signal?.aborted) return;
 
@@ -107,6 +151,17 @@ export function DispatcherDashboardPage() {
       if (tnRes.status === 'fulfilled') {
         setTrustnetResources(tnRes.value);
       }
+
+      if (trendsRes.status === 'fulfilled') {
+        setWeeklyTrends(trendsRes.value);
+      }
+
+      if (notifRes.status === 'fulfilled') {
+        setDbNotifications(notifRes.value.data.notifications ?? []);
+      } else {
+        setNotifError('Unable to fetch in-app notifications right now.');
+      }
+      setNotifLoading(false);
 
       setLastUpdatedAt(new Date());
     } finally {
@@ -161,8 +216,154 @@ export function DispatcherDashboardPage() {
   const hospitalsVerified = hospitals.filter(
     (h) => h.trustnetState === 'VERIFIED_CURRENT'
   ).length;
-  const unreadAlerts =
-    (kpis?.escalatedMissions ?? 0) + (kpis?.familySecondReferralRequests ?? 0);
+
+  // Build raw notification records strictly from DB notifications + live snapshot records
+  const rawDispatcherNotifications = useMemo<RawDispatcherNotification[]>(() => {
+    const items: RawDispatcherNotification[] = [];
+
+    for (const n of dbNotifications) {
+      items.push({
+        id: `db-${n.id}`,
+        eventType: n.event_type,
+        rawTitle: n.title,
+        rawBody: n.body,
+        timestamp: n.created_at,
+        source: 'DB_NOTIFICATION',
+        missionId: n.care_mission_id,
+      });
+    }
+
+    for (const m of missions.filter((x) => x.hasActiveEscalation).slice(0, 8)) {
+      items.push({
+        id: `esc-${m.id}`,
+        eventType: 'MISSION_ESCALATED',
+        rawTitle: `Incident escalated: ${m.missionCode}`,
+        rawBody: `${m.canonicalStage} · ${m.locationLabel}`,
+        timestamp: m.lastEventAt,
+        source: 'LIVE_OPERATIONAL',
+        isEscalated: true,
+        missionId: m.id,
+        missionCode: m.missionCode,
+        zoneCode: m.zoneCode,
+        zoneName: m.zoneName,
+      });
+    }
+
+    for (const r of trustnetResources
+      .filter((x) => x.verification_status === 'SUSPENDED' || x.verification_status === 'STALE')
+      .slice(0, 10)) {
+      const isSusp = r.verification_status === 'SUSPENDED';
+      items.push({
+        id: `tn-${r.passport_id}-${r.verification_status}`,
+        eventType: isSusp ? 'TRUSTNET_SUSPENDED' : 'TRUSTNET_STALE',
+        rawTitle: isSusp ? 'Resource verification suspended' : 'Resource evidence stale',
+        rawBody: `${r.resource_code} requires verification review (${r.status_reason}).`,
+        timestamp: r.verification_timestamp,
+        source: 'LIVE_OPERATIONAL',
+        isSuspended: isSusp,
+        isStale: !isSusp,
+        resourceCode: r.resource_code,
+        verificationReason: r.suspension_reason ?? r.status_reason,
+        evidenceReference: r.evidence_reference,
+      });
+    }
+
+    for (const h of hospitals
+      .filter(
+        (x) =>
+          x.activePendingReferrals > 0 ||
+          x.capacityConfirmationState === 'DIVERTING' ||
+          x.capacityConfirmationState === 'CONSTRAINED'
+      )
+      .slice(0, 6)) {
+      items.push({
+        id: `hosp-${h.id}-${h.capacityConfirmationState}-${h.activePendingReferrals}`,
+        eventType: 'HOSPITAL_CAPACITY_UPDATE',
+        rawTitle: h.name,
+        rawBody:
+          h.activePendingReferrals > 0
+            ? `${h.activePendingReferrals} pending referral(s) · Capacity: ${h.capacityConfirmationState}`
+            : `Capacity state updated: ${h.capacityConfirmationState}`,
+        timestamp: h.lastUpdatedAt,
+        source: 'LIVE_OPERATIONAL',
+        hospitalName: h.name,
+        pendingReferrals: h.activePendingReferrals,
+        capacityState: h.capacityConfirmationState,
+      });
+    }
+
+    if (systemStatus !== 'online' || (kpis?.districtCoverageWarnings ?? 0) > 0) {
+      items.push({
+        id: `sys-${systemStatus}-${kpis?.districtCoverageWarnings ?? 0}`,
+        eventType: systemStatus !== 'online' ? 'SYSTEM_HEALTH_WARNING' : 'DISTRICT_COVERAGE_WARNING',
+        rawTitle:
+          systemStatus !== 'online'
+            ? `System health ${systemStatus}`
+            : `${kpis?.districtCoverageWarnings} district coverage warning(s)`,
+        rawBody:
+          systemStatus !== 'online'
+            ? systemDetail
+            : 'Review reserve ambulance thresholds across Tricity zones.',
+        timestamp: lastUpdatedAt?.toISOString() ?? null,
+        source: 'LIVE_OPERATIONAL',
+        coverageWarnings: kpis?.districtCoverageWarnings ?? 0,
+      });
+    }
+
+    return items;
+  }, [dbNotifications, missions, trustnetResources, hospitals, systemStatus, systemDetail, kpis?.districtCoverageWarnings, lastUpdatedAt]);
+
+  const unreadAlerts = useMemo(
+    () => rawDispatcherNotifications.reduce((acc, n) => acc + (readNotifIds.has(n.id) ? 0 : 1), 0),
+    [rawDispatcherNotifications, readNotifIds]
+  );
+
+  const persistReadIds = useCallback(
+    (next: Set<string>) => {
+      setReadNotifIds(next);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
+      } catch {
+        // ignore storage quota errors
+      }
+    },
+    [storageKey]
+  );
+
+  const handleMarkNotifRead = useCallback(
+    (id: string) => {
+      if (readNotifIds.has(id)) return;
+      const next = new Set(readNotifIds);
+      next.add(id);
+      persistReadIds(next);
+    },
+    [readNotifIds, persistReadIds]
+  );
+
+  const handleMarkAllNotifsRead = useCallback(() => {
+    const next = new Set(readNotifIds);
+    for (const n of rawDispatcherNotifications) next.add(n.id);
+    persistReadIds(next);
+  }, [readNotifIds, rawDispatcherNotifications, persistReadIds]);
+
+  const handleNavigateNotificationTarget = useCallback(
+    (target: PresentedNotification['destination']) => {
+      if (target.kind === 'mission' && target.missionId) {
+        setSelectedMissionId(target.missionId);
+        setActiveSection('command');
+      } else if (target.kind === 'verification') {
+        setFocusedResourceCode(target.resourceCode ?? null);
+        setVerificationDrawerOpen(true);
+      } else if (target.kind === 'hospitals') {
+        setActiveSection('hospitals');
+      } else if (target.kind === 'reports') {
+        setActiveSection('reports');
+      } else {
+        setActiveSection('incidents');
+      }
+    },
+    []
+  );
 
   return (
     <div className="lg-dispatch-shell flex min-h-screen flex-col lg:flex-row">
@@ -178,16 +379,17 @@ export function DispatcherDashboardPage() {
           dispatcherName={user?.displayName ?? 'Dispatcher'}
           systemStatus={systemStatus}
           systemDetail={systemDetail}
+          connectionModeLabel={sseState === 'LIVE CONNECTION' ? 'Live SSE' : 'Polling'}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           unreadCount={unreadAlerts}
           lastUpdatedAt={lastUpdatedAt}
           onRefresh={() => void loadAll()}
-          onOpenSettings={() => setActiveSection('settings')}
+          onOpenNotifications={() => setNotificationsDrawerOpen(true)}
           onSignOut={() => void handleSignOut()}
         />
 
-        <main className="min-w-0 flex-1 space-y-3.5 p-3.5 lg:p-4">
+        <main className="min-w-0 flex-1 space-y-3.5 p-3.5 pb-20 lg:p-4 lg:pb-20">
           {loadError ? (
             <div
               role="alert"
@@ -205,6 +407,7 @@ export function DispatcherDashboardPage() {
                 availableAmbulances={kpis?.operationallyAvailableAmbulances ?? 0}
                 totalAmbulances={kpis?.totalRegisteredAmbulances ?? ambulances.length}
                 verifiedReadyAmbulances={kpis?.verifiedReadyAmbulances ?? 0}
+                ambulances={ambulances}
                 hospitalsVerified={hospitalsVerified}
                 hospitalsTotal={hospitals.length}
                 networkHealthLabel={
@@ -222,11 +425,12 @@ export function DispatcherDashboardPage() {
                       ? 'warn'
                       : 'bad'
                 }
+                weeklyTrends={weeklyTrends}
                 onNavigate={setActiveSection}
               />
 
               {/* Main 3-Column Operations Grid */}
-              <div className="grid gap-3.5 xl:grid-cols-[270px_minmax(0,1fr)_286px]">
+              <div className="grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-[270px_minmax(0,1fr)_286px]">
                 <DispatcherActiveIncidentsPanel
                   missions={missions}
                   selectedMissionId={selectedMissionId}
@@ -247,7 +451,7 @@ export function DispatcherDashboardPage() {
                   </div>
                 )}
 
-                <div className="flex flex-col gap-3.5">
+                <div className="flex min-w-0 flex-col gap-3.5">
                   <DispatcherRecommendationCard
                     selectedMission={selectedMission}
                     onDispatched={() => void loadAll()}
@@ -262,7 +466,6 @@ export function DispatcherDashboardPage() {
               <DispatcherBottomRow
                 ambulances={ambulances}
                 selectedMission={selectedMission}
-                trustnetResources={trustnetResources}
                 onOpenFleet={() => setActiveSection('fleet')}
               />
             </>
@@ -295,7 +498,11 @@ export function DispatcherDashboardPage() {
 
           {activeSection === 'fleet' ? (
             <div className="lg-dispatch-subview-wrap space-y-5">
-              <TrustnetPassportPanel />
+              <TrustnetPassportPanel
+                entityFilter="AMBULANCE"
+                title="Fleet TRUSTNET Evidence Passports"
+                subtitle="Ambulance, crew, and equipment verification records — entity-scoped to fleet units only."
+              />
               <RecommendationPanel />
             </div>
           ) : null}
@@ -303,7 +510,11 @@ export function DispatcherDashboardPage() {
           {activeSection === 'hospitals' ? (
             <div className="lg-dispatch-subview-wrap space-y-5">
               <DispatcherReferralPanel />
-              <TrustnetPassportPanel />
+              <TrustnetPassportPanel
+                entityFilter="HOSPITAL"
+                title="Hospital TRUSTNET Evidence Passports"
+                subtitle="Facility capability and availability verification records — entity-scoped to hospitals only."
+              />
             </div>
           ) : null}
 
@@ -322,7 +533,7 @@ export function DispatcherDashboardPage() {
                 Operational Snapshot &amp; Audit Summary
               </h2>
               <p className="text-xs text-[#a9c2d0]">
-                Authoritative metrics captured from persisted database records. No patient PII is displayed in dispatcher summary reports.
+                Persisted DB metrics · No patient PII.
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
@@ -378,6 +589,38 @@ export function DispatcherDashboardPage() {
           ) : null}
         </main>
       </div>
+
+      {/* Floating bottom-right Verification trigger */}
+      <TrustnetVerificationFloatingButton
+        resources={trustnetResources}
+        onClick={() => {
+          setFocusedResourceCode(selectedMission?.assignedAmbulanceCode ?? null);
+          setVerificationDrawerOpen(true);
+        }}
+      />
+
+      {/* Right-side TRUSTNET Verification Drawer */}
+      <TrustnetVerificationDrawer
+        open={verificationDrawerOpen}
+        onClose={() => setVerificationDrawerOpen(false)}
+        resources={trustnetResources}
+        focusedResourceCode={focusedResourceCode}
+        onOpenFullRegistry={() => setActiveSection('fleet')}
+      />
+
+      {/* Right-side Notification Management Drawer */}
+      <DispatcherNotificationDrawer
+        open={notificationsDrawerOpen}
+        onClose={() => setNotificationsDrawerOpen(false)}
+        rawNotifications={rawDispatcherNotifications}
+        loading={notifLoading}
+        error={notifError}
+        onRetry={() => void loadAll()}
+        readIds={readNotifIds}
+        onMarkRead={handleMarkNotifRead}
+        onMarkAllRead={handleMarkAllNotifsRead}
+        onNavigateTarget={handleNavigateNotificationTarget}
+      />
     </div>
   );
 }

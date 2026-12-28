@@ -142,12 +142,6 @@ export function PatientHealthOverviewCard({
             ))}
           </div>
         )}
-
-        {vitals?.isSimulatedDemo ? (
-          <p className="mt-3 rounded-xl border border-[#c27b0e]/25 bg-[#fff8ea] px-3 py-1.5 text-[11px] font-medium text-[#8a5104]">
-            SIMULATED DEMO DATA — Synthetic readings persisted in the database for prototype demonstration.
-          </p>
-        ) : null}
       </div>
     </section>
   );

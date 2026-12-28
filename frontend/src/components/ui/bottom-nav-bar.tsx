@@ -73,8 +73,8 @@ export function BottomNavBar({
       className={cn(
         'flex max-w-[95vw] items-center rounded-full border border-[#263b52] bg-[#0d1a2b]/92 backdrop-blur-md',
         compact
-          ? 'h-[44px] gap-0.5 p-1 shadow-[0_8px_28px_-14px_rgba(86,140,255,0.28)]'
-          : 'h-[54px] min-w-[296px] gap-0.5 p-1.5 shadow-[0_14px_38px_-10px_rgba(2,6,14,0.8)]',
+          ? 'h-[44px] gap-1.5 p-1 shadow-[0_8px_28px_-14px_rgba(86,140,255,0.28)] sm:gap-2'
+          : 'h-[54px] min-w-[296px] gap-1.5 p-1.5 shadow-[0_14px_38px_-10px_rgba(2,6,14,0.8)] sm:gap-2',
         stickyBottom && 'fixed inset-x-0 bottom-4 z-40 mx-auto w-fit',
         className
       )}

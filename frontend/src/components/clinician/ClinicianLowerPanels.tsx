@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { formatIstDate, formatIstTime } from '../../utils/datetime';
+import { ShowMoreToggle } from '../ui/ShowMoreToggle';
 import {
   CheckCircle2,
   ClipboardPlus,
@@ -32,6 +34,7 @@ export function ClinicianMiddleRow({
   onOpenClarificationModal,
   onOpenReview,
 }: ClinicianMiddleRowProps) {
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       {/* Patient / Mission History Timeline */}
@@ -57,30 +60,38 @@ export function ClinicianMiddleRow({
             No authorized mission events recorded yet.
           </p>
         ) : (
-          <ol tabIndex={0} aria-label="Recent mission timeline events" className="mt-3 max-h-[190px] space-y-2.5 overflow-y-auto border-l border-[#1e5c78] pl-3 pr-1">
-            {timeline.slice(0, 20).map((ev) => {
-              return (
-                <li key={ev.id} className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1 -left-[16.5px] h-2 w-2 rounded-full bg-[#27e8f2] shadow-[0_0_8px_#27e8f2]"
-                  />
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[12px] font-bold text-[#eaf7fc]">
-                      {ev.event_type.replaceAll('_', ' ')}
+          <>
+            <ol tabIndex={0} aria-label="Recent mission timeline events" className="mt-3 max-h-[190px] space-y-2.5 overflow-y-auto border-l border-[#1e5c78] pl-3 pr-1">
+              {(showAllTimeline ? timeline.slice(0, 20) : timeline.slice(0, 5)).map((ev) => {
+                return (
+                  <li key={ev.id} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1 -left-[16.5px] h-2 w-2 rounded-full bg-[#27e8f2] shadow-[0_0_8px_#27e8f2]"
+                    />
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate text-[12px] font-bold text-[#eaf7fc]">
+                        {ev.event_type.replaceAll('_', ' ')}
+                      </p>
+                      <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
+                        {formatIstTime(ev.event_occurred_at)}
+                      </span>
+                    </div>
+                    <p className="line-clamp-1 text-[10px] text-[#a9c2d0]">
+                      {ev.mission_code}
+                      {ev.reason ? ` · ${ev.reason}` : ''}
                     </p>
-                    <span className="shrink-0 font-mono text-[11px] text-[#96b3c4]">
-                      {formatIstTime(ev.event_occurred_at)}
-                    </span>
-                  </div>
-                  <p className="line-clamp-1 text-[10px] text-[#a9c2d0]">
-                    {ev.mission_code}
-                    {ev.reason ? ` · ${ev.reason}` : ''}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
+                  </li>
+                );
+              })}
+            </ol>
+            <ShowMoreToggle
+              expanded={showAllTimeline}
+              onToggle={() => setShowAllTimeline((prev) => !prev)}
+              totalCount={Math.min(timeline.length, 20)}
+              initialCount={5}
+            />
+          </>
         )}
       </section>
 

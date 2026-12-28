@@ -5,6 +5,14 @@
  * ============================================================================ */
 
 .lg-dispatch-shell {
+  --chart-background: #061a2b;
+  --chart-foreground: #eaf7fc;
+  --chart-foreground-muted: #96b3c4;
+  --chart-label: #a9c2d0;
+  --chart-line-primary: #22d3ee;
+  --chart-line-secondary: #00c99a;
+  --chart-crosshair: rgba(39, 232, 242, 0.55);
+  --chart-grid: rgba(23, 68, 91, 0.6);
   background:
     radial-gradient(circle at 54% 42%, rgba(0, 213, 232, 0.08) 0%, transparent 52%),
     radial-gradient(circle at 12% 96%, rgba(0, 191, 166, 0.14) 0%, transparent 45%),
