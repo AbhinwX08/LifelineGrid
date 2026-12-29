@@ -14,62 +14,62 @@ const META: Record<
   { label: string; className: string; icon: typeof Clock }
 > = {
   PENDING: {
-    label: 'PENDING — AWAITING RESPONSE',
+    label: 'Pending',
     className: 'bg-[var(--color-amber-soft)] text-[var(--color-amber-ink)] border-[var(--color-amber)]/50',
     icon: Clock,
   },
   SUBMITTED: {
-    label: 'SUBMITTED — AWAITING RESPONSE',
+    label: 'Submitted',
     className: 'bg-[var(--color-amber-soft)] text-[var(--color-amber-ink)] border-[var(--color-amber)]/50',
     icon: Clock,
   },
   DRAFT: {
-    label: 'DRAFT',
+    label: 'Draft',
     className: 'bg-[var(--color-surface-subtle)] text-[var(--color-ink-muted)] border-[var(--color-border)]',
     icon: HelpCircle,
   },
   NEEDS_CLARIFICATION: {
-    label: 'NEEDS CLARIFICATION',
+    label: 'Needs Review',
     className: 'bg-[var(--color-amber-soft)] text-[var(--color-amber-ink)] border-[var(--color-amber)]/60',
     icon: AlertCircle,
   },
   CAPACITY_UNCONFIRMED: {
-    label: 'CAPACITY UNCONFIRMED',
+    label: 'Capacity Unconfirmed',
     className: 'bg-[var(--color-surface-subtle)] text-[var(--color-amber-ink)] border-[var(--color-amber)]/45',
     icon: AlertCircle,
   },
   ACCEPTED: {
-    label: 'ACCEPTED — EXPLICIT',
+    label: 'Accepted',
     className: 'bg-[var(--color-teal-soft)] text-[var(--color-teal-ink)] border-[var(--color-teal)]/45',
     icon: CheckCircle2,
   },
   HANDOVER_ACKNOWLEDGED: {
-    label: 'HANDOVER ACKNOWLEDGED',
+    label: 'Handover Confirmed',
     className: 'bg-[var(--color-teal-soft)] text-[var(--color-teal-ink)] border-[var(--color-teal)]/45',
     icon: CheckCircle2,
   },
   DECLINED: {
-    label: 'DECLINED — EXPLICIT',
+    label: 'Declined',
     className: 'bg-[var(--color-coral-soft)] text-[var(--color-coral-ink)] border-[var(--color-coral)]/50',
     icon: XCircle,
   },
   CANCELLED: {
-    label: 'CANCELLED',
+    label: 'Cancelled',
     className: 'bg-[var(--color-surface-subtle)] text-[var(--color-ink-muted)] border-[var(--color-border)]',
     icon: Ban,
   },
   EXPIRED: {
-    label: 'EXPIRED — NO ACCEPTANCE',
+    label: 'Expired',
     className: 'bg-[var(--color-coral-soft)] text-[var(--color-coral-ink)] border-[var(--color-coral)]/40',
     icon: ShieldX,
   },
   SUPERSEDED: {
-    label: 'SUPERSEDED',
+    label: 'Replaced',
     className: 'bg-[var(--color-surface-subtle)] text-[var(--color-ink-muted)] border-[var(--color-border)]',
     icon: Ban,
   },
   WITHDRAWN: {
-    label: 'WITHDRAWN',
+    label: 'Withdrawn',
     className: 'bg-[var(--color-surface-subtle)] text-[var(--color-ink-muted)] border-[var(--color-border)]',
     icon: Ban,
   },
@@ -80,7 +80,8 @@ export function ReferralStatusBadge({ status }: { status: ReferralStatus }) {
   const Icon = m.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap ${m.className}`}
+      title={`Status code: ${status}`}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${m.className}`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{m.label}</span>

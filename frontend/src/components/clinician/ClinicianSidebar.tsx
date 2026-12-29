@@ -2,7 +2,6 @@ import { LifelineLogo } from '../brand/LifelineLogo';
 import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
-  Activity,
   ClipboardCheck,
   FileHeart,
   FileText,
@@ -11,7 +10,6 @@ import {
   Home,
   Menu,
   Pill,
-  Settings,
   Siren,
   Stethoscope,
   Users,
@@ -24,7 +22,6 @@ export type ClinicianSectionId =
   | 'emergency'
   | 'records'
   | 'history'
-  | 'vitals'
   | 'reports'
   | 'medications'
   | 'handovers'
@@ -50,12 +47,10 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'emergency', label: 'Emergency Cases', icon: Siren },
   { id: 'records', label: 'Patient Records', icon: FolderHeart },
   { id: 'history', label: 'Medical History', icon: History },
-  { id: 'vitals', label: 'Vital Monitoring', icon: Activity },
   { id: 'reports', label: 'Diagnostic Reports', icon: FileText },
   { id: 'medications', label: 'Medication Records', icon: Pill },
   { id: 'handovers', label: 'Handover Records', icon: FileHeart },
   { id: 'tasks', label: 'Clinical Tasks', icon: ClipboardCheck },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function ClinicianHexLogo() {

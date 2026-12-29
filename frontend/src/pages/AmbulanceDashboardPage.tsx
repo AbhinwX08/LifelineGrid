@@ -215,6 +215,7 @@ export function AmbulanceDashboardPage() {
           hasMultipleWorkspaces={(user?.memberships.length ?? 0) > 1}
           onRefresh={() => void loadWorkspace()}
           onOpenNotifications={() => setActiveSection('communication')}
+          onOpenSettings={() => setActiveSection('settings')}
           onSignOut={() => void handleSignOut()}
         />
 

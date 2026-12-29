@@ -11,6 +11,7 @@ import {
   CloudSun,
   LogOut,
   RefreshCw,
+  Settings,
   Sun,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -33,6 +34,7 @@ interface CrewTopBarProps {
   hasMultipleWorkspaces: boolean;
   onRefresh: () => void;
   onOpenNotifications: () => void;
+  onOpenSettings: () => void;
   onSignOut: () => void;
 }
 
@@ -75,6 +77,7 @@ export function CrewTopBar({
   hasMultipleWorkspaces,
   onRefresh,
   onOpenNotifications,
+  onOpenSettings,
   onSignOut,
 }: CrewTopBarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -265,6 +268,19 @@ export function CrewTopBar({
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#0a2133] text-[#a9c2d0] hover:border-[#38bfc4]/60 hover:text-[#38bfc4]"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            onOpenSettings();
+          }}
+          aria-label="Open ambulance crew settings"
+          title="Settings"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#0a2133] text-[#a9c2d0] transition-colors hover:border-[#38bfc4]/60 hover:text-[#38bfc4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
+        >
+          <Settings className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <button

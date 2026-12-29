@@ -5,7 +5,6 @@ import {
   BriefcaseMedical,
   Home,
   Menu,
-  Settings,
   X,
 } from 'lucide-react';
 
@@ -37,7 +36,6 @@ const NAV_ITEMS: ReadonlyArray<{
 }> = [
   { id: 'home', label: 'Field Home', icon: Home },
   { id: 'health-kit', label: 'Health Kit', icon: BriefcaseMedical },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function CrewPlusLogo() {

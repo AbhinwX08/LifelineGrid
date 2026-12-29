@@ -9,6 +9,13 @@ import { formatIstDateTime } from '../../utils/datetime';
 import { LoadingState } from '../ui/LoadingState';
 import { ShowMoreToggle } from '../ui/ShowMoreToggle';
 
+import {
+  TRUSTNET_STATUS_LABEL,
+  TRUSTNET_STATUS_PILL_STYLE,
+  formatCategoryLabel,
+  normalizeTrustnetStatus,
+} from './trustnetPresentation';
+
 export type TrustnetEntityFilter = 'AMBULANCE' | 'HOSPITAL' | 'ALL';
 
 interface TrustnetPassportPanelProps {
@@ -19,76 +26,32 @@ interface TrustnetPassportPanelProps {
 
 const INITIAL_ROWS = 6;
 
-const STATUS_META: Record<
-  TrustnetPassportStatus,
-  { label: string; dot: string; text: string; pill: string }
-> = {
-  VERIFIED_CURRENT: {
-    label: 'Verified',
-    dot: 'bg-[#00c99a]',
-    text: 'text-[#7ef2d4]',
-    pill: 'border-[#00c99a]/40 bg-[#00c99a]/12 text-[#7ef2d4]',
-  },
-  STALE: {
-    label: 'Stale',
-    dot: 'bg-[#f59e0b]',
-    text: 'text-[#fde68a]',
-    pill: 'border-[#f59e0b]/40 bg-[#f59e0b]/12 text-[#fde68a]',
-  },
-  REPORTED: {
-    label: 'Reported',
-    dot: 'bg-[#f59e0b]',
-    text: 'text-[#fcd34d]',
-    pill: 'border-[#f59e0b]/35 bg-[#f59e0b]/10 text-[#fcd34d]',
-  },
-  UNKNOWN: {
-    label: 'Unknown',
-    dot: 'bg-[#94a3b8]',
-    text: 'text-[#cbd5e1]',
-    pill: 'border-[#64748b]/45 bg-[#64748b]/18 text-[#cbd5e1]',
-  },
-  SUSPENDED: {
-    label: 'Suspended',
-    dot: 'bg-[#ff4d61]',
-    text: 'text-[#ff9aa6]',
-    pill: 'border-[#ff4d61]/45 bg-[#ff4d61]/14 text-[#ff9aa6]',
-  },
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  CREW_DUTY: 'Crew duty check',
-  EQUIPMENT_CHECKLIST: 'Equipment checklist',
-  VEHICLE_READINESS: 'Vehicle readiness',
-  VEHICLE_DOCUMENT: 'Compliance document',
-  HOSPITAL_CAPABILITY: 'Hospital capability',
-  FACILITY_AVAILABILITY: 'Facility availability',
-};
-
 function shortSummary(item: TrustnetResourceItem): string {
   if (item.suspension_reason) {
     const clean = item.suspension_reason.trim();
     return clean.length > 52 ? `${clean.slice(0, 49)}…` : clean;
   }
-  const cat = CATEGORY_LABELS[item.verification_category];
-  if (item.verification_status === 'VERIFIED_CURRENT') {
-    return cat ? `${cat} current` : 'Evidence current';
+  const cat = formatCategoryLabel(item.verification_category);
+  const status = normalizeTrustnetStatus(item.verification_status);
+  if (status === 'VERIFIED_CURRENT') {
+    return `${cat} up to date`;
   }
-  if (item.verification_status === 'STALE') {
-    return cat ? `${cat} expired` : 'Verification expired';
+  if (status === 'STALE') {
+    return `${cat} outdated`;
   }
-  if (item.verification_status === 'REPORTED') {
-    return 'Awaiting verification';
+  if (status === 'REPORTED') {
+    return 'Waiting for review';
   }
-  if (item.verification_status === 'SUSPENDED') {
-    return 'Compliance suspension';
+  if (status === 'SUSPENDED') {
+    return 'Suspended';
   }
-  return cat ? `${cat} unrecorded` : 'Evidence unavailable';
+  return 'Not yet recorded';
 }
 
 export function TrustnetPassportPanel({
   entityFilter = 'ALL',
-  title = 'TRUSTNET Evidence Passports',
-  subtitle = 'Entity-specific operational truth records backed by source provenance and expiry policy — not an AI score.',
+  title = entityFilter === 'HOSPITAL' ? 'Hospital Verification' : 'Verification Records',
+  subtitle = 'Current verification status and saved records.',
 }: TrustnetPassportPanelProps) {
   const [resources, setResources] = useState<TrustnetResourceItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,11 +131,11 @@ export function TrustnetPassportPanel({
 
   const filterButtons: Array<{ key: 'ALL' | TrustnetPassportStatus; label: string; count: number }> = [
     { key: 'ALL', label: 'All', count: counts.total },
-    { key: 'VERIFIED_CURRENT', label: 'Verified', count: counts.verified },
-    { key: 'STALE', label: 'Stale', count: counts.stale },
-    { key: 'REPORTED', label: 'Reported', count: counts.reported },
-    { key: 'UNKNOWN', label: 'Unknown', count: counts.unknown },
-    { key: 'SUSPENDED', label: 'Suspended', count: counts.suspended },
+    { key: 'VERIFIED_CURRENT', label: TRUSTNET_STATUS_LABEL.VERIFIED_CURRENT, count: counts.verified },
+    { key: 'STALE', label: TRUSTNET_STATUS_LABEL.STALE, count: counts.stale },
+    { key: 'REPORTED', label: TRUSTNET_STATUS_LABEL.REPORTED, count: counts.reported },
+    { key: 'UNKNOWN', label: TRUSTNET_STATUS_LABEL.UNKNOWN, count: counts.unknown },
+    { key: 'SUSPENDED', label: TRUSTNET_STATUS_LABEL.SUSPENDED, count: counts.suspended },
   ];
 
   return (
@@ -202,11 +165,11 @@ export function TrustnetPassportPanel({
             <dd className="font-mono text-base font-extrabold text-[#eaf7fc] tabular-nums">{counts.total}</dd>
           </div>
           <div className="rounded-lg border border-[#00c99a]/30 bg-[#062420]/70 px-3 py-2">
-            <dt className="text-[10px] text-[#7ef2d4]">Verified Current</dt>
+            <dt className="text-[10px] text-[#7ef2d4]">Verified</dt>
             <dd className="font-mono text-base font-extrabold text-[#7ef2d4] tabular-nums">{counts.verified}</dd>
           </div>
           <div className="rounded-lg border border-[#f59e0b]/30 bg-[#1c160c]/80 px-3 py-2">
-            <dt className="text-[10px] text-[#fde68a]">Stale</dt>
+            <dt className="text-[10px] text-[#fde68a]">Outdated</dt>
             <dd className="font-mono text-base font-extrabold text-[#fcd34d] tabular-nums">{counts.stale}</dd>
           </div>
           <div className="rounded-lg border border-[#ff4d61]/30 bg-[#1a0d15]/80 px-3 py-2">
@@ -254,7 +217,7 @@ export function TrustnetPassportPanel({
       ) : null}
 
       <div className="mt-3">
-        {loading ? <LoadingState label="Loading TRUSTNET Evidence Passports..." /> : null}
+        {loading ? <LoadingState label="Loading verification records..." /> : null}
         {error ? (
           <p role="alert" className="rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 p-3 text-xs text-[#ff9aa6]">
             {error}
@@ -273,7 +236,7 @@ export function TrustnetPassportPanel({
                     <th className="px-3.5 py-2.5 font-mono font-bold">
                       {entityFilter === 'HOSPITAL' ? 'Hospital' : 'Resource'}
                     </th>
-                    <th className="px-3.5 py-2.5 font-mono font-bold">Verification</th>
+                    <th className="px-3.5 py-2.5 font-mono font-bold">Status</th>
                     <th className="px-3.5 py-2.5 font-mono font-bold">Summary</th>
                     <th className="px-3.5 py-2.5 text-right font-mono font-bold">Action</th>
                   </tr>
@@ -282,12 +245,14 @@ export function TrustnetPassportPanel({
                   {visibleRows.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="px-4 py-6 text-center text-xs text-[#89a8ba]">
-                        No passports match the current filter.
+                        No records match this filter.
                       </td>
                     </tr>
                   ) : (
                     visibleRows.map((item) => {
-                      const meta = STATUS_META[item.verification_status] ?? STATUS_META.UNKNOWN;
+                      const normalized = normalizeTrustnetStatus(item.verification_status);
+                      const meta = TRUSTNET_STATUS_PILL_STYLE[normalized];
+                      const label = TRUSTNET_STATUS_LABEL[normalized];
                       const isOpen = openRowId === item.passport_id;
                       return (
                         <Fragment key={item.passport_id}>
@@ -301,9 +266,12 @@ export function TrustnetPassportPanel({
                               </div>
                             </td>
                             <td className="px-3.5 py-2.5 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}>
+                              <span
+                                title={`Status code: ${item.verification_status}`}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}
+                              >
                                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden="true" />
-                                {meta.label}
+                                {label}
                               </span>
                             </td>
                             <td className="px-3.5 py-2.5 text-[11.5px] text-[#cfe4ee]">
@@ -319,7 +287,7 @@ export function TrustnetPassportPanel({
                                 aria-controls={`passport-detail-${item.passport_id}`}
                                 className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#1e5c78] bg-[#0a2a3b] px-2.5 py-1 text-[10.5px] font-semibold text-[#7ef2f7] hover:border-[#27e8f2]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
                               >
-                                <span>{isOpen ? 'View Less' : 'View More'}</span>
+                                <span>{isOpen ? 'Hide Details' : 'View Details'}</span>
                                 {isOpen ? (
                                   <ChevronUp className="h-3 w-3" aria-hidden="true" />
                                 ) : (

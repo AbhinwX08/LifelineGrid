@@ -7,7 +7,6 @@ import {
   LogOut,
   MapPin,
   Menu,
-  Settings,
   Siren,
   Users,
   X,
@@ -43,7 +42,6 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'records', label: 'My Health Records', icon: FileText },
   { id: 'hospitals', label: 'Nearby Hospitals', icon: MapPin },
   { id: 'contacts', label: 'Emergency Contacts', icon: Users },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function getInitials(name: string): string {

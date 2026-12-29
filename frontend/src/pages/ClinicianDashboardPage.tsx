@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTimeSeconds } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   FileText,
   History,
   Pill,
@@ -16,7 +16,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMissionSse } from '../hooks/useMissionSse';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { fetchReadiness } from '../services/health.service';
+import {
+  fetchMissionVitalsLatestApi,
+  isDispatcherVitalsPayload,
+  type PatientVitalsLatestPayload,
+} from '../services/vitals.service';
 import {
   addClinicianNoteApi,
   fetchClinicianOverviewApi,
@@ -26,6 +32,8 @@ import {
 import { ClinicianSidebar, type ClinicianSectionId } from '../components/clinician/ClinicianSidebar';
 import { ClinicianTopBar } from '../components/clinician/ClinicianTopBar';
 import { ClinicianPatientOverviewCard } from '../components/clinician/ClinicianPatientOverviewCard';
+import { ClinicianPatientDetailsDrawer } from '../components/clinician/ClinicianPatientDetailsDrawer';
+import { ClinicianMissionStatusBubble } from '../components/clinician/ClinicianMissionStatusBubble';
 import { ClinicianBodySystemVisual } from '../components/clinician/ClinicianBodySystemVisual';
 import { ClinicianVitalsAndAiColumn } from '../components/clinician/ClinicianVitalsAndAiColumn';
 import {
@@ -45,6 +53,20 @@ export function ClinicianDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('all');
   const [selectedReferralId, setSelectedReferralId] = useState<string | null>(null);
+  const [patientDetailsOpen, setPatientDetailsOpen] = useState(false);
+
+  // Independent View More / View Less states for data-heavy sections
+  const SECTION_PREVIEW_LIMIT = 5;
+  const [patientsExpanded, setPatientsExpanded] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [expandedQueues, setExpandedQueues] = useState<Record<string, boolean>>({});
+  const toggleQueueExpanded = (queueKey: string) =>
+    setExpandedQueues((prev) => ({ ...prev, [queueKey]: !prev[queueKey] }));
+
+  // Single shared vitals state for both 3D Anatomy & Live Vitals (zero duplicate fetching)
+  const [vitals, setVitals] = useState<PatientVitalsLatestPayload | null>(null);
+  const [vitalsLoading, setVitalsLoading] = useState(false);
+  const [vitalsError, setVitalsError] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<ClinicianOverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,6 +113,49 @@ export function ClinicianDashboardPage() {
   useMissionSse(activeMissionId, () => {
     void loadData();
   });
+
+  const loadVitals = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!activeMissionId) {
+        setVitals(null);
+        setVitalsError(null);
+        return;
+      }
+      setVitalsLoading(true);
+      setVitalsError(null);
+      try {
+        const res = await fetchMissionVitalsLatestApi(activeMissionId, signal);
+        if (signal?.aborted) return;
+        setVitals(isDispatcherVitalsPayload(res) ? null : res);
+      } catch (err) {
+        if (!signal?.aborted) {
+          setVitalsError(err instanceof Error ? err.message : 'Unable to load vitals.');
+        }
+      } finally {
+        if (!signal?.aborted) setVitalsLoading(false);
+      }
+    },
+    [activeMissionId]
+  );
+
+  // Clear old patient vitals immediately and cancel late requests on patient switch
+  useEffect(() => {
+    setVitals(null);
+    setVitalsError(null);
+    if (!activeMissionId) return;
+    const controller = new AbortController();
+    void loadVitals(controller.signal);
+    return () => controller.abort();
+  }, [activeMissionId, loadVitals]);
+
+  useWorkspaceSse(
+    (ev) => {
+      if (ev.eventType === 'patient.vitals.updated' && activeMissionId) {
+        void loadVitals();
+      }
+    },
+    { onResyncRequired: () => { if (activeMissionId) void loadVitals(); } }
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -164,13 +229,16 @@ export function ClinicianDashboardPage() {
           clinicianName={overview?.clinician.display_name ?? user?.displayName ?? 'Clinician'}
           specialty={overview?.clinician.specialty_area ?? 'Emergency Medicine'}
           pendingTasksCount={taskBadgeCount}
+          notificationPackets={packets}
+          onOpenPacket={(refId) => openPacketInReview(refId)}
           hasMultipleWorkspaces={(user?.memberships.length ?? 0) > 1}
           onOpenTasks={() => setActiveSection('tasks')}
+          onOpenSettings={() => setActiveSection('settings')}
           onRefresh={() => void loadData()}
           onSignOut={() => void handleSignOut()}
         />
 
-        <main className="min-w-0 flex-1 space-y-4 p-4 lg:p-5">
+        <main className="min-w-0 flex-1 space-y-4 p-4 pb-16 lg:p-5 lg:pb-16">
           {toast ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[#00c99a]/45 bg-[#00c99a]/15 px-4 py-2.5 text-xs text-[#99f6e4]">
               <span className="flex items-center gap-2">
@@ -202,26 +270,19 @@ export function ClinicianDashboardPage() {
           ) : activeSection === 'overview' ? (
             /* 1. CLINICAL OVERVIEW — matches Chatgpt Clinic.webp composition */
             <div className="space-y-4">
-              <div className="grid min-w-0 gap-4 xl:grid-cols-[260px_minmax(0,1fr)_400px]">
-                <ClinicianPatientOverviewCard
-                  packets={packets}
-                  selectedPacket={selectedPacket}
-                  onSelectPacket={setSelectedReferralId}
-                  onOpenPacketReview={() => openPacketInReview()}
-                />
-
-                <ClinicianBodySystemVisual
-                  hospitalName={selectedPacket?.receiving_hospital_name ?? overview?.hospital?.name ?? null}
-                  locationLabel={selectedPacket?.location_label ?? selectedPacket?.zone_name ?? null}
-                />
-
+              <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[310px_minmax(0,1fr)_350px]">
+                {/* Left column: Patient Identity + Destination + Clinical Actions Orbital (eliminates empty gap) */}
                 <div className="flex min-w-0 flex-col gap-3">
-                  <ClinicianVitalsAndAiColumn
+                  <ClinicianPatientOverviewCard
+                    packets={packets}
                     selectedPacket={selectedPacket}
-                    onOpenPacketReview={() => openPacketInReview()}
+                    onSelectPacket={setSelectedReferralId}
+                    onOpenPatientDetails={() => setPatientDetailsOpen(true)}
                   />
                   <ClinicianMiddleRow
-                    timeline={overview?.timeline ?? []}
+                    selectedPacket={selectedPacket}
+                    documentCount={overview?.documents.length ?? 0}
+                    pendingTaskCount={taskBadgeCount}
                     onNavigate={setActiveSection}
                     onOpenNoteModal={() => {
                       setModalError(null);
@@ -234,33 +295,67 @@ export function ClinicianDashboardPage() {
                     onOpenReview={() => openPacketInReview()}
                   />
                 </div>
+
+                {/* Center column: Heroic Interactive 3D Anatomy */}
+                <ClinicianBodySystemVisual />
+
+                {/* Right column: Primary Live Vitals + Compact VITALIS CHECK */}
+                <div className="flex min-w-0 flex-col gap-3">
+                  <ClinicianVitalsAndAiColumn
+                    selectedPacket={selectedPacket}
+                    vitals={vitals}
+                    vitalsLoading={vitalsLoading}
+                    vitalsError={vitalsError}
+                    onRefreshVitals={() => void loadVitals()}
+                    onOpenPacketReview={() => openPacketInReview()}
+                  />
+                </div>
               </div>
 
-              {activeMissionId ? (
-                <MissionPatientVitalsStrip
-                  missionId={activeMissionId}
-                  missionCodeLabel={selectedPacket?.mission_code ?? null}
-                  dark
-                />
-              ) : null}
+              <ClinicianPatientDetailsDrawer
+                open={patientDetailsOpen}
+                packet={selectedPacket}
+                timeline={overview?.timeline ?? []}
+                onClose={() => setPatientDetailsOpen(false)}
+                onOpenPacketReview={() => openPacketInReview()}
+              />
 
               <ClinicianBottomRow
                 departments={overview?.departments ?? []}
-                documents={overview?.documents ?? []}
-                packets={packets}
-                selectedPacket={selectedPacket}
                 onNavigate={setActiveSection}
-                onOpenPacketById={(id) => openPacketInReview(id)}
+              />
+
+              <ClinicianMissionStatusBubble
+                packet={selectedPacket}
+                timeline={overview?.timeline ?? []}
+                onOpenPacketReview={() => openPacketInReview()}
               />
             </div>
           ) : activeSection === 'patients' ? (
             /* 2. MY PATIENTS */
             <section className="lg-clin-panel p-5">
-              <div className="flex items-center gap-2 border-b border-[#17445b]/80 pb-3">
-                <Users className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                <h2 className="font-display text-base font-bold text-[#eaf7fc]">
-                  My Authorized Patients &amp; Missions ({overview?.missions.length ?? 0})
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
+                  <h2 className="font-display text-base font-bold text-[#eaf7fc]">
+                    My Authorized Patients &amp; Missions ({overview?.missions.length ?? 0})
+                  </h2>
+                </div>
+                {(overview?.missions.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
+                  <button
+                    type="button"
+                    onClick={() => setPatientsExpanded((prev) => !prev)}
+                    aria-expanded={patientsExpanded}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/35 bg-[#092337] px-3 py-1 font-mono text-[10px] font-bold text-[#7ef2d4] transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d334c]"
+                  >
+                    <span>{patientsExpanded ? 'View Less' : 'View More'}</span>
+                    {patientsExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                ) : null}
               </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left text-xs">
@@ -275,7 +370,10 @@ export function ClinicianDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#17445b]/60">
-                    {(overview?.missions ?? []).map((m) => (
+                    {(patientsExpanded
+                      ? overview?.missions ?? []
+                      : (overview?.missions ?? []).slice(0, SECTION_PREVIEW_LIMIT)
+                    ).map((m) => (
                       <tr key={m.id} className="hover:bg-[#0d2b40]/50">
                         <td className="py-2.5 pr-4 font-mono font-bold text-[#27e8f2]">{m.mission_code}</td>
                         <td className="py-2.5 pr-4 text-[#eaf7fc]">
@@ -295,16 +393,24 @@ export function ClinicianDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              {!patientsExpanded && (overview?.missions.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
+                <p className="mt-3 text-center font-mono text-[10px] text-[#96b3c4]">
+                  Showing {SECTION_PREVIEW_LIMIT} of {overview?.missions.length ?? 0} authorized patients &amp; missions
+                </p>
+              ) : null}
             </section>
           ) : activeSection === 'emergency' ? (
             /* 3. EMERGENCY CASES */
             <ClinicianReviewPanel
+              key="emergency"
               packets={packets}
               selectedReferralId={selectedReferralId}
               onSelectReferralId={setSelectedReferralId}
               canReview={overview?.permissionSummary.canReview ?? false}
               onUpdated={() => void loadData()}
               filterMode="emergency"
+              queueExpanded={Boolean(expandedQueues['emergency'])}
+              onToggleQueueExpanded={() => toggleQueueExpanded('emergency')}
             />
           ) : activeSection === 'records' ? (
             /* 4. PATIENT RECORDS — Primary Frosted Clinical Referral Packet Folder + Review */
@@ -316,25 +422,48 @@ export function ClinicianDashboardPage() {
                 onOpenFullReview={(refId) => openPacketInReview(refId)}
               />
               <ClinicianReviewPanel
+                key="records"
                 packets={packets}
                 selectedReferralId={selectedReferralId}
                 onSelectReferralId={setSelectedReferralId}
                 canReview={overview?.permissionSummary.canReview ?? false}
                 onUpdated={() => void loadData()}
                 filterMode="all"
+                queueExpanded={Boolean(expandedQueues['records'])}
+                onToggleQueueExpanded={() => toggleQueueExpanded('records')}
               />
             </div>
           ) : activeSection === 'history' ? (
             /* 5. MEDICAL HISTORY / MISSION TIMELINE */
             <section className="lg-clin-panel p-5">
-              <div className="flex items-center gap-2 border-b border-[#17445b]/80 pb-3">
-                <History className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                <h2 className="font-display text-base font-bold text-[#eaf7fc]">
-                  Authorized Mission &amp; Care-Team History ({overview?.timeline.length ?? 0})
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
+                <div className="flex items-center gap-2">
+                  <History className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
+                  <h2 className="font-display text-base font-bold text-[#eaf7fc]">
+                    Authorized Mission &amp; Care-Team History ({overview?.timeline.length ?? 0})
+                  </h2>
+                </div>
+                {(overview?.timeline.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryExpanded((prev) => !prev)}
+                    aria-expanded={historyExpanded}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/35 bg-[#092337] px-3 py-1 font-mono text-[10px] font-bold text-[#7ef2d4] transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d334c]"
+                  >
+                    <span>{historyExpanded ? 'View Less' : 'View More'}</span>
+                    {historyExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                ) : null}
               </div>
               <ol className="mt-4 space-y-3 border-l border-[#1e5c78] pl-4">
-                {(overview?.timeline ?? []).map((ev) => (
+                {(historyExpanded
+                  ? overview?.timeline ?? []
+                  : (overview?.timeline ?? []).slice(0, SECTION_PREVIEW_LIMIT)
+                ).map((ev) => (
                   <li key={ev.id} className="relative rounded-xl border border-[#17445b]/70 bg-[#061c2c]/90 p-3">
                     <span
                       aria-hidden="true"
@@ -357,33 +486,11 @@ export function ClinicianDashboardPage() {
                   </li>
                 ))}
               </ol>
-            </section>
-          ) : activeSection === 'vitals' ? (
-            /* 6. VITAL MONITORING — honest unavailable telemetry state */
-            <section className="lg-clin-panel p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                  <h2 className="font-display text-base font-bold text-[#eaf7fc]">Vital Monitoring</h2>
-                </div>
-                <span className="rounded-full border border-[#ffb547]/45 bg-[#ffb547]/15 px-3 py-0.5 font-mono text-[10px] font-bold text-[#ffd38f]">
-                  LIVE TELEMETRY NOT CONFIGURED
-                </span>
-              </div>
-              <p className="mt-4 max-w-2xl text-xs leading-relaxed text-[#c6dce8]">
-                No bedside monitor, wearable, or HL7/FHIR telemetry gateway is connected in this environment.
-                Vital signs (Heart Rate, SpO₂, Temperature, Blood Pressure) are intentionally shown as unavailable
-                instead of displaying simulated numbers as clinical readings.
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-4">
-                {['Heart Rate (bpm)', 'SpO₂ (%)', 'Temperature (°C)', 'Blood Pressure (mmHg)'].map((lbl) => (
-                  <div key={lbl} className="rounded-xl border border-[#17445b] bg-[#061c2c] p-4">
-                    <p className="text-[11px] text-[#96b3c4]">{lbl}</p>
-                    <p className="mt-2 font-mono text-2xl font-bold text-[#eaf7fc]">—</p>
-                    <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">Sensor offline</p>
-                  </div>
-                ))}
-              </div>
+              {!historyExpanded && (overview?.timeline.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
+                <p className="mt-3 text-center font-mono text-[10px] text-[#96b3c4]">
+                  Showing {SECTION_PREVIEW_LIMIT} of {overview?.timeline.length ?? 0} historical events
+                </p>
+              ) : null}
             </section>
           ) : activeSection === 'reports' ? (
             /* 7. DIAGNOSTIC REPORTS */
@@ -444,12 +551,15 @@ export function ClinicianDashboardPage() {
             /* 9. HANDOVER RECORDS — full interactive ClinicianReviewPanel (AUDIT-ERR-01) + structured handover summary */
             <>
               <ClinicianReviewPanel
+                key="handovers"
                 packets={packets}
                 selectedReferralId={selectedReferralId}
                 onSelectReferralId={setSelectedReferralId}
                 canReview={overview?.permissionSummary.canReview ?? false}
                 onUpdated={() => void loadData()}
                 filterMode="all"
+                queueExpanded={Boolean(expandedQueues['handovers'])}
+                onToggleQueueExpanded={() => toggleQueueExpanded('handovers')}
               />
               <ClinicianHandoverPanel
                 referralId={selectedReferralId}
@@ -459,12 +569,15 @@ export function ClinicianDashboardPage() {
           ) : activeSection === 'tasks' ? (
             /* 10. CLINICAL TASKS — pending packet reviews & open clarifications */
             <ClinicianReviewPanel
+              key="tasks"
               packets={packets}
               selectedReferralId={selectedReferralId}
               onSelectReferralId={setSelectedReferralId}
               canReview={overview?.permissionSummary.canReview ?? false}
               onUpdated={() => void loadData()}
               filterMode="pending"
+              queueExpanded={Boolean(expandedQueues['tasks'])}
+              onToggleQueueExpanded={() => toggleQueueExpanded('tasks')}
             />
           ) : (
             /* 11. SETTINGS & CREDENTIALS */

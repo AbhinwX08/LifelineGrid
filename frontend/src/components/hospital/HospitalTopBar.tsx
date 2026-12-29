@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Building2, ChevronDown, Info, LogOut, MapPin, RefreshCw } from 'lucide-react';
+import { Bell, Building2, ChevronDown, Info, LogOut, MapPin, RefreshCw, Settings } from 'lucide-react';
 import type { HospitalDepartmentCapacity } from '../../services/hospital-ops.service';
 import { formatIstClockParts, formatIstDateTime } from '../../utils/datetime';
 import { getDiversionStatusMeta, summarizeEdCapacityStatus } from './hospitalFormatters';
@@ -17,6 +17,7 @@ interface HospitalTopBarProps {
   userName: string;
   onRefresh: () => void;
   onOpenNotifications: () => void;
+  onOpenSettings: () => void;
   onOpenDirectory: () => void;
   onSignOut: () => void;
 }
@@ -45,6 +46,7 @@ export function HospitalTopBar({
   userName,
   onRefresh,
   onOpenNotifications,
+  onOpenSettings,
   onOpenDirectory,
   onSignOut,
 }: HospitalTopBarProps) {
@@ -187,6 +189,16 @@ export function HospitalTopBar({
           className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#a9c2d0] hover:border-[#27e8f2]/55 hover:text-[#27e8f2]"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Open hospital settings"
+          title="Settings"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#a9c2d0] transition-colors hover:border-[#27e8f2]/55 hover:text-[#27e8f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
+        >
+          <Settings className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
         <button

@@ -66,16 +66,18 @@ export function HospitalRightColumn({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-[#eaf7fc]">
+                    <p
+                      title={`Code: ${dept.department_code}`}
+                      className="truncate text-xs font-bold text-[#eaf7fc]"
+                    >
                       {formatDepartmentDisplayName(dept.department_code, dept.display_name)}
                     </p>
-                    <p className="font-mono text-[9px] text-[#7c99aa]">{dept.department_code}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {stale ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-full border border-[#ffb547]/45 bg-[#ffb547]/15 px-1.5 py-0.5 font-mono text-[8px] font-bold text-[#ffd38f]">
+                      <span className="inline-flex items-center gap-0.5 rounded-full border border-[#ffb547]/45 bg-[#ffb547]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#ffd38f]">
                         <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
-                        STALE
+                        Outdated
                       </span>
                     ) : null}
                     <span className="font-mono text-sm font-extrabold text-[#eaf7fc] tabular-nums">
@@ -94,13 +96,13 @@ export function HospitalRightColumn({
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                   <span className="text-[#ff9aa6]">
-                    Occ: <strong className="text-[#eaf7fc]">{hasBeds ? occupied : '—'}</strong>
+                    Occupied: <strong className="text-[#eaf7fc]">{hasBeds ? occupied : '—'}</strong>
                   </span>
                   <span className="text-[#7ef2d4]">
-                    Avail: <strong className="text-[#eaf7fc]">{hasBeds ? dept.available_beds : '—'}</strong>
+                    Available: <strong className="text-[#eaf7fc]">{hasBeds ? dept.available_beds : '—'}</strong>
                   </span>
                   <span className="text-[#ffd38f]">
-                    Crit: <strong className="text-[#eaf7fc]">{dept.critical_care_beds_available ?? '—'}</strong>
+                    ICU: <strong className="text-[#eaf7fc]">{dept.critical_care_beds_available ?? '—'}</strong>
                   </span>
                   <span className="text-[#96b3c4]">
                     Total: <strong className="text-[#eaf7fc]">{dept.total_beds ?? '—'}</strong>
@@ -109,7 +111,7 @@ export function HospitalRightColumn({
 
                 {dept.observed_at ? (
                   <p className="mt-1.5 font-mono text-[9px] text-[#7c99aa]">
-                    Observed {formatIstTime(dept.observed_at)}
+                    Updated {formatIstTime(dept.observed_at)}
                   </p>
                 ) : null}
               </button>

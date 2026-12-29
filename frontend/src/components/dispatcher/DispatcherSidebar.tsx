@@ -7,7 +7,6 @@ import {
   FileBarChart2,
   Menu,
   Radio,
-  Settings,
   Siren,
   Truck,
   X,
@@ -40,7 +39,6 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'hospitals', label: 'Hospitals', icon: Building2 },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'reports', label: 'Reports', icon: FileBarChart2 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function DispatchHexLogo() {

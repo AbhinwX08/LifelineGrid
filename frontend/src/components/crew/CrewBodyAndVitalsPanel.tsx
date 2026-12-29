@@ -17,7 +17,7 @@ import {
   type PatientVitalsLatestPayload,
 } from '../../services/vitals.service';
 import { formatIstTime } from '../../utils/datetime';
-import { PatientAnatomy3DViewer } from './PatientAnatomy3DViewer';
+import { ClinicianBodySystemVisual } from '../clinician/ClinicianBodySystemVisual';
 
 interface CrewBodyAndVitalsPanelProps {
   mission: CrewActiveMission | null;
@@ -188,9 +188,9 @@ export function CrewBodyAndVitalsPanel({
   ];
 
   return (
-    <section className="lg-crew-panel grid min-w-0 gap-4 rounded-2xl border border-[#17445b] bg-[#0d2232]/90 p-4 md:grid-cols-[minmax(195px,1.05fr)_minmax(210px,1.15fr)]">
-      {/* Left: Interactive 3D Human Anatomical Reference */}
-      <PatientAnatomy3DViewer />
+    <section className="lg-crew-panel flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-[#17445b] bg-[#0d2232]/90 p-4">
+      {/* Top: Shared Interactive 3D Human Anatomical System (BodyParts3D 4.0) */}
+      <ClinicianBodySystemVisual />
 
       {/* Right: Patient Identity + Live Database Vitals */}
       <div className="flex min-w-0 flex-col justify-between">

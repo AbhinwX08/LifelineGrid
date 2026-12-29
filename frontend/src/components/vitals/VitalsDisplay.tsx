@@ -28,15 +28,15 @@ import { formatIstDateTime, formatIstTime } from '../../utils/datetime';
 export function formatSourceLabel(sourceType: VitalSourceType | string): string {
   switch (sourceType) {
     case 'SIMULATED_DEMO':
-      return 'SIMULATED DEMO DATA';
+      return 'Demo Data';
     case 'MANUAL_ENTRY':
-      return 'MANUALLY ENTERED';
+      return 'Manual Entry';
     case 'CLINICAL_RECORD':
-      return 'CLINICAL RECORD';
+      return 'Clinical Record';
     case 'REAL_DEVICE':
-      return 'CONNECTED DEVICE';
+      return 'Live Device';
     default:
-      return 'UNAVAILABLE';
+      return 'Unavailable';
   }
 }
 
@@ -101,11 +101,21 @@ export function FreshnessBadge({
             ? 'border-[#8495a3]/40 bg-[#8495a3]/15 text-[#c6d6e0]'
             : 'border-[#9aaab5]/40 bg-[#edf1f3] text-[#526273]';
 
+  const label =
+    freshness === 'CURRENT'
+      ? 'Current'
+      : freshness === 'DELAYED'
+        ? 'Delayed'
+        : freshness === 'STALE'
+          ? 'Outdated'
+          : 'Unknown';
+
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${tone}`}
+      title={`Freshness code: ${freshness}`}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}
     >
-      {freshness}
+      {label}
     </span>
   );
 }
@@ -595,8 +605,12 @@ export function MissionPatientVitalsStrip({
             ))}
           </div>
           <p className={`text-[11px] ${dark ? 'text-[#96b3c4]' : 'text-[#526273]'}`}>
-            Recorded: <span className="font-mono">{formatIstDateTime(data.lastRecordedAt)}</span> ·{' '}
-            {data.disclaimer}
+            Updated: <span className="font-mono">{formatIstDateTime(data.lastRecordedAt)}</span>
+            {data.sourceType === 'SIMULATED_DEMO'
+              ? ' · Demo readings only'
+              : data.disclaimer
+                ? ` · ${data.disclaimer}`
+                : ''}
           </p>
         </div>
       )}

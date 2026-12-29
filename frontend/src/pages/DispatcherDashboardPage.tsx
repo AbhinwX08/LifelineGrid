@@ -386,6 +386,7 @@ export function DispatcherDashboardPage() {
           lastUpdatedAt={lastUpdatedAt}
           onRefresh={() => void loadAll()}
           onOpenNotifications={() => setNotificationsDrawerOpen(true)}
+          onOpenSettings={() => setActiveSection('settings')}
           onSignOut={() => void handleSignOut()}
         />
 

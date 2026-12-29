@@ -1,14 +1,20 @@
-import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, RefreshCw, ShieldCheck } from 'lucide-react';
 import { formatIstDateTime } from '../../utils/datetime';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   fetchHospitalTrustHistoryApi,
   fetchResourceEvidenceApi,
   type EvidenceRecordItem,
   type HospitalTrustHistoryPayload,
-  type TrustnetPassportStatus,
 } from '../../services/trustnet.service';
 import { TrustnetStatusBadge } from '../trustnet/TrustnetStatusBadge';
+import {
+  TRUSTNET_STATUS_LABEL,
+  formatEvidenceTypeLabel,
+  formatRecordStatusLabel,
+  formatSourceLabel,
+  normalizeTrustnetStatus,
+} from '../trustnet/trustnetPresentation';
 
 interface HospitalTrustHistoryCardProps {
   hospitalId: string;
@@ -16,14 +22,6 @@ interface HospitalTrustHistoryCardProps {
 }
 
 type DateWindow = 'ALL' | '7D' | '30D';
-
-function toBadgeStatus(raw: string | null | undefined): TrustnetPassportStatus {
-  if (raw === 'VERIFIED_CURRENT' || raw === 'REPORTED' || raw === 'STALE' || raw === 'SUSPENDED') {
-    return raw;
-  }
-  if (raw === 'SUSPENDED_OUT_OF_SERVICE') return 'SUSPENDED';
-  return 'UNKNOWN';
-}
 
 export function HospitalTrustHistoryCard({
   hospitalId,
@@ -35,6 +33,8 @@ export function HospitalTrustHistoryCard({
   const [error, setError] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState<string>('ALL');
   const [windowFilter, setWindowFilter] = useState<DateWindow>('ALL');
+  const [openEvidenceId, setOpenEvidenceId] = useState<string | null>(null);
+  const [showMethod, setShowMethod] = useState(false);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -54,7 +54,7 @@ export function HospitalTrustHistoryCard({
           setError(
             histRes.reason instanceof Error
               ? histRes.reason.message
-              : 'Unable to load Hospital Trust History.'
+              : 'Unable to load Hospital Performance Record.'
           );
         }
 
@@ -86,7 +86,7 @@ export function HospitalTrustHistoryCard({
           : null;
 
     return evidence.filter((item) => {
-      const normalized = toBadgeStatus(item.verification_state);
+      const normalized = normalizeTrustnetStatus(item.verification_state);
       if (stateFilter !== 'ALL' && normalized !== stateFilter) return false;
       if (maxAgeMs !== null) {
         const ts = new Date(item.verified_at || item.created_at).getTime();
@@ -98,7 +98,7 @@ export function HospitalTrustHistoryCard({
 
   return (
     <section
-      aria-label="Hospital Trust History"
+      aria-label="Hospital Performance Record"
       className="lg-hosp-panel space-y-4 p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b] pb-3">
@@ -106,16 +106,16 @@ export function HospitalTrustHistoryCard({
           <ShieldCheck className="h-4.5 w-4.5 text-[#7ef2d4]" aria-hidden="true" />
           <div>
             <h2 className="font-display text-base font-extrabold text-[#eaf7fc]">
-              Hospital Trust History (Raw Persisted Facts)
+              Hospital Performance Record
             </h2>
             <p className="text-[11px] text-[#96b3c4]">
-              Factual counts from acknowledged handovers and referral records — no AI trust score.
+              Based on actual hospital records.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {passportStatus ? (
-            <TrustnetStatusBadge status={toBadgeStatus(passportStatus)} />
+            <TrustnetStatusBadge status={passportStatus} tone="dark" />
           ) : null}
           <button
             type="button"
@@ -131,7 +131,7 @@ export function HospitalTrustHistoryCard({
 
       {loading ? (
         <p role="status" className="text-xs text-[#96b3c4]">
-          Loading Hospital Trust History and evidence provenance...
+          Loading performance record and verification history...
         </p>
       ) : null}
 
@@ -161,16 +161,16 @@ export function HospitalTrustHistoryCard({
               <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Handover Match</p>
               <p className="mt-1 font-display text-xl font-extrabold text-[#eaf7fc]">
                 {history.handoverMatch.percentage === null
-                  ? 'INSUFFICIENT HISTORY'
+                  ? 'Not Enough Data'
                   : `${history.handoverMatch.percentage}%`}
               </p>
               <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">
-                {history.handoverMatch.numerator} / {history.handoverMatch.denominator} acknowledged
+                {history.handoverMatch.numerator} of {history.handoverMatch.denominator} confirmed
               </p>
             </div>
 
             <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
-              <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Unexplained Re-Referrals</p>
+              <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Repeat Referrals</p>
               <p
                 className={`mt-1 font-display text-xl font-extrabold ${
                   history.reReferrals.flagged ? 'text-[#ffb547]' : 'text-[#7ef2d4]'
@@ -179,53 +179,56 @@ export function HospitalTrustHistoryCard({
                 {history.reReferrals.unexplainedCount}
               </p>
               <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">
-                of {history.reReferrals.total} total re-referrals
+                of {history.reReferrals.total} total repeats
               </p>
             </div>
 
             <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
               <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Record Status</p>
-              <p className="mt-1 font-mono text-sm font-bold text-[#27e8f2]">
-                {history.status.replaceAll('_', ' ')}
+              <p
+                title={`Status code: ${history.status}`}
+                className="mt-1 text-sm font-bold text-[#27e8f2]"
+              >
+                {formatRecordStatusLabel(history.status)}
               </p>
               <p className="mt-1 font-mono text-[11px] text-[#96b3c4]">
-                Calculated {formatIstDateTime(history.calculatedAt)}
+                Updated {formatIstDateTime(history.calculatedAt)}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <h3 className="font-mono text-xs font-bold text-[#c6dce8] uppercase">
-              Evidence Provenance ({filteredEvidence.length})
+              Verification History ({filteredEvidence.length})
             </h3>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-1.5 text-[11px] text-[#96b3c4]">
-                <span>State</span>
+                <span>Status</span>
                 <select
-                  aria-label="Filter evidence by verification state"
+                  aria-label="Filter verification history by status"
                   value={stateFilter}
                   onChange={(e) => setStateFilter(e.target.value)}
-                  className="rounded-md border border-[#17445b] bg-[#061a2b] px-2 py-1 font-mono text-[11px] text-[#eaf7fc]"
+                  className="rounded-md border border-[#17445b] bg-[#061a2b] px-2 py-1 text-[11px] text-[#eaf7fc]"
                 >
                   <option value="ALL">All</option>
-                  <option value="VERIFIED_CURRENT">VERIFIED_CURRENT</option>
-                  <option value="REPORTED">REPORTED</option>
-                  <option value="STALE">STALE</option>
-                  <option value="UNKNOWN">UNKNOWN</option>
-                  <option value="SUSPENDED">SUSPENDED</option>
+                  <option value="VERIFIED_CURRENT">{TRUSTNET_STATUS_LABEL.VERIFIED_CURRENT}</option>
+                  <option value="REPORTED">{TRUSTNET_STATUS_LABEL.REPORTED}</option>
+                  <option value="STALE">{TRUSTNET_STATUS_LABEL.STALE}</option>
+                  <option value="UNKNOWN">{TRUSTNET_STATUS_LABEL.UNKNOWN}</option>
+                  <option value="SUSPENDED">{TRUSTNET_STATUS_LABEL.SUSPENDED}</option>
                 </select>
               </label>
               <label className="flex items-center gap-1.5 text-[11px] text-[#96b3c4]">
-                <span>Range</span>
+                <span>Date</span>
                 <select
-                  aria-label="Filter evidence by date range"
+                  aria-label="Filter verification history by date range"
                   value={windowFilter}
                   onChange={(e) => setWindowFilter(e.target.value as DateWindow)}
-                  className="rounded-md border border-[#17445b] bg-[#061a2b] px-2 py-1 font-mono text-[11px] text-[#eaf7fc]"
+                  className="rounded-md border border-[#17445b] bg-[#061a2b] px-2 py-1 text-[11px] text-[#eaf7fc]"
                 >
-                  <option value="ALL">All dates</option>
-                  <option value="7D">Last 7 days</option>
-                  <option value="30D">Last 30 days</option>
+                  <option value="ALL">All Time</option>
+                  <option value="7D">7 Days</option>
+                  <option value="30D">30 Days</option>
                 </select>
               </label>
             </div>
@@ -233,46 +236,117 @@ export function HospitalTrustHistoryCard({
 
           {filteredEvidence.length === 0 ? (
             <p className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4 text-xs text-[#96b3c4]">
-              No persisted evidence records match the current filter.
+              No verification records match this filter.
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#17445b] text-[#96b3c4]">
                     <th className="py-2 pr-3 font-mono font-bold uppercase">Type</th>
-                    <th className="py-2 pr-3 font-mono font-bold uppercase">State</th>
+                    <th className="py-2 pr-3 font-mono font-bold uppercase">Status</th>
                     <th className="py-2 pr-3 font-mono font-bold uppercase">Source</th>
                     <th className="py-2 pr-3 font-mono font-bold uppercase">Summary</th>
-                    <th className="py-2 font-mono font-bold uppercase">Timestamp</th>
+                    <th className="py-2 pr-3 font-mono font-bold uppercase">Date</th>
+                    <th className="py-2 text-right font-mono font-bold uppercase">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#17445b]/60">
-                  {filteredEvidence.map((item) => (
-                    <tr key={item.id}>
-                      <td className="py-2 pr-3 font-mono text-[11px] text-[#27e8f2] whitespace-nowrap">
-                        {item.evidence_type_code}
-                      </td>
-                      <td className="py-2 pr-3">
-                        <TrustnetStatusBadge status={toBadgeStatus(item.verification_state)} />
-                      </td>
-                      <td className="py-2 pr-3 text-[#c6dce8] whitespace-nowrap">
-                        {item.source_name}
-                      </td>
-                      <td className="py-2 pr-3 text-[#c6dce8]">{item.assertion_summary}</td>
-                      <td className="py-2 font-mono text-[11px] text-[#96b3c4] whitespace-nowrap">
-                        {formatIstDateTime(item.verified_at || item.created_at)}
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredEvidence.map((item) => {
+                    const isOpen = openEvidenceId === item.id;
+                    const displayTime = formatIstDateTime(item.verified_at || item.created_at);
+                    return (
+                      <Fragment key={item.id}>
+                        <tr className="hover:bg-[#082034]/60">
+                          <td className="py-2 pr-3 text-[11.5px] font-medium text-[#27e8f2] whitespace-nowrap">
+                            {formatEvidenceTypeLabel(item.evidence_type_code)}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <TrustnetStatusBadge status={item.verification_state} tone="dark" />
+                          </td>
+                          <td className="py-2 pr-3 text-[#c6dce8] whitespace-nowrap">
+                            {formatSourceLabel(item.source_name)}
+                          </td>
+                          <td className="py-2 pr-3 text-[#c6dce8]">
+                            {item.assertion_summary.length > 56
+                              ? `${item.assertion_summary.slice(0, 53)}…`
+                              : item.assertion_summary}
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px] text-[#96b3c4] whitespace-nowrap">
+                            {displayTime}
+                          </td>
+                          <td className="py-2 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setOpenEvidenceId((prev) => (prev === item.id ? null : item.id))}
+                              aria-expanded={isOpen}
+                              aria-controls={`evidence-detail-${item.id}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#1e5c78] bg-[#0a2a3b] px-2.5 py-1 text-[10.5px] font-semibold text-[#7ef2f7] hover:border-[#27e8f2]/70"
+                            >
+                              <span>{isOpen ? 'Hide' : 'View Details'}</span>
+                              {isOpen ? (
+                                <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                              ) : (
+                                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                              )}
+                            </button>
+                          </td>
+                        </tr>
+                        {isOpen ? (
+                          <tr id={`evidence-detail-${item.id}`} className="bg-[#051827]">
+                            <td colSpan={6} className="p-3">
+                              <dl className="grid gap-2 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
+                                <div>
+                                  <dt className="text-[#7fa0b3]">Original Type Code</dt>
+                                  <dd className="mt-0.5 font-mono text-[#eaf7fc]">{item.evidence_type_code}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[#7fa0b3]">Original Status Code</dt>
+                                  <dd className="mt-0.5 font-mono text-[#eaf7fc]">{item.verification_state}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[#7fa0b3]">Original Source</dt>
+                                  <dd className="mt-0.5 font-mono text-[#eaf7fc]">{item.source_name}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-[#7fa0b3]">Recorded Time (IST)</dt>
+                                  <dd className="mt-0.5 font-mono text-[#eaf7fc]">{displayTime}</dd>
+                                </div>
+                              </dl>
+                              <p className="mt-2 border-t border-[#17445b]/60 pt-2 text-[11px] text-[#cfe4ee]">
+                                {item.assertion_summary}
+                              </p>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
 
-          <p className="font-mono text-[10px] text-[#96b3c4]">
-            Method: {history.calculationMethod}
-          </p>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setShowMethod((prev) => !prev)}
+              aria-expanded={showMethod}
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#89a8ba] hover:text-[#eaf7fc]"
+            >
+              <span>{showMethod ? 'Hide calculation details' : 'How this is calculated'}</span>
+              {showMethod ? (
+                <ChevronUp className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              )}
+            </button>
+            {showMethod ? (
+              <p className="mt-1.5 rounded-lg border border-[#17445b]/70 bg-[#041421] px-3 py-2 font-mono text-[10.5px] text-[#9eb8c7]">
+                {history.calculationMethod}
+              </p>
+            ) : null}
+          </div>
         </>
       ) : null}
     </section>

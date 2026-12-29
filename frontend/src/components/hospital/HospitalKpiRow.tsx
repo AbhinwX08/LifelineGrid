@@ -44,7 +44,7 @@ export function HospitalKpiRow({
           <p className="font-display text-2xl leading-tight font-extrabold text-[#eaf7fc] tabular-nums">
             {emergencyArrivals}
           </p>
-          <p className="truncate font-mono text-[10px] text-[#96b3c4]">Active incoming referrals</p>
+          <p className="truncate font-mono text-[10px] text-[#96b3c4]">Incoming referrals</p>
         </div>
       </button>
 
@@ -62,8 +62,8 @@ export function HospitalKpiRow({
             {totalBeds !== null ? totalBeds : '—'}
           </p>
           <p className="truncate font-mono text-[10px] text-[#96b3c4]">
-            {departmentCount} dept snapshots
-            {anySnapshotStale ? ' · STALE' : ''}
+            {departmentCount} departments
+            {anySnapshotStale ? ' · Outdated' : ''}
           </p>
         </div>
       </button>
@@ -92,7 +92,7 @@ export function HospitalKpiRow({
             {anySnapshotStale ? (
               <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-[#ffb547]" aria-hidden="true" />
             ) : null}
-            <span>{anySnapshotStale ? 'Snapshot expired · not live' : 'Excludes occupied/unknown'}</span>
+            <span>{anySnapshotStale ? 'Update outdated' : 'Latest reported beds'}</span>
           </p>
         </div>
       </button>
@@ -123,8 +123,8 @@ export function HospitalKpiRow({
           </div>
           <p className="truncate font-mono text-[10px] text-[#96b3c4]">
             {estOccupied !== null && totalBeds !== null
-              ? `of ${totalBeds} total${anySnapshotStale ? ' · STALE' : ''}`
-              : 'No HMIS admission feed'}
+              ? `of ${totalBeds} total${anySnapshotStale ? ' · Outdated' : ''}`
+              : 'No admission feed'}
           </p>
         </div>
       </button>
@@ -152,7 +152,7 @@ export function HospitalKpiRow({
           ) : (
             <>
               <p className="font-display text-base leading-tight font-bold text-[#eaf7fc]">
-                Insufficient data
+                Not enough data
               </p>
               <p className="truncate font-mono text-[10px] text-[#96b3c4]">
                 {handoverStats ? `0 of ${handoverStats.totalRecords} completed` : 'No completed handovers'}

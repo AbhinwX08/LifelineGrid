@@ -3,6 +3,8 @@ import { formatIstDateTime } from '../../utils/datetime';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   FileText,
   MessageSquarePlus,
@@ -19,6 +21,8 @@ import {
 } from '../../services/clinician.service';
 import { ClinicalPacketBadge } from '../shared/ClinicalPacketBadge';
 
+const QUEUE_PREVIEW_LIMIT = 5;
+
 interface ClinicianReviewPanelProps {
   packets: ClinicianPacketSummary[];
   selectedReferralId: string | null;
@@ -26,6 +30,8 @@ interface ClinicianReviewPanelProps {
   canReview: boolean;
   onUpdated: () => void;
   filterMode?: 'all' | 'pending' | 'handovers' | 'emergency';
+  queueExpanded?: boolean;
+  onToggleQueueExpanded?: () => void;
 }
 
 function statusPill(status: string): string {
@@ -54,7 +60,19 @@ export function ClinicianReviewPanel({
   canReview,
   onUpdated,
   filterMode = 'all',
+  queueExpanded,
+  onToggleQueueExpanded,
 }: ClinicianReviewPanelProps) {
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const isQueueExpanded = queueExpanded ?? localExpanded;
+  const toggleQueueExpanded = () => {
+    if (onToggleQueueExpanded) {
+      onToggleQueueExpanded();
+    } else {
+      setLocalExpanded((prev) => !prev);
+    }
+  };
+
   const filtered = packets.filter((p) => {
     if (filterMode === 'pending') {
       return (
@@ -71,6 +89,9 @@ export function ClinicianReviewPanel({
     }
     return true;
   });
+
+  const visiblePackets = isQueueExpanded ? filtered : filtered.slice(0, QUEUE_PREVIEW_LIMIT);
+  const hasMorePackets = filtered.length > QUEUE_PREVIEW_LIMIT;
 
   const activeId =
     selectedReferralId && filtered.some((p) => p.id === selectedReferralId)
@@ -179,13 +200,28 @@ export function ClinicianReviewPanel({
     <div className="grid min-w-0 gap-4 lg:grid-cols-12">
       {/* Left Queue */}
       <section className="lg-clin-panel min-w-0 p-4 lg:col-span-4">
-        <div className="flex items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
             <h2 className="font-display text-sm font-bold text-[#eaf7fc]">
               Referral Packet Queue ({filtered.length})
             </h2>
           </div>
+          {hasMorePackets ? (
+            <button
+              type="button"
+              onClick={toggleQueueExpanded}
+              aria-expanded={isQueueExpanded}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/35 bg-[#092337] px-2.5 py-1 font-mono text-[10px] font-bold text-[#7ef2d4] transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d334c]"
+            >
+              <span>{isQueueExpanded ? 'View Less' : 'View More'}</span>
+              {isQueueExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
         </div>
 
         {filtered.length === 0 ? (
@@ -193,47 +229,54 @@ export function ClinicianReviewPanel({
             No referral packets match this clinical view.
           </p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {filtered.map((p) => {
-              const selected = p.id === activeId;
-              return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectReferralId(p.id)}
-                    className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-all ${
-                      selected
-                        ? 'border-[#27e8f2]/70 bg-[#0d2b40]/95 shadow-[0_0_16px_-8px_rgba(0,213,232,0.65)]'
-                        : 'border-[#17445b]/80 bg-[#061c2c]/85 hover:border-[#27e8f2]/40'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="font-mono text-xs font-bold text-[#eaf7fc]">
-                        {p.mission_code}
-                      </span>
-                      <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${statusPill(p.status)}`}>
-                        {p.status}
-                      </span>
-                    </div>
-                    <p className="mt-1 truncate text-xs text-[#c6dce8]">
-                      {p.receiving_hospital_name
-                        ? p.receiving_hospital_name.replace(/\s*\[DEMO\]/gi, '')
-                        : 'Destination pending'}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#96b3c4]">
-                      <span>v{p.current_packet_version}</span>
-                      <span>Review: {p.latest_review_outcome ?? 'NONE'}</span>
-                      {p.open_clarifications > 0 ? (
-                        <span className="text-[#ffd38f]">
-                          {p.open_clarifications} open Q
+          <>
+            <ul className="mt-3 space-y-2">
+              {visiblePackets.map((p) => {
+                const selected = p.id === activeId;
+                return (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectReferralId(p.id)}
+                      className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-all ${
+                        selected
+                          ? 'border-[#27e8f2]/70 bg-[#0d2b40]/95 shadow-[0_0_16px_-8px_rgba(0,213,232,0.65)]'
+                          : 'border-[#17445b]/80 bg-[#061c2c]/85 hover:border-[#27e8f2]/40'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-mono text-xs font-bold text-[#eaf7fc]">
+                          {p.mission_code}
                         </span>
-                      ) : null}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                        <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${statusPill(p.status)}`}>
+                          {p.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-[#c6dce8]">
+                        {p.receiving_hospital_name
+                          ? p.receiving_hospital_name.replace(/\s*\[DEMO\]/gi, '')
+                          : 'Destination pending'}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#96b3c4]">
+                        <span>v{p.current_packet_version}</span>
+                        <span>Review: {p.latest_review_outcome ?? 'NONE'}</span>
+                        {p.open_clarifications > 0 ? (
+                          <span className="text-[#ffd38f]">
+                            {p.open_clarifications} open Q
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {hasMorePackets && !isQueueExpanded ? (
+              <p className="mt-2.5 text-center font-mono text-[10px] text-[#96b3c4]">
+                Showing {visiblePackets.length} of {filtered.length} packets
+              </p>
+            ) : null}
+          </>
         )}
       </section>
 

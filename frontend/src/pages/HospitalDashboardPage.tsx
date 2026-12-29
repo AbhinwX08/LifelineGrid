@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
@@ -7,7 +8,9 @@ import { HospitalBottomRow } from '../components/hospital/HospitalBottomRow';
 import { HospitalCampusVisual } from '../components/hospital/HospitalCampusVisual';
 import { HospitalDepartmentDirectory } from '../components/hospital/HospitalDepartmentDirectory';
 import { HospitalNotificationDrawer } from '../components/hospital/HospitalNotificationDrawer';
+import { HospitalOrbitalDrawers, type OrbitalDrawerType } from '../components/hospital/HospitalOrbitalDrawers';
 import { HospitalTrustnetDrawer } from '../components/hospital/HospitalTrustnetDrawer';
+import { HospitalTrustnetFloatingBubble } from '../components/hospital/HospitalTrustnetFloatingBubble';
 import { isCapacitySnapshotStale } from '../components/hospital/hospitalFormatters';
 import { HospitalKpiRow } from '../components/hospital/HospitalKpiRow';
 import { HospitalRightColumn } from '../components/hospital/HospitalRightColumn';
@@ -20,6 +23,12 @@ import { HospitalTrustHistoryCard } from '../components/hospital/HospitalTrustHi
 import { MissionOperationsPanel } from '../components/missions/MissionOperationsPanel';
 import { HospitalIncomingReferralsPanel } from '../components/referrals/HospitalIncomingReferralsPanel';
 import { TrustnetPassportPanel } from '../components/trustnet/TrustnetPassportPanel';
+import { TrustnetStatusBadge } from '../components/trustnet/TrustnetStatusBadge';
+import {
+  formatCategoryLabel,
+  formatTrustnetStatusLabel,
+} from '../components/trustnet/trustnetPresentation';
+import { formatIstDateTime } from '../utils/datetime';
 import { useAuth } from '../context/AuthContext';
 import { fetchReadiness } from '../services/health.service';
 import {
@@ -38,7 +47,19 @@ export function HospitalDashboardPage() {
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState<HospitalSectionId>('overview');
+  const [managementTab, setManagementTab] = useState<'beds' | 'icu' | 'or'>('beds');
+  const [orbitalDrawer, setOrbitalDrawer] = useState<OrbitalDrawerType>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleSelectSection = useCallback((section: HospitalSectionId) => {
+    setOrbitalDrawer(null);
+    if (section === 'beds' || section === 'icu' || section === 'or') {
+      setManagementTab(section);
+      setActiveSection('management');
+      return;
+    }
+    setActiveSection(section);
+  }, []);
 
   const [overview, setOverview] = useState<HospitalOverviewPayload | null>(null);
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
@@ -49,6 +70,7 @@ export function HospitalDashboardPage() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [trustnetOpen, setTrustnetOpen] = useState(false);
+  const [openCapabilityId, setOpenCapabilityId] = useState<string | null>(null);
 
   // Append-only Bed Capacity Form state
   const [capDeptId, setCapDeptId] = useState('');
@@ -167,7 +189,7 @@ export function HospitalDashboardPage() {
     <div className="lg-hosp-shell flex min-h-screen flex-col lg:flex-row">
       <HospitalSidebar
         activeSection={activeSection}
-        onSelectSection={setActiveSection}
+        onSelectSection={handleSelectSection}
         mobileOpen={mobileMenuOpen}
         onToggleMobile={() => setMobileMenuOpen((v) => !v)}
       />
@@ -188,6 +210,7 @@ export function HospitalDashboardPage() {
           userName={user?.displayName ?? 'Hospital Staff'}
           onRefresh={() => void loadAll()}
           onOpenNotifications={() => setNotifOpen(true)}
+          onOpenSettings={() => handleSelectSection('settings')}
           onOpenDirectory={() => {
             setDirectorySelectedId(null);
             setDirectoryOpen(true);
@@ -195,7 +218,7 @@ export function HospitalDashboardPage() {
           onSignOut={() => void handleSignOut()}
         />
 
-        <main className="min-w-0 flex-1 space-y-3.5 p-3.5 lg:p-4">
+        <main className="min-w-0 flex-1 space-y-3.5 p-3.5 pb-16 lg:p-4 lg:pb-16">
           {loadError ? (
             <div role="alert" className="rounded-xl border border-[#ff4d61]/45 bg-[#ff4d61]/15 px-4 py-2.5 text-xs font-semibold text-[#ff9aa6]">
               {loadError}
@@ -247,24 +270,18 @@ export function HospitalDashboardPage() {
               ) : null}
 
               <HospitalBottomRow
+                hospitalName={overview?.hospital.name ?? 'Hospital'}
                 departments={depts}
                 capabilities={overview?.capabilities ?? []}
                 services={overview?.services ?? []}
                 recentActivity={overview?.recentActivity ?? []}
-                loadError={loadError}
-                trustnet={
-                  overview?.trustnet ?? {
-                    verification_status: 'UNKNOWN',
-                    evidence_reference: null,
-                    verification_timestamp: null,
-                  }
-                }
-                onNavigate={setActiveSection}
+                onNavigate={handleSelectSection}
                 onSelectDepartment={(deptId) => {
                   setDirectorySelectedId(deptId);
                   setDirectoryOpen(true);
                 }}
-                onOpenTrustnet={() => setTrustnetOpen(true)}
+                onOpenRecentActivity={() => setOrbitalDrawer('recent-activity')}
+                onOpenResourceAvailability={() => setOrbitalDrawer('resource-availability')}
               />
             </>
           ) : null}
@@ -304,10 +321,32 @@ export function HospitalDashboardPage() {
             onClose={() => setTrustnetOpen(false)}
           />
 
+          <HospitalOrbitalDrawers
+            openDrawer={orbitalDrawer}
+            departments={depts}
+            capabilities={overview?.capabilities ?? []}
+            services={overview?.services ?? []}
+            recentActivity={overview?.recentActivity ?? []}
+            loadError={loadError}
+            onClose={() => setOrbitalDrawer(null)}
+            onSelectDepartment={(deptId) => {
+              setDirectorySelectedId(deptId);
+              setDirectoryOpen(true);
+            }}
+            onOpenFullResources={() => handleSelectSection('resources')}
+            onOpenIncoming={() => handleSelectSection('incoming')}
+          />
+
+          <HospitalTrustnetFloatingBubble
+            verificationStatus={overview?.trustnet.verification_status ?? 'UNKNOWN'}
+            expiryTimestamp={overview?.trustnet.expiry_timestamp ?? null}
+            capabilities={overview?.capabilities ?? []}
+            onClick={() => setTrustnetOpen(true)}
+          />
+
           {activeSection === 'incoming' ? (
             <div className="lg-hosp-subview-light space-y-4">
               <HospitalIncomingReferralsPanel />
-              <MissionOperationsPanel workspaceType="HOSPITAL" />
             </div>
           ) : null}
 
@@ -315,7 +354,7 @@ export function HospitalDashboardPage() {
             <div className="lg-hosp-panel space-y-3 p-6">
               <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">Patient Admissions</h2>
               <p className="text-xs text-[#a9c2d0]">
-                Dedicated inpatient HMIS admission records are not integrated yet. Accepted Care Mission handovers remain strictly separated inside the referral workflow below.
+                Accepted handovers appear below. Inpatient admission feed not connected.
               </p>
               <div className="lg-hosp-subview-light pt-2">
                 <MissionOperationsPanel workspaceType="HOSPITAL" />
@@ -323,132 +362,176 @@ export function HospitalDashboardPage() {
             </div>
           ) : null}
 
-          {activeSection === 'beds' ? (
+          {activeSection === 'management' || activeSection === 'beds' || activeSection === 'icu' || activeSection === 'or' ? (
             <div className="space-y-4">
-              <HospitalBedLedgerPanel departments={depts} />
-              <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-              <div className="lg-hosp-panel p-5">
-                <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
-                  Bed Management (Latest Reported Snapshots)
-                </h2>
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#eaf7fc]">
-                    <thead>
-                      <tr className="border-b border-[#17445b] font-mono text-[10px] text-[#96b3c4] uppercase">
-                        <th className="py-2 pr-3">Department</th>
-                        <th className="py-2 pr-3">Total</th>
-                        <th className="py-2 pr-3">Available</th>
-                        <th className="py-2 pr-3">Critical Care</th>
-                        <th className="py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#17445b]/60">
-                      {depts.map((d) => (
-                        <tr key={d.department_id}>
-                          <td className="py-2.5 pr-3 font-semibold">{d.display_name}</td>
-                          <td className="py-2.5 pr-3 font-mono">{d.total_beds ?? '—'}</td>
-                          <td className="py-2.5 pr-3 font-mono text-[#7ef2d4]">{d.available_beds ?? '—'}</td>
-                          <td className="py-2.5 pr-3 font-mono">{d.critical_care_beds_available ?? '—'}</td>
-                          <td className="py-2.5 font-mono text-[10px]">{d.capacity_status ?? 'UNKNOWN'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveCapacity} className="lg-hosp-panel space-y-3 p-5">
-                <h3 className="font-display text-sm font-bold text-[#eaf7fc]">
-                  Record Capacity Observation
-                </h3>
-                {capMsg ? (
-                  <p role="status" className="rounded-lg bg-[#00c99a]/18 p-2 text-xs text-[#7ef2d4]">
-                    {capMsg}
+              <div className="lg-hosp-panel flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">Management</h2>
+                  <p className="text-[11px] text-[#96b3c4]">
+                    Manage beds, ICU, and operating rooms.
                   </p>
-                ) : null}
-                {capErr ? (
-                  <p role="alert" className="rounded-lg bg-[#ff4d61]/18 p-2 text-xs text-[#ff9aa6]">
-                    {capErr}
-                  </p>
-                ) : null}
-                <label className="block text-xs text-[#a9c2d0]">
-                  Department
-                  <select
-                    required
-                    value={capDeptId}
-                    onChange={(e) => setCapDeptId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-2 text-xs text-[#eaf7fc]"
-                  >
-                    {depts.map((d) => (
-                      <option key={d.department_id} value={d.department_id}>
-                        {d.display_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <label className="block text-xs text-[#a9c2d0]">
-                    Total
-                    <input type="number" min={0} value={capTotal} onChange={(e) => setCapTotal(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
-                  </label>
-                  <label className="block text-xs text-[#a9c2d0]">
-                    Available
-                    <input type="number" min={0} value={capAvail} onChange={(e) => setCapAvail(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
-                  </label>
-                  <label className="block text-xs text-[#a9c2d0]">
-                    ICU Avail
-                    <input type="number" min={0} value={capCrit} onChange={(e) => setCapCrit(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
-                  </label>
                 </div>
-                <label className="block text-xs text-[#a9c2d0]">
-                  Status
-                  <select value={capStatus} onChange={(e) => setCapStatus(e.target.value as typeof capStatus)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-2 text-xs text-[#eaf7fc]">
-                    <option value="OPEN">OPEN</option>
-                    <option value="CONSTRAINED">CONSTRAINED</option>
-                    <option value="DIVERTING">DIVERTING</option>
-                    <option value="UNKNOWN">UNKNOWN</option>
-                  </select>
-                </label>
-                <button
-                  type="submit"
-                  disabled={savingCap || depts.length === 0}
-                  className="w-full cursor-pointer rounded-full bg-[#00a99d] py-2 text-xs font-bold text-white hover:bg-[#077d73] disabled:opacity-50"
+                <div
+                  role="tablist"
+                  aria-label="Hospital Management modules"
+                  className="inline-flex flex-wrap gap-1 rounded-xl border border-[#17445b] bg-[#061a2b] p-1"
                 >
-                  {savingCap ? 'Saving…' : 'Record Snapshot'}
-                </button>
-              </form>
+                  {(
+                    [
+                      { id: 'beds', label: 'Bed Management' },
+                      { id: 'icu', label: 'ICU Management' },
+                      { id: 'or', label: 'Operating Rooms' },
+                    ] as const
+                  ).map((tab) => {
+                    const active = managementTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setManagementTab(tab.id)}
+                        className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${
+                          active
+                            ? 'bg-[#077d73] text-white'
+                            : 'text-[#a9c2d0] hover:bg-[#0d2b40] hover:text-white'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ) : null}
 
-          {activeSection === 'icu' ? (
-            <div className="lg-hosp-panel p-6">
-              <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">ICU Management</h2>
-              <p className="mt-1 text-xs text-[#a9c2d0]">
-                Live ICU bedside telemetry is not connected. Critical care capacity below reflects the latest reported department snapshot only.
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {depts.map((d) => (
-                  <div key={d.department_id} className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
-                    <p className="text-sm font-bold text-[#eaf7fc]">{d.display_name}</p>
-                    <p className="mt-1 font-mono text-xs text-[#7ef2d4]">
-                      Critical care beds avail: {d.critical_care_beds_available ?? '—'}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">
-                      Verification: {d.verification_state ?? 'UNKNOWN'}
-                    </p>
+              {managementTab === 'beds' ? (
+                <div className="space-y-4">
+                  <HospitalBedLedgerPanel departments={depts} />
+                  <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+                    <div className="lg-hosp-panel p-5">
+                      <h3 className="font-display text-lg font-extrabold text-[#eaf7fc]">
+                        Bed Management (Latest Reported Snapshots)
+                      </h3>
+                      <div className="mt-4 overflow-x-auto">
+                        <table className="w-full text-left text-xs text-[#eaf7fc]">
+                          <thead>
+                            <tr className="border-b border-[#17445b] font-mono text-[10px] text-[#96b3c4] uppercase">
+                              <th className="py-2 pr-3">Department</th>
+                              <th className="py-2 pr-3">Total</th>
+                              <th className="py-2 pr-3">Available</th>
+                              <th className="py-2 pr-3">Critical Care</th>
+                              <th className="py-2">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#17445b]/60">
+                            {depts.map((d) => (
+                              <tr key={d.department_id}>
+                                <td className="py-2.5 pr-3 font-semibold">{d.display_name}</td>
+                                <td className="py-2.5 pr-3 font-mono">{d.total_beds ?? '—'}</td>
+                                <td className="py-2.5 pr-3 font-mono text-[#7ef2d4]">{d.available_beds ?? '—'}</td>
+                                <td className="py-2.5 pr-3 font-mono">{d.critical_care_beds_available ?? '—'}</td>
+                                <td className="py-2.5 font-mono text-[10px]">{d.capacity_status ?? 'UNKNOWN'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSaveCapacity} className="lg-hosp-panel space-y-3 p-5">
+                      <h3 className="font-display text-sm font-bold text-[#eaf7fc]">
+                        Record Capacity Observation
+                      </h3>
+                      {capMsg ? (
+                        <p role="status" className="rounded-lg bg-[#00c99a]/18 p-2 text-xs text-[#7ef2d4]">
+                          {capMsg}
+                        </p>
+                      ) : null}
+                      {capErr ? (
+                        <p role="alert" className="rounded-lg bg-[#ff4d61]/18 p-2 text-xs text-[#ff9aa6]">
+                          {capErr}
+                        </p>
+                      ) : null}
+                      <label className="block text-xs text-[#a9c2d0]">
+                        Department
+                        <select
+                          required
+                          value={capDeptId}
+                          onChange={(e) => setCapDeptId(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-2 text-xs text-[#eaf7fc]"
+                        >
+                          {depts.map((d) => (
+                            <option key={d.department_id} value={d.department_id}>
+                              {d.display_name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <label className="block text-xs text-[#a9c2d0]">
+                          Total
+                          <input type="number" min={0} value={capTotal} onChange={(e) => setCapTotal(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
+                        </label>
+                        <label className="block text-xs text-[#a9c2d0]">
+                          Available
+                          <input type="number" min={0} value={capAvail} onChange={(e) => setCapAvail(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
+                        </label>
+                        <label className="block text-xs text-[#a9c2d0]">
+                          ICU Avail
+                          <input type="number" min={0} value={capCrit} onChange={(e) => setCapCrit(e.target.value)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1.5 text-xs text-[#eaf7fc]" />
+                        </label>
+                      </div>
+                      <label className="block text-xs text-[#a9c2d0]">
+                        Status
+                        <select value={capStatus} onChange={(e) => setCapStatus(e.target.value as typeof capStatus)} className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061a2b] px-3 py-2 text-xs text-[#eaf7fc]">
+                          <option value="OPEN">OPEN</option>
+                          <option value="CONSTRAINED">CONSTRAINED</option>
+                          <option value="DIVERTING">DIVERTING</option>
+                          <option value="UNKNOWN">UNKNOWN</option>
+                        </select>
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={savingCap || depts.length === 0}
+                        className="w-full cursor-pointer rounded-full bg-[#00a99d] py-2 text-xs font-bold text-white hover:bg-[#077d73] disabled:opacity-50"
+                      >
+                        {savingCap ? 'Saving…' : 'Record Snapshot'}
+                      </button>
+                    </form>
                   </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
+                </div>
+              ) : null}
 
-          {activeSection === 'or' ? (
-            <div className="lg-hosp-panel p-6">
-              <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">Operating Rooms</h2>
-              <p className="mt-2 rounded-xl border border-dashed border-[#17445b] p-6 text-center text-xs text-[#a9c2d0]">
-                No surgical scheduling or live operating-room status feed is currently connected. Lifeline Grid does not fabricate OR availability schedules.
-              </p>
+              {managementTab === 'icu' ? (
+                <div className="lg-hosp-panel p-6">
+                  <h3 className="font-display text-lg font-extrabold text-[#eaf7fc]">ICU Management</h3>
+                  <p className="mt-1 text-xs text-[#a9c2d0]">
+                    Live ICU feed not connected. Showing latest reported snapshot.
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {depts.map((d) => (
+                      <div key={d.department_id} className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
+                        <p className="text-sm font-bold text-[#eaf7fc]">{d.display_name}</p>
+                        <p className="mt-1 font-mono text-xs text-[#7ef2d4]">
+                          Critical care beds avail: {d.critical_care_beds_available ?? '—'}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#96b3c4]">
+                          Verification: {formatTrustnetStatusLabel(d.verification_state)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {managementTab === 'or' ? (
+                <div className="lg-hosp-panel p-6">
+                  <h3 className="font-display text-lg font-extrabold text-[#eaf7fc]">Operating Rooms</h3>
+                  <p className="mt-2 rounded-xl border border-dashed border-[#17445b] p-6 text-center text-xs text-[#a9c2d0]">
+                    Operating room schedule not connected.
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -474,24 +557,108 @@ export function HospitalDashboardPage() {
           {activeSection === 'resources' ? (
             <div className="space-y-4">
               <div className="lg-hosp-panel p-6">
-                <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
-                  Capabilities &amp; Resources ({overview?.capabilities.length ?? 0})
-                </h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {(overview?.capabilities ?? []).map((c) => (
-                    <div key={c.id} className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
-                      <p className="text-sm font-bold text-[#eaf7fc]">{c.capability_name}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-[#27e8f2]">{c.capability_category}</p>
-                      <p className="mt-1 font-mono text-[10px] text-[#7ef2d4]">{c.verification_state}</p>
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
+                    Capabilities &amp; Resources ({overview?.capabilities.length ?? 0})
+                  </h2>
+                  <p className="text-[11px] text-[#96b3c4]">
+                    Select a row to view full record details.
+                  </p>
+                </div>
+                <div className="mt-4 overflow-x-auto rounded-xl border border-[#17445b] bg-[#061a2b]">
+                  <table className="w-full min-w-[460px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#17445b] bg-[#082034] text-[10px] uppercase tracking-wide text-[#89a8ba]">
+                        <th className="px-4 py-2.5 font-mono font-bold">Capability</th>
+                        <th className="px-4 py-2.5 font-mono font-bold">Category</th>
+                        <th className="px-4 py-2.5 font-mono font-bold">Status</th>
+                        <th className="px-4 py-2.5 text-right font-mono font-bold">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#17445b]/60">
+                      {(overview?.capabilities ?? []).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="px-4 py-6 text-center text-xs text-[#96b3c4]">
+                            No capabilities recorded for this hospital.
+                          </td>
+                        </tr>
+                      ) : (
+                        (overview?.capabilities ?? []).map((c) => {
+                          const isOpen = openCapabilityId === c.id;
+                          return (
+                            <Fragment key={c.id}>
+                              <tr
+                                onClick={() => setOpenCapabilityId((prev) => (prev === c.id ? null : c.id))}
+                                className="cursor-pointer transition-colors hover:bg-[#082236]"
+                              >
+                                <td className="px-4 py-3 font-semibold text-[#eaf7fc]">
+                                  {c.capability_name}
+                                </td>
+                                <td className="px-4 py-3 text-[#27e8f2] whitespace-nowrap">
+                                  {formatCategoryLabel(c.capability_category)}
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <TrustnetStatusBadge status={c.verification_state} tone="dark" />
+                                </td>
+                                <td className="px-4 py-3 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setOpenCapabilityId((prev) => (prev === c.id ? null : c.id));
+                                    }}
+                                    aria-expanded={isOpen}
+                                    aria-controls={`cap-detail-${c.id}`}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#1e5c78] bg-[#0a2a3b] px-2.5 py-1 text-[10.5px] font-semibold text-[#7ef2f7] hover:border-[#27e8f2]/70"
+                                  >
+                                    <span>{isOpen ? 'Hide' : 'View'}</span>
+                                    {isOpen ? (
+                                      <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                                    ) : (
+                                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                </td>
+                              </tr>
+                              {isOpen ? (
+                                <tr id={`cap-detail-${c.id}`} className="bg-[#051827]">
+                                  <td colSpan={4} className="px-4 py-3">
+                                    <dl className="grid gap-2 text-[11px] sm:grid-cols-4">
+                                      <div>
+                                        <dt className="text-[#7fa0b3]">Capability Code</dt>
+                                        <dd className="mt-0.5 font-mono text-[#eaf7fc]">{c.capability_code}</dd>
+                                      </div>
+                                      <div>
+                                        <dt className="text-[#7fa0b3]">Original Category</dt>
+                                        <dd className="mt-0.5 font-mono text-[#eaf7fc]">{c.capability_category}</dd>
+                                      </div>
+                                      <div>
+                                        <dt className="text-[#7fa0b3]">Original Status</dt>
+                                        <dd className="mt-0.5 font-mono text-[#eaf7fc]">{c.verification_state}</dd>
+                                      </div>
+                                      <div>
+                                        <dt className="text-[#7fa0b3]">Last Verified (IST)</dt>
+                                        <dd className="mt-0.5 font-mono text-[#eaf7fc]">
+                                          {c.last_verified_at ? formatIstDateTime(c.last_verified_at) : '—'}
+                                        </dd>
+                                      </div>
+                                    </dl>
+                                  </td>
+                                </tr>
+                              ) : null}
+                            </Fragment>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
               <div className="lg-hosp-subview-light">
                 <TrustnetPassportPanel
                   entityFilter="HOSPITAL"
-                  title="Hospital TRUSTNET Evidence Passports"
-                  subtitle="Facility capability and availability verification records — entity-scoped to hospitals only."
+                  title="Hospital Verification"
+                  subtitle="Verification status for this hospital."
                 />
               </div>
               {overview?.hospital.id ? (
@@ -515,7 +682,7 @@ export function HospitalDashboardPage() {
                   <p className="mt-1 font-display text-2xl font-extrabold text-[#ffb547]">{overview?.referralsSummary.pending ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
-                  <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Clarification</p>
+                  <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Review</p>
                   <p className="mt-1 font-display text-2xl font-extrabold text-[#35bceb]">{overview?.referralsSummary.needsClarification ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
@@ -527,12 +694,12 @@ export function HospitalDashboardPage() {
                   <p className="mt-1 font-display text-2xl font-extrabold text-[#ff7888]">{overview?.referralsSummary.declined ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-[#17445b] bg-[#061a2b] p-4">
-                  <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Handovers Ack</p>
+                  <p className="font-mono text-[10px] text-[#96b3c4] uppercase">Handovers</p>
                   <p className="mt-1 font-display text-2xl font-extrabold text-[#eaf7fc]">{overview?.referralsSummary.handoverAcknowledged ?? 0}</p>
                 </div>
               </div>
               <p className="text-[11px] text-[#96b3c4]">
-                Counts derive from all persisted referral requests addressed to this hospital organisation.
+                Based on saved referral records for this hospital.
               </p>
             </div>
             {overview?.hospital.id ? (
@@ -561,12 +728,14 @@ export function HospitalDashboardPage() {
                   <dd className="font-mono text-[#eaf7fc]">{overview?.hospital.jurisdiction_code ?? '—'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#96b3c4]">TRUSTNET Status</dt>
-                  <dd className="font-mono text-[#7ef2d4]">{overview?.trustnet.verification_status ?? 'UNKNOWN'}</dd>
+                  <dt className="text-[#96b3c4]">Verification Status</dt>
+                  <dd className="text-[#7ef2d4]" title={`Status code: ${overview?.trustnet.verification_status ?? 'UNKNOWN'}`}>
+                    {formatTrustnetStatusLabel(overview?.trustnet.verification_status)}
+                  </dd>
                 </div>
               </dl>
               <p className="text-[11px] text-[#96b3c4]">
-                Platform-wide governance, role assignment, and tenant configuration remain exclusively inside the Admin workspace.
+                Role and organization settings are managed by Admin.
               </p>
             </div>
           ) : null}

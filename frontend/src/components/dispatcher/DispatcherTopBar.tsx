@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, LogOut, RefreshCw, Search, X } from 'lucide-react';
+import { Bell, LogOut, RefreshCw, Search, Settings, X } from 'lucide-react';
 import { formatIstClockParts, formatIstTime } from '../../utils/datetime';
 
 export type DispatchSystemStatus = 'online' | 'degraded' | 'offline';
@@ -15,6 +15,7 @@ interface DispatcherTopBarProps {
   lastUpdatedAt: Date | null;
   onRefresh: () => void;
   onOpenNotifications: () => void;
+  onOpenSettings: () => void;
   onSignOut: () => void;
 }
 
@@ -40,6 +41,7 @@ export function DispatcherTopBar({
   lastUpdatedAt,
   onRefresh,
   onOpenNotifications,
+  onOpenSettings,
   onSignOut,
 }: DispatcherTopBarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -150,6 +152,19 @@ export function DispatcherTopBar({
           className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#a9c2d0] hover:border-[#27e8f2]/50 hover:text-[#27e8f2]"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            onOpenSettings();
+          }}
+          aria-label="Open dispatcher settings"
+          title="Settings"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#17445b] bg-[#092337] text-[#a9c2d0] transition-colors hover:border-[#27e8f2]/60 hover:text-[#27e8f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
+        >
+          <Settings className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
         {/* Single Top-Bar Notification Bell → Opens Right-Side Drawer */}

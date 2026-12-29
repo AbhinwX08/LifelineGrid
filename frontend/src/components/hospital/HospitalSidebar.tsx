@@ -6,12 +6,8 @@ import {
   BarChart3,
   BedDouble,
   Box,
-  Grid2x2,
-  HeartPulse,
   Home,
   Menu,
-  Scissors,
-  Settings,
   Siren,
   UserCheck,
   X,
@@ -21,6 +17,7 @@ export type HospitalSectionId =
   | 'overview'
   | 'incoming'
   | 'admissions'
+  | 'management'
   | 'beds'
   | 'icu'
   | 'or'
@@ -36,6 +33,10 @@ interface HospitalSidebarProps {
   onToggleMobile: () => void;
 }
 
+/**
+ * Duplicate `Departments` entry removed (accessed via top bar `Depts` button).
+ * `Bed Management`, `ICU Management`, and `Operating Rooms` consolidated into `Management`.
+ */
 const NAV_ITEMS: ReadonlyArray<{
   id: HospitalSectionId;
   label: string;
@@ -44,14 +45,22 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'overview', label: 'Overview', icon: Home },
   { id: 'incoming', label: 'ED & Incoming', icon: Siren },
   { id: 'admissions', label: 'Patient Admissions', icon: UserCheck },
-  { id: 'beds', label: 'Bed Management', icon: BedDouble },
-  { id: 'icu', label: 'ICU Management', icon: HeartPulse },
-  { id: 'or', label: 'Operating Rooms', icon: Scissors },
-  { id: 'departments', label: 'Departments', icon: Grid2x2 },
+  { id: 'management', label: 'Management', icon: BedDouble },
   { id: 'resources', label: 'Resources', icon: Box },
   { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+function isNavItemActive(itemId: HospitalSectionId, activeSection: HospitalSectionId): boolean {
+  if (itemId === 'management') {
+    return (
+      activeSection === 'management' ||
+      activeSection === 'beds' ||
+      activeSection === 'icu' ||
+      activeSection === 'or'
+    );
+  }
+  return activeSection === itemId;
+}
 
 function HospitalHexLogo() {
   return <LifelineLogo size={38} />;
@@ -117,7 +126,7 @@ export function HospitalSidebar({
                 id={id}
                 label={label}
                 icon={icon}
-                isActive={activeSection === id}
+                isActive={isNavItemActive(id, activeSection)}
                 onSelect={() => select(id)}
                 layoutId="lg-hosp-active-pill"
                 activePillClassName="lg-hosp-nav-active"

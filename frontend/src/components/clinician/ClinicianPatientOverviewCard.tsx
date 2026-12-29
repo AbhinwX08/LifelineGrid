@@ -1,11 +1,11 @@
-import { AlertTriangle, ChevronRight, MapPin, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronRight, FileText, MapPin, ShieldCheck, UserRound } from 'lucide-react';
 import type { ClinicianPacketSummary } from '../../services/clinician.service';
 
 interface ClinicianPatientOverviewCardProps {
   packets: ClinicianPacketSummary[];
   selectedPacket: ClinicianPacketSummary | null;
   onSelectPacket: (packetId: string) => void;
-  onOpenPacketReview: () => void;
+  onOpenPatientDetails: () => void;
 }
 
 function truthTone(status: string | null): string {
@@ -29,11 +29,53 @@ function truthTone(status: string | null): string {
   }
 }
 
+function formatPacketStatus(raw: string | null | undefined): string {
+  switch (raw) {
+    case 'VERIFIED_CURRENT':
+      return 'Verified';
+    case 'APPROVED':
+      return 'Approved';
+    case 'HANDOVER_ACKNOWLEDGED':
+      return 'Handover Confirmed';
+    case 'ACCEPTED':
+      return 'Accepted';
+    case 'PENDING':
+      return 'Pending';
+    case 'SUBMITTED':
+      return 'Submitted';
+    case 'NEEDS_CLARIFICATION':
+    case 'NEEDS_REVISION':
+      return 'Needs Review';
+    case 'CAPACITY_UNCONFIRMED':
+      return 'Capacity Unconfirmed';
+    case 'DECLINED':
+      return 'Declined';
+    case 'CANCELLED':
+      return 'Cancelled';
+    case 'EXPIRED':
+      return 'Expired';
+    case 'SUPERSEDED':
+      return 'Replaced';
+    case 'REPORTED':
+      return 'Reported';
+    case 'STALE':
+      return 'Outdated';
+    case 'AWAITING_REVIEW':
+      return 'Awaiting Review';
+    case 'CLINICIAN_ENTERED':
+      return 'Clinician Note';
+    case 'SUSPENDED_OUT_OF_SERVICE':
+      return 'Facility Unavailable';
+    default:
+      return raw ? raw.replaceAll('_', ' ') : 'Unknown';
+  }
+}
+
 export function ClinicianPatientOverviewCard({
   packets,
   selectedPacket,
   onSelectPacket,
-  onOpenPacketReview,
+  onOpenPatientDetails,
 }: ClinicianPatientOverviewCardProps) {
   if (!selectedPacket) {
     return (
@@ -44,8 +86,8 @@ export function ClinicianPatientOverviewCard({
               <UserRound className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="font-display text-sm font-bold text-[#eaf7fc]">No Authorized Patient</h2>
-              <p className="text-[11px] text-[#96b3c4]">No referral packets in scope yet.</p>
+              <h2 className="font-display text-sm font-bold text-[#eaf7fc]">No Patient Assigned</h2>
+              <p className="text-[11px] text-[#96b3c4]">No referral packets yet.</p>
             </div>
           </div>
         </section>
@@ -55,20 +97,13 @@ export function ClinicianPatientOverviewCard({
 
   const cleanPatientName = selectedPacket.patient_display_name
     ? selectedPacket.patient_display_name.replace(/\s*\[DEMO\]/gi, '')
-    : 'Unlinked Patient Profile';
+    : 'Unlinked Patient';
 
-  const summaryText =
-    (typeof selectedPacket.latest_summary_payload?.['summary'] === 'string'
-      ? selectedPacket.latest_summary_payload['summary']
-      : null) ??
-    selectedPacket.clinical_priority_basis;
-
-  const provenanceLabel = selectedPacket.latest_provenance ?? 'AWAITING_REVIEW';
-  const severityLabel = selectedPacket.reported_severity ?? 'UNSPECIFIED';
+  const severityLabel = selectedPacket.reported_severity ?? 'Not specified';
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {/* Patient identity & minimal coordination record */}
+      {/* Compact Patient Identity Card */}
       <section className="lg-clin-panel-glow p-4">
         {packets.length > 1 ? (
           <div className="mb-3">
@@ -83,7 +118,7 @@ export function ClinicianPatientOverviewCard({
             >
               {packets.map((p) => (
                 <option key={p.id} value={p.id} className="bg-[#061a2b] text-[#eaf7fc]">
-                  {p.mission_code} · v{p.current_packet_version} · {p.status}
+                  {p.mission_code} · v{p.current_packet_version} · {formatPacketStatus(p.status)}
                 </option>
               ))}
             </select>
@@ -91,40 +126,29 @@ export function ClinicianPatientOverviewCard({
         ) : null}
 
         <div className="flex items-start gap-3">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#27e8f2]/45 bg-[#0d2b40] text-[#7ef2d4]">
-            <UserRound className="h-7 w-7" aria-hidden="true" />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#27e8f2]/45 bg-[#0d2b40] text-[#7ef2d4]">
+            <UserRound className="h-6 w-6" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-base font-extrabold text-[#eaf7fc]">
               {cleanPatientName}
             </h2>
             <p className="font-mono text-[11px] text-[#96b3c4]">
-              ID: {selectedPacket.patient_ref_code ?? '—'}
+              Patient ID: {selectedPacket.patient_ref_code ?? '—'}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <span
+                title={`Status code: ${selectedPacket.status}`}
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${truthTone(selectedPacket.status)}`}
               >
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                {selectedPacket.status.replaceAll('_', ' ')}
+                {formatPacketStatus(selectedPacket.status)}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Truthful minimal coordination fields — never fabricate Age, Blood Group, Allergies, or Meds */}
-        <div className="mt-3.5 space-y-2 border-t border-[#17445b]/70 pt-3 text-[11px]">
-          <div className="flex justify-between gap-2">
-            <span className="text-[#96b3c4]">Age / Blood Group</span>
-            <span className="font-mono text-[#eaf7fc]">Not recorded</span>
-          </div>
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex items-center gap-1 text-[#ffd38f]">
-              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Allergies / Meds
-            </span>
-            <span className="font-mono text-[#96b3c4]">Not recorded</span>
-          </div>
+        <div className="mt-3.5 space-y-1.5 border-t border-[#17445b]/70 pt-3 text-[11px]">
           <div className="flex justify-between gap-2">
             <span className="text-[#96b3c4]">Category</span>
             <span className="truncate text-right font-semibold text-[#eaf7fc]">
@@ -132,43 +156,24 @@ export function ClinicianPatientOverviewCard({
             </span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-[#96b3c4]">Reported Severity</span>
-            <span className="font-mono font-semibold text-[#27e8f2]">{severityLabel}</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[#96b3c4]">Language</span>
-            <span className="font-mono uppercase text-[#eaf7fc]">
-              {selectedPacket.preferred_language ?? '—'}
-            </span>
+            <span className="text-[#96b3c4]">Severity</span>
+            <span className="font-semibold text-[#27e8f2]">{severityLabel}</span>
           </div>
         </div>
-      </section>
 
-      {/* Expandable Patient Summary linking to full ClinicianReviewPanel */}
-      <button
-        type="button"
-        onClick={onOpenPacketReview}
-        className="lg-clin-panel group w-full cursor-pointer p-4 text-left transition-colors hover:border-[#27e8f2]/55"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-display text-xs font-bold text-[#eaf7fc]">Patient Summary</span>
-          <ChevronRight
-            className="h-4 w-4 text-[#27e8f2] transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </div>
-        <p className="mt-2 line-clamp-3 text-[11px] leading-relaxed text-[#c6dce8]">
-          {summaryText}
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${truthTone(provenanceLabel)}`}>
-            {provenanceLabel.replaceAll('_', ' ')}
+        {/* Single consolidated Patient Details trigger */}
+        <button
+          type="button"
+          onClick={onOpenPatientDetails}
+          className="mt-3.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#27e8f2]/45 bg-[#09273d] px-3 py-2 text-xs font-bold text-[#7ef2f7] transition-colors hover:border-[#27e8f2] hover:bg-[#0e3954]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Patient Details
           </span>
-          <span className="rounded-full border border-[#17445b] bg-[#061a2b] px-2 py-0.5 font-mono text-[9px] text-[#96b3c4]">
-            v{selectedPacket.current_packet_version}
-          </span>
-        </div>
-      </button>
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </section>
 
       {/* Patient Location Pill */}
       <div className="lg-clin-panel flex items-center gap-2.5 px-3.5 py-2.5">
@@ -177,7 +182,7 @@ export function ClinicianPatientOverviewCard({
         </span>
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#96b3c4]">
-            Location / Destination
+            Destination
           </p>
           <p className="truncate text-xs font-bold text-[#eaf7fc]">
             {selectedPacket.receiving_hospital_name
