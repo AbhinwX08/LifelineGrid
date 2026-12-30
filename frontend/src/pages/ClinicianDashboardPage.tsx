@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { formatIstDateTimeSeconds } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  History,
   Pill,
   Settings,
   ShieldCheck,
-  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +27,7 @@ import { ClinicianSidebar, type ClinicianSectionId } from '../components/clinici
 import { ClinicianTopBar } from '../components/clinician/ClinicianTopBar';
 import { ClinicianPatientOverviewCard } from '../components/clinician/ClinicianPatientOverviewCard';
 import { ClinicianPatientDetailsDrawer } from '../components/clinician/ClinicianPatientDetailsDrawer';
+import { ClinicianIntelligencePanel } from '../components/clinician/ClinicianIntelligencePanel';
 import { ClinicianMissionStatusBubble } from '../components/clinician/ClinicianMissionStatusBubble';
 import { ClinicianBodySystemVisual } from '../components/clinician/ClinicianBodySystemVisual';
 import { ClinicianVitalsAndAiColumn } from '../components/clinician/ClinicianVitalsAndAiColumn';
@@ -43,6 +38,9 @@ import {
 import { ClinicianHandoverPanel } from '../components/clinician/ClinicianHandoverPanel';
 import { ClinicianReviewPanel } from '../components/clinician/ClinicianReviewPanel';
 import { ClinicianReferralPacketFolder } from '../components/clinician/ClinicianReferralPacketFolder';
+import { AuthorizedPatientsMissionsSection } from '../components/clinician/AuthorizedPatientsMissionsSection';
+import { AuthorizedHistorySection } from '../components/clinician/AuthorizedHistorySection';
+import { DiagnosticReportsDocumentsSection } from '../components/clinician/DiagnosticReportsDocumentsSection';
 import '../styles/clinician-dashboard.css';
 
 export function ClinicianDashboardPage() {
@@ -281,6 +279,10 @@ export function ClinicianDashboardPage() {
                   />
                   <ClinicianMiddleRow
                     selectedPacket={selectedPacket}
+                    packets={packets}
+                    missions={overview?.missions ?? []}
+                    timeline={overview?.timeline ?? []}
+                    documents={overview?.documents ?? []}
                     documentCount={overview?.documents.length ?? 0}
                     pendingTaskCount={taskBadgeCount}
                     onNavigate={setActiveSection}
@@ -292,7 +294,7 @@ export function ClinicianDashboardPage() {
                       setModalError(null);
                       setModalMode('clarification');
                     }}
-                    onOpenReview={() => openPacketInReview()}
+                    onOpenReview={(refId) => openPacketInReview(refId)}
                   />
                 </div>
 
@@ -325,6 +327,10 @@ export function ClinicianDashboardPage() {
                 onNavigate={setActiveSection}
               />
 
+              <ClinicianIntelligencePanel />
+
+              <div className="pb-16" aria-hidden="true" />
+
               <ClinicianMissionStatusBubble
                 packet={selectedPacket}
                 timeline={overview?.timeline ?? []}
@@ -333,72 +339,15 @@ export function ClinicianDashboardPage() {
             </div>
           ) : activeSection === 'patients' ? (
             /* 2. MY PATIENTS */
-            <section className="lg-clin-panel p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                  <h2 className="font-display text-base font-bold text-[#eaf7fc]">
-                    My Authorized Patients &amp; Missions ({overview?.missions.length ?? 0})
-                  </h2>
-                </div>
-                {(overview?.missions.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
-                  <button
-                    type="button"
-                    onClick={() => setPatientsExpanded((prev) => !prev)}
-                    aria-expanded={patientsExpanded}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/35 bg-[#092337] px-3 py-1 font-mono text-[10px] font-bold text-[#7ef2d4] transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d334c]"
-                  >
-                    <span>{patientsExpanded ? 'View Less' : 'View More'}</span>
-                    {patientsExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                ) : null}
-              </div>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#17445b] font-mono text-[10px] uppercase text-[#96b3c4]">
-                      <th className="py-2 pr-4">Mission</th>
-                      <th className="py-2 pr-4">Patient</th>
-                      <th className="py-2 pr-4">Category</th>
-                      <th className="py-2 pr-4">Severity</th>
-                      <th className="py-2 pr-4">State</th>
-                      <th className="py-2">Zone</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#17445b]/60">
-                    {(patientsExpanded
-                      ? overview?.missions ?? []
-                      : (overview?.missions ?? []).slice(0, SECTION_PREVIEW_LIMIT)
-                    ).map((m) => (
-                      <tr key={m.id} className="hover:bg-[#0d2b40]/50">
-                        <td className="py-2.5 pr-4 font-mono font-bold text-[#27e8f2]">{m.mission_code}</td>
-                        <td className="py-2.5 pr-4 text-[#eaf7fc]">
-                          {m.patient_display_name
-                            ? m.patient_display_name.replace(/\s*\[DEMO\]/gi, '')
-                            : 'Unlinked'}
-                          <span className="block font-mono text-[10px] text-[#96b3c4]">
-                            {m.patient_ref_code ?? '—'}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pr-4 text-[#c6dce8]">{m.incident_category_name ?? '—'}</td>
-                        <td className="py-2.5 pr-4 font-mono text-[#ffd38f]">{m.reported_severity ?? 'UNSPECIFIED'}</td>
-                        <td className="py-2.5 pr-4 font-mono text-[#7ef2d4]">{m.current_state}</td>
-                        <td className="py-2.5 text-[#a9c2d0]">{m.zone_name ? m.zone_name.replace(/\s*\[DEMO\]/gi, '') : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {!patientsExpanded && (overview?.missions.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
-                <p className="mt-3 text-center font-mono text-[10px] text-[#96b3c4]">
-                  Showing {SECTION_PREVIEW_LIMIT} of {overview?.missions.length ?? 0} authorized patients &amp; missions
-                </p>
-              ) : null}
-            </section>
+            <AuthorizedPatientsMissionsSection
+              missions={overview?.missions ?? []}
+              loading={loading && !overview}
+              error={error}
+              onRetry={() => void loadData()}
+              expanded={patientsExpanded}
+              onToggleExpanded={() => setPatientsExpanded((prev) => !prev)}
+              previewLimit={SECTION_PREVIEW_LIMIT}
+            />
           ) : activeSection === 'emergency' ? (
             /* 3. EMERGENCY CASES */
             <ClinicianReviewPanel
@@ -409,6 +358,7 @@ export function ClinicianDashboardPage() {
               canReview={overview?.permissionSummary.canReview ?? false}
               onUpdated={() => void loadData()}
               filterMode="emergency"
+              queueTitle="Emergency Cases"
               queueExpanded={Boolean(expandedQueues['emergency'])}
               onToggleQueueExpanded={() => toggleQueueExpanded('emergency')}
             />
@@ -429,106 +379,31 @@ export function ClinicianDashboardPage() {
                 canReview={overview?.permissionSummary.canReview ?? false}
                 onUpdated={() => void loadData()}
                 filterMode="all"
+                queueTitle="Packet Queue"
                 queueExpanded={Boolean(expandedQueues['records'])}
                 onToggleQueueExpanded={() => toggleQueueExpanded('records')}
               />
             </div>
           ) : activeSection === 'history' ? (
             /* 5. MEDICAL HISTORY / MISSION TIMELINE */
-            <section className="lg-clin-panel p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <History className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                  <h2 className="font-display text-base font-bold text-[#eaf7fc]">
-                    Authorized Mission &amp; Care-Team History ({overview?.timeline.length ?? 0})
-                  </h2>
-                </div>
-                {(overview?.timeline.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
-                  <button
-                    type="button"
-                    onClick={() => setHistoryExpanded((prev) => !prev)}
-                    aria-expanded={historyExpanded}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#27e8f2]/35 bg-[#092337] px-3 py-1 font-mono text-[10px] font-bold text-[#7ef2d4] transition-colors hover:border-[#27e8f2]/70 hover:bg-[#0d334c]"
-                  >
-                    <span>{historyExpanded ? 'View Less' : 'View More'}</span>
-                    {historyExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                ) : null}
-              </div>
-              <ol className="mt-4 space-y-3 border-l border-[#1e5c78] pl-4">
-                {(historyExpanded
-                  ? overview?.timeline ?? []
-                  : (overview?.timeline ?? []).slice(0, SECTION_PREVIEW_LIMIT)
-                ).map((ev) => (
-                  <li key={ev.id} className="relative rounded-xl border border-[#17445b]/70 bg-[#061c2c]/90 p-3">
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-4 -left-[21.5px] h-2.5 w-2.5 rounded-full bg-[#27e8f2]"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#eaf7fc]">
-                        {ev.mission_code} · {ev.event_type.replaceAll('_', ' ')}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#96b3c4]">
-                        {formatIstDateTimeSeconds(ev.event_occurred_at)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#c6dce8]">
-                      {ev.reason ?? 'State transition recorded.'}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] text-[#96b3c4]">
-                      Actor: {ev.actor_role ?? 'SYSTEM'} · Visibility: {ev.visibility_scope}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-              {!historyExpanded && (overview?.timeline.length ?? 0) > SECTION_PREVIEW_LIMIT ? (
-                <p className="mt-3 text-center font-mono text-[10px] text-[#96b3c4]">
-                  Showing {SECTION_PREVIEW_LIMIT} of {overview?.timeline.length ?? 0} historical events
-                </p>
-              ) : null}
-            </section>
+            <AuthorizedHistorySection
+              events={overview?.timeline ?? []}
+              loading={loading && !overview}
+              error={error}
+              onRetry={() => void loadData()}
+              expanded={historyExpanded}
+              onToggleExpanded={() => setHistoryExpanded((prev) => !prev)}
+              previewLimit={SECTION_PREVIEW_LIMIT}
+            />
           ) : activeSection === 'reports' ? (
             /* 7. DIAGNOSTIC REPORTS */
-            <section className="lg-clin-panel p-6">
-              <div className="flex items-center gap-2 border-b border-[#17445b]/80 pb-3">
-                <FileText className="h-4.5 w-4.5 text-[#27e8f2]" aria-hidden="true" />
-                <h2 className="font-display text-base font-bold text-[#eaf7fc]">
-                  Diagnostic Reports &amp; Referral Documents ({overview?.documents.length ?? 0})
-                </h2>
-              </div>
-              {(overview?.documents.length ?? 0) === 0 ? (
-                <div className="mt-4 rounded-xl border border-dashed border-[#17445b] bg-[#061c2c] p-5 text-xs text-[#c6dce8]">
-                  <p className="font-bold text-[#eaf7fc]">No external diagnostic PDFs or imaging studies attached</p>
-                  <p className="mt-1 text-[#96b3c4]">
-                    PACS/LIS diagnostic feeds are not configured in this deployment. Authorized clinicians can review
-                    versioned referral packets directly in Handover Records.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('handovers')}
-                    className="mt-3 cursor-pointer rounded-lg bg-[#077d73] px-3 py-2 text-xs font-bold text-white"
-                  >
-                    Open Referral Packet Review
-                  </button>
-                </div>
-              ) : (
-                <ul className="mt-4 space-y-2">
-                  {(overview?.documents ?? []).map((d) => (
-                    <li key={d.id} className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3 text-xs">
-                      <p className="font-bold text-[#eaf7fc]">{d.document_kind.replaceAll('_', ' ')}</p>
-                      <p className="font-mono text-[10px] text-[#96b3c4]">
-                        {d.mission_code} · {d.visibility_scope} · {d.storage_key}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <DiagnosticReportsDocumentsSection
+              documents={overview?.documents ?? []}
+              loading={loading && !overview}
+              error={error}
+              onRetry={() => void loadData()}
+              onOpenReferralReview={() => setActiveSection('handovers')}
+            />
           ) : activeSection === 'medications' ? (
             /* 8. MEDICATION RECORDS — honest EHR boundary */
             <section className="lg-clin-panel p-6">
@@ -558,6 +433,7 @@ export function ClinicianDashboardPage() {
                 canReview={overview?.permissionSummary.canReview ?? false}
                 onUpdated={() => void loadData()}
                 filterMode="all"
+                queueTitle="Handover Queue"
                 queueExpanded={Boolean(expandedQueues['handovers'])}
                 onToggleQueueExpanded={() => toggleQueueExpanded('handovers')}
               />
@@ -576,6 +452,7 @@ export function ClinicianDashboardPage() {
               canReview={overview?.permissionSummary.canReview ?? false}
               onUpdated={() => void loadData()}
               filterMode="pending"
+              queueTitle="Clinical Tasks"
               queueExpanded={Boolean(expandedQueues['tasks'])}
               onToggleQueueExpanded={() => toggleQueueExpanded('tasks')}
             />

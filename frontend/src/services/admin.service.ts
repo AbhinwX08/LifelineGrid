@@ -78,13 +78,72 @@ export interface AdminServiceHealthRow {
   detail: string;
 }
 
+export interface SystemReadinessPayload {
+  status: string;
+  service: string;
+  phase?: string;
+  database: {
+    status: string;
+    engine: string;
+    postgisAvailable?: boolean;
+    schemaMigrationsCount?: number;
+    latencyMs?: number;
+    message?: string;
+  };
+  rateLimiting?: {
+    store: string;
+    redisConfigured?: boolean;
+    redisConnected?: boolean;
+    sharedAcrossInstances?: boolean;
+    message?: string;
+  };
+  eventDistribution?: {
+    mode: string;
+    redisConfigured?: boolean;
+    publisherConnected?: boolean;
+    subscriberConnected?: boolean;
+    crossInstanceActive?: boolean;
+    localFallbackActive?: boolean;
+    pollingFallbackAvailable?: boolean;
+    message?: string;
+  };
+  integrations?: {
+    mapProvider?: string;
+    routingProvider?: string;
+    trafficProvider?: string;
+    telemetryMode?: string;
+  };
+}
+
+export const fetchSystemReadinessApi = (signal?: AbortSignal) =>
+  apiGet<SystemReadinessPayload>('/health/ready', signal);
+
 export interface AdminAlertRow {
   id: string;
   severity: string;
   source: string;
   title: string;
   recommendedAction: string;
+  entityRef?: string;
+  status?: string;
+  createdAt?: string;
   detectedAt?: string;
+}
+
+export interface AdminOperationalIncidentRow {
+  id: string;
+  incident_reference?: string;
+  severity: string;
+  source_component: string;
+  summary: string;
+  incident_status: string;
+  related_entity_type?: string | null;
+  related_entity_id?: string | null;
+  internal_note?: string | null;
+  resolution_summary?: string | null;
+  resolved_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AdminAuditEventRow {
@@ -104,6 +163,10 @@ export interface AdminOrgRow {
   organization_type: string;
   status: string;
   jurisdiction_code?: string;
+  updated_at?: string;
+  latest_verification_status?: string | null;
+  latest_decision_reason?: string | null;
+  latest_reviewed_at?: string | null;
 }
 
 export interface AdminAnalyticsPayload {
@@ -139,7 +202,7 @@ export async function fetchAdminCoreBundle(signal?: AbortSignal) {
     apiGet<{ alerts: AdminAlertRow[] }>('/admin/alerts', signal),
     apiGet<{ organizations: AdminOrgRow[] }>('/admin/organizations', signal),
     apiGet<AdminAnalyticsPayload>('/admin/analytics/overview', signal),
-    apiGet<{ services: AdminServiceHealthRow[] }>('/admin/services/health', signal),
+    apiGet<{ capturedAt?: string; services: AdminServiceHealthRow[] }>('/admin/services/health', signal),
     apiGet<{ events: AdminAuditEventRow[] }>('/admin/audit?limit=15', signal),
   ]);
   return {
@@ -148,6 +211,7 @@ export async function fetchAdminCoreBundle(signal?: AbortSignal) {
     organizations: orgs.data.organizations,
     analytics: analytics.data,
     services: services.data.services,
+    servicesCapturedAt: services.data.capturedAt ?? null,
     auditEvents: audit.data.events,
   };
 }
@@ -196,8 +260,8 @@ export const fetchAdminPatientServicesApi = () =>
 export const fetchAdminTrustnetEvidenceApi = () =>
   apiGet<{ evidence: Array<Record<string, unknown>> }>('/admin/trustnet/evidence');
 
-export const fetchAdminIncidentsApi = () =>
-  apiGet<{ incidents: Array<Record<string, unknown>> }>('/admin/incidents');
+export const fetchAdminIncidentsApi = (signal?: AbortSignal) =>
+  apiGet<{ incidents: AdminOperationalIncidentRow[] }>('/admin/incidents', signal);
 
 export const fetchAdminSearchApi = (q: string) =>
   apiGet<AdminSearchResults>(`/admin/ecosystem/search?q=${encodeURIComponent(q)}`);

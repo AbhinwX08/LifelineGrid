@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
-  CheckCircle2,
+  Building2,
   Download,
-  RefreshCw,
-  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -24,16 +22,27 @@ import {
   type AdminAlertRow,
   type AdminAnalyticsPayload,
   type AdminAuditEventRow,
+  type AdminOperationalIncidentRow,
   type AdminOrgRow,
   type AdminServiceHealthRow,
 } from '../../services/admin.service';
 import { ApiClientError, triggerBlobDownload } from '../../services/http-client';
+import { MetallicButton } from '../ui/button-metallic';
+import { EmbossedSearch } from '../ui/embossed-search';
+import { EntityInfoCard } from '../ui/entity-info-card';
+import { AdminManagementRecordsView } from './AdminManagementRecordsView';
+import { AdminOrgVerificationPanel } from './AdminOrgVerificationPanel';
+import { AdminSecurityEventsPanel } from './AdminSecurityEventsPanel';
+import { AdminSystemHealthPanel } from './AdminSystemHealthPanel';
 import type { AdminSectionId } from './AdminSidebar';
+import { AdminReportsInsightsPanel } from './data-centre/AdminReportsInsightsPanel';
 
 interface AdminEcosystemViewsProps {
   section: Exclude<AdminSectionId, 'overview'>;
+  initialTrustnetTab?: 'lifecycle' | 'evidence';
   organizations: AdminOrgRow[];
   services: AdminServiceHealthRow[];
+  servicesCapturedAt?: string | null;
   alerts: AdminAlertRow[];
   analytics: AdminAnalyticsPayload;
   onRefreshCore: () => void;
@@ -100,8 +109,10 @@ function TableCard({
 
 export function AdminEcosystemViews({
   section,
+  initialTrustnetTab = 'lifecycle',
   organizations,
   services,
+  servicesCapturedAt,
   alerts,
   analytics,
   onRefreshCore,
@@ -119,7 +130,12 @@ export function AdminEcosystemViews({
   const [dispatchers, setDispatchers] = useState<Array<Record<string, unknown>>>([]);
   const [patientAgg, setPatientAgg] = useState<Awaited<ReturnType<typeof fetchAdminPatientServicesApi>>['data'] | null>(null);
   const [evidence, setEvidence] = useState<Array<Record<string, unknown>>>([]);
-  const [incidents, setIncidents] = useState<Array<Record<string, unknown>>>([]);
+  const [trustnetTab, setTrustnetTab] = useState<'lifecycle' | 'evidence'>(initialTrustnetTab);
+
+  useEffect(() => {
+    setTrustnetTab(initialTrustnetTab);
+  }, [initialTrustnetTab]);
+  const [incidents, setIncidents] = useState<AdminOperationalIncidentRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditEventRow[]>([]);
   const [auditFilter, setAuditFilter] = useState('');
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -185,14 +201,19 @@ export function AdminEcosystemViews({
     }
   }
 
-  async function handleIncident(id: string, status: 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED') {
+  async function handleIncident(
+    id: string,
+    status: 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED',
+    note?: string
+  ) {
     setError(null);
     setFeedback(null);
     try {
-      await updateIncidentStatusApi(id, status);
+      await updateIncidentStatusApi(id, status, note);
       setFeedback(`Incident status updated to ${status}.`);
       const r = await fetchAdminIncidentsApi();
       setIncidents(r.data.incidents);
+      onRefreshCore();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update incident.');
     }
@@ -233,7 +254,15 @@ export function AdminEcosystemViews({
     }
   }
 
-  if (loading) {
+  const isMgmtCardSection =
+    section === 'users' ||
+    section === 'hospitals' ||
+    section === 'ambulances' ||
+    section === 'dispatchers' ||
+    section === 'clinicians' ||
+    section === 'access';
+
+  if (loading && !isMgmtCardSection) {
     return (
       <div className="lg-admin-panel p-8 text-center text-xs text-[#96b3c4]">
         Loading authorized Admin records…
@@ -255,38 +284,35 @@ export function AdminEcosystemViews({
       ) : null}
 
       {section === 'users' || section === 'access' ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="text"
-              value={userSearch}
-              onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Search users by name or email…"
-              className="min-w-[220px] flex-1 rounded-xl border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eaf7fc]"
+        <AdminManagementRecordsView
+          key={section}
+          category={section}
+          rows={users}
+          loading={loading}
+          searchValue={userSearch}
+          onSearchValueChange={setUserSearch}
+          onServerSearch={(term) => {
+            setLoading(true);
+            void fetchAdminUsersApi(term)
+              .then((r) => setUsers(r.data.users))
+              .catch((err) => setError(err instanceof Error ? err.message : 'Unable to search users.'))
+              .finally(() => setLoading(false));
+          }}
+          renderTable={(filtered) => (
+            <TableCard
+              title={section === 'access' ? 'Access Management — Active Accounts' : 'User Management'}
+              subtitle="Passwords, hashes, and credentials are never exposed in Admin responses."
+              rows={filtered}
+              columns={[
+                { key: 'display_name', label: 'Name' },
+                { key: 'email', label: 'Account Email' },
+                { key: 'roles', label: 'Roles' },
+                { key: 'organizations', label: 'Organization' },
+                { key: 'status', label: 'Status' },
+              ]}
             />
-            <button
-              type="button"
-              onClick={() => {
-                void fetchAdminUsersApi(userSearch).then((r) => setUsers(r.data.users));
-              }}
-              className="cursor-pointer rounded-xl bg-[#077d73] px-4 py-2 text-xs font-bold text-white"
-            >
-              Search
-            </button>
-          </div>
-          <TableCard
-            title={section === 'access' ? 'Access Management — Active Accounts' : 'User Management'}
-            subtitle="Passwords, hashes, and credentials are never exposed in Admin responses."
-            rows={users}
-            columns={[
-              { key: 'display_name', label: 'Name' },
-              { key: 'email', label: 'Account Email' },
-              { key: 'roles', label: 'Roles' },
-              { key: 'organizations', label: 'Organization' },
-              { key: 'status', label: 'Status' },
-            ]}
-          />
-        </div>
+          )}
+        />
       ) : section === 'roles' && rolesData ? (
         <div className="space-y-4">
           <div className="rounded-xl border border-[#ffb547]/45 bg-[#2a2114]/60 p-3 text-xs text-[#fde68a]">
@@ -309,57 +335,89 @@ export function AdminEcosystemViews({
           />
         </div>
       ) : section === 'hospitals' ? (
-        <TableCard
-          title="Hospital Management"
-          subtitle="Reported capacity is distinguished from verified confirmation status."
+        <AdminManagementRecordsView
+          key="hospitals"
+          category="hospitals"
           rows={hospitals}
-          columns={[
-            { key: 'facility_code', label: 'Code' },
-            { key: 'name', label: 'Hospital' },
-            { key: 'operating_status', label: 'Operating' },
-            { key: 'trustnet_status', label: 'TRUSTNET' },
-            { key: 'reported_available_beds', label: 'Rep. Avail' },
-            { key: 'reported_total_beds', label: 'Rep. Total' },
-          ]}
+          loading={loading}
+          renderTable={(filtered) => (
+            <TableCard
+              title="Hospital Management"
+              subtitle="Reported capacity is distinguished from verified confirmation status."
+              rows={filtered}
+              columns={[
+                { key: 'facility_code', label: 'Code' },
+                { key: 'name', label: 'Hospital' },
+                { key: 'operating_status', label: 'Operating' },
+                { key: 'trustnet_status', label: 'TRUSTNET' },
+                { key: 'reported_available_beds', label: 'Rep. Avail' },
+                { key: 'reported_total_beds', label: 'Rep. Total' },
+              ]}
+            />
+          )}
         />
       ) : section === 'ambulances' ? (
-        <TableCard
-          title="Ambulance Network"
-          subtitle="Location provenance is stored/simulated only — live GPS AVL hardware is not connected."
+        <AdminManagementRecordsView
+          key="ambulances"
+          category="ambulances"
           rows={ambulances}
-          columns={[
-            { key: 'vehicle_code', label: 'Unit' },
-            { key: 'type_code', label: 'Type' },
-            { key: 'operator_name', label: 'Operator' },
-            { key: 'operational_status', label: 'Operational' },
-            { key: 'trustnet_status', label: 'TRUSTNET' },
-            { key: 'last_checkin_status', label: 'Last Check-in' },
-          ]}
+          loading={loading}
+          renderTable={(filtered) => (
+            <TableCard
+              title="Ambulance Network"
+              subtitle="Location provenance is stored/simulated only — live GPS AVL hardware is not connected."
+              rows={filtered}
+              columns={[
+                { key: 'vehicle_code', label: 'Unit' },
+                { key: 'type_code', label: 'Type' },
+                { key: 'operator_name', label: 'Operator' },
+                { key: 'operational_status', label: 'Operational' },
+                { key: 'trustnet_status', label: 'TRUSTNET' },
+                { key: 'last_checkin_status', label: 'Last Check-in' },
+              ]}
+            />
+          )}
         />
       ) : section === 'dispatchers' ? (
-        <TableCard
-          title="Dispatcher Management"
+        <AdminManagementRecordsView
+          key="dispatchers"
+          category="dispatchers"
           rows={dispatchers}
-          columns={[
-            { key: 'display_name', label: 'Dispatcher' },
-            { key: 'email', label: 'Account' },
-            { key: 'organization_name', label: 'Organization' },
-            { key: 'status', label: 'Status' },
-            { key: 'active_sessions', label: 'Active Sessions' },
-          ]}
+          loading={loading}
+          renderTable={(filtered) => (
+            <TableCard
+              title="Dispatcher Management"
+              rows={filtered}
+              columns={[
+                { key: 'display_name', label: 'Dispatcher' },
+                { key: 'email', label: 'Account' },
+                { key: 'organization_name', label: 'Organization' },
+                { key: 'status', label: 'Status' },
+                { key: 'active_sessions', label: 'Active Sessions' },
+              ]}
+            />
+          )}
         />
       ) : section === 'clinicians' ? (
-        <TableCard
-          title="Clinician Management"
-          subtitle="No identifiable patient information is exposed in Admin clinician oversight."
+        <AdminManagementRecordsView
+          key="clinicians"
+          category="clinicians"
           rows={clinicians}
-          columns={[
-            { key: 'display_name', label: 'Clinician' },
-            { key: 'specialty_area', label: 'Specialty' },
-            { key: 'license_reference', label: 'License Ref' },
-            { key: 'credential_state', label: 'Credential' },
-            { key: 'active_scopes', label: 'Scopes' },
-          ]}
+          loading={loading}
+          renderTable={(filtered) => (
+            <TableCard
+              title="Clinician Management"
+              subtitle="No identifiable patient information is exposed in Admin clinician oversight."
+              rows={filtered}
+              columns={[
+                { key: 'display_name', label: 'Clinician' },
+                { key: 'specialty_area', label: 'Specialty' },
+                { key: 'license_reference', label: 'License Ref' },
+                { key: 'credential_state', label: 'Credential' },
+                { key: 'active_scopes', label: 'Scopes' },
+              ]}
+            />
+          )}
         />
       ) : section === 'patient-services' && patientAgg ? (
         <section className="lg-admin-panel space-y-4 p-5">
@@ -371,128 +429,143 @@ export function AdminEcosystemViews({
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {Object.entries(patientAgg.totals).map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3">
-                <p className="font-mono text-[10px] uppercase text-[#96b3c4]">{k.replaceAll('_', ' ')}</p>
-                <p className="mt-1 font-mono text-2xl font-extrabold text-[#27e8f2] tabular-nums">{v}</p>
-              </div>
+              <EntityInfoCard
+                key={k}
+                label={k
+                  .replaceAll('_', ' ')
+                  .replace(/\b\w/g, (ch) => ch.toUpperCase())}
+                value={v}
+                subtitle="Aggregated total"
+                icon={<Activity className="h-4.5 w-4.5" />}
+                iconContainerClassName="border-[#27e8f2]/40 bg-[#083044] text-[#27e8f2]"
+                statusTone="info"
+                statusLabel="Aggregate count"
+              />
             ))}
           </div>
         </section>
       ) : section === 'trustnet' ? (
         <div className="space-y-4">
-          <section className="lg-admin-panel p-5">
-            <div className="flex items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
-              <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#eaf7fc]">
-                <ShieldCheck className="h-4.5 w-4.5 text-[#7ef2d4]" aria-hidden="true" />
-                Organization Verification Lifecycle ({organizations.length})
-              </h2>
-              <button type="button" onClick={onRefreshCore} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#17445b] px-2.5 py-1 text-xs text-[#a9c2d0]">
-                <RefreshCw className="h-3 w-3" aria-hidden="true" /> Refresh
-              </button>
+          <div className="lg-admin-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00c99a]/40 bg-[#062d28] text-[#7ef2d4]">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-bold text-[#eaf7fc]">
+                  TRUSTNET Verification
+                </h2>
+                <p className="text-[11px] text-[#96b3c4]">
+                  Switch directly between organization verification and evidence oversight.
+                </p>
+              </div>
             </div>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#17445b] font-mono text-[10px] uppercase text-[#96b3c4]">
-                    <th className="py-2 pr-4">Organization</th>
-                    <th className="py-2 pr-4">Type</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">Decision</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#17445b]/60">
-                  {organizations.map((o) => (
-                    <tr key={o.id}>
-                      <td className="py-2.5 pr-4 font-semibold text-[#eaf7fc]">{o.name.replace(/\s*\[DEMO\]/gi, '')}</td>
-                      <td className="py-2.5 pr-4 font-mono text-[11px] text-[#a9c2d0]">{o.organization_type}</td>
-                      <td className="py-2.5 pr-4 font-mono text-[11px] text-[#27e8f2]">{o.status}</td>
-                      <td className="py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          <button type="button" onClick={() => void handleOrgDecision(o.id, 'VERIFIED')} className="cursor-pointer rounded bg-[#077d73] px-2 py-1 text-[10px] font-bold text-white">Verify</button>
-                          <button type="button" onClick={() => void handleOrgDecision(o.id, 'NEEDS_INFORMATION')} className="cursor-pointer rounded border border-[#ffb547]/55 bg-[#ffb547]/15 px-2 py-1 text-[10px] font-bold text-[#ffd38f]">Needs Info</button>
-                          <button type="button" onClick={() => void handleOrgDecision(o.id, 'SUSPENDED')} className="cursor-pointer rounded bg-[#c81e36] px-2 py-1 text-[10px] font-bold text-white">Suspend</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
 
-          <TableCard
-            title="TRUSTNET Evidence Oversight"
-            rows={evidence}
-            columns={[
-              { key: 'resource_kind', label: 'Resource Kind' },
-              { key: 'organization_name', label: 'Organization' },
-              { key: 'evidence_type_code', label: 'Evidence' },
-              { key: 'source_code', label: 'Source' },
-              { key: 'verification_state', label: 'State' },
-              { key: 'verified_at', label: 'Verified At' },
-            ]}
-          />
+            <div
+              role="tablist"
+              aria-label="TrustNet Verification sections"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <MetallicButton
+                role="tab"
+                size="sm"
+                tone={trustnetTab === 'lifecycle' ? 'teal' : 'silver'}
+                aria-selected={trustnetTab === 'lifecycle'}
+                onClick={() => setTrustnetTab('lifecycle')}
+              >
+                <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Organization Verification Lifecycle ({organizations.length})</span>
+              </MetallicButton>
+              <MetallicButton
+                role="tab"
+                size="sm"
+                tone={trustnetTab === 'evidence' ? 'teal' : 'silver'}
+                aria-selected={trustnetTab === 'evidence'}
+                onClick={() => setTrustnetTab('evidence')}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>TrustNet Evidence Oversight ({evidence.length})</span>
+              </MetallicButton>
+            </div>
+          </div>
+
+          {trustnetTab === 'lifecycle' ? (
+            <AdminOrgVerificationPanel
+              organizations={organizations}
+              onDecision={handleOrgDecision}
+              onRefresh={onRefreshCore}
+            />
+          ) : (
+            <AdminManagementRecordsView
+              key="evidence"
+              category="evidence"
+              rows={evidence}
+              loading={loading}
+              renderTable={(filtered) => (
+                <TableCard
+                  title="TRUSTNET Evidence Oversight"
+                  rows={filtered}
+                  columns={[
+                    { key: 'resource_kind', label: 'Resource Kind' },
+                    { key: 'organization_name', label: 'Organization' },
+                    { key: 'evidence_type_code', label: 'Evidence' },
+                    { key: 'source_code', label: 'Source' },
+                    { key: 'verification_state', label: 'State' },
+                    { key: 'verified_at', label: 'Verified At' },
+                  ]}
+                />
+              )}
+            />
+          )}
         </div>
       ) : section === 'security-events' ? (
-        <div className="space-y-4">
-          <section className="lg-admin-panel p-5">
-            <h2 className="flex items-center gap-2 border-b border-[#17445b]/80 pb-3 font-display text-base font-bold text-[#eaf7fc]">
-              <ShieldAlert className="h-4.5 w-4.5 text-[#ff7888]" aria-hidden="true" />
-              Active Alerts ({alerts.length}) &amp; Operational Incidents ({incidents.length})
-            </h2>
-            <div className="mt-3 space-y-2">
-              {incidents.map((inc) => (
-                <div key={String(inc['id'])} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#17445b] bg-[#061c2c] p-3 text-xs">
-                  <div>
-                    <p className="font-bold text-[#eaf7fc]">[{String(inc['severity'])}] {String(inc['summary'])}</p>
-                    <p className="font-mono text-[10px] text-[#96b3c4]">{String(inc['source_component'])} · Status: {String(inc['status'])}</p>
-                  </div>
-                  <div className="flex gap-1.5">
-                    <button type="button" onClick={() => void handleIncident(String(inc['id']), 'ACKNOWLEDGED')} className="cursor-pointer rounded border border-[#27e8f2]/45 px-2 py-1 text-[10px] font-bold text-[#27e8f2]">Ack</button>
-                    <button type="button" onClick={() => void handleIncident(String(inc['id']), 'RESOLVED')} className="cursor-pointer rounded bg-[#077d73] px-2 py-1 text-[10px] font-bold text-white">Resolve</button>
-                  </div>
-                </div>
-              ))}
-              {incidents.length === 0 ? (
-                <p className="text-xs text-[#96b3c4]">No formal incident tickets recorded yet. Current alerts appear below:</p>
-              ) : null}
-              {alerts.map((al) => (
-                <div key={al.id} className="rounded-xl border border-[#ffb547]/40 bg-[#2a2114]/50 p-3 text-xs text-[#fde68a]">
-                  <strong>[{al.severity}] {al.source}:</strong> {al.title} — {al.recommendedAction}
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+        <AdminSecurityEventsPanel
+          alerts={alerts}
+          incidents={incidents}
+          onUpdateIncident={handleIncident}
+        />
       ) : section === 'audit-logs' ? (
         <section className="lg-admin-panel space-y-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
             <h2 className="font-display text-base font-bold text-[#eaf7fc]">Audit Log Investigation</h2>
-            <button
-              type="button"
+            <MetallicButton
+              size="sm"
+              tone="teal"
               onClick={() => void handleExportAuditCsv()}
               disabled={exportingCsv}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#077d73] px-3 py-1.5 text-xs font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              {exportingCsv ? 'Exporting…' : 'Export Redacted CSV'}
-            </button>
+              <span>{exportingCsv ? 'Exporting…' : 'Export Redacted CSV'}</span>
+            </MetallicButton>
           </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <EmbossedSearch
               value={auditFilter}
-              onChange={(e) => setAuditFilter(e.target.value)}
+              onQueryChange={setAuditFilter}
+              onSearch={(term) => {
+                void searchAuditLogsApi(term).then((r) => setAuditLogs(r.data.events));
+              }}
+              onOpenChange={(open) => {
+                if (!open && auditFilter.trim().length > 0) {
+                  setAuditFilter('');
+                  void searchAuditLogsApi('').then((r) => setAuditLogs(r.data.events));
+                }
+              }}
               placeholder="Filter by action (e.g. REFERRAL, MISSION, CLINICAL)…"
-              className="flex-1 rounded-xl border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eaf7fc]"
+              label="Filter audit logs by action"
+              className="[--diameter:42px] [--expanded-width:460px]"
             />
-            <button
-              type="button"
-              onClick={() => void searchAuditLogsApi(auditFilter).then((r) => setAuditLogs(r.data.events))}
-              className="cursor-pointer rounded-xl border border-[#27e8f2]/50 bg-[#0d2b40] px-4 py-2 text-xs font-bold text-[#27e8f2]"
-            >
-              Filter
-            </button>
+            {auditFilter.trim().length > 0 ? (
+              <MetallicButton
+                size="sm"
+                tone="silver"
+                onClick={() =>
+                  void searchAuditLogsApi(auditFilter).then((r) => setAuditLogs(r.data.events))
+                }
+              >
+                Filter
+              </MetallicButton>
+            ) : null}
           </div>
           <div className="max-h-96 space-y-1.5 overflow-y-auto">
             {auditLogs.map((ev) => (
@@ -504,56 +577,19 @@ export function AdminEcosystemViews({
           </div>
         </section>
       ) : section === 'system-health' || section === 'api-monitoring' || section === 'database' || section === 'integrations' ? (
-        <section className="lg-admin-panel p-5">
-          <h2 className="border-b border-[#17445b]/80 pb-3 font-display text-base font-bold text-[#eaf7fc]">
-            {section === 'integrations'
-              ? 'Integrations & External Adapters'
-              : section === 'database'
-                ? 'Database Monitoring'
-                : section === 'api-monitoring'
-                  ? 'API & Service Monitoring'
-                  : 'System Health'}
-          </h2>
-          <p className="mt-2 text-xs text-[#96b3c4]">
-            Actual backend-reported statuses. Unconfigured third-party adapters are never presented as operational.
-          </p>
-          <div className="mt-4 space-y-2">
-            {services.map((s) => (
-              <div key={s.key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#17445b] bg-[#061c2c] px-4 py-3 text-xs">
-                <span className="flex items-center gap-2 font-bold text-[#eaf7fc]">
-                  {s.status === 'HEALTHY' ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#7ef2d4]" aria-hidden="true" />
-                  ) : (
-                    <Activity className="h-4 w-4 text-[#ffd38f]" aria-hidden="true" />
-                  )}
-                  {s.label}
-                </span>
-                <span className="font-mono text-[11px] font-bold text-[#27e8f2]">{s.status}</span>
-                <span className="w-full text-[11px] text-[#a9c2d0] sm:w-auto">{s.detail}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <AdminSystemHealthPanel
+          key={section}
+          initialTab={section}
+          services={services}
+          capturedAt={servicesCapturedAt}
+          onRefresh={onRefreshCore}
+        />
       ) : section === 'analytics' || section === 'reports' ? (
-        <section className="lg-admin-panel grid gap-4 p-5 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-4 text-xs">
-            <h3 className="font-mono text-[10px] font-bold uppercase text-[#96b3c4]">Missions (n={analytics.missions.sampleSize})</h3>
-            <p className="mt-2 text-[#eaf7fc]">Avg Assign: <strong>{analytics.missions.avgMinutesToAssignment ?? '—'}</strong> min</p>
-            <p className="mt-1 text-[#eaf7fc]">Avg Crew Ack: <strong>{analytics.missions.avgMinutesToCrewAck ?? '—'}</strong> min</p>
-          </div>
-          <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-4 text-xs">
-            <h3 className="font-mono text-[10px] font-bold uppercase text-[#96b3c4]">Referrals (n={analytics.referrals.sampleSize})</h3>
-            <p className="mt-2 text-[#7ef2d4]">Accepted: <strong>{analytics.referrals.accepted}</strong></p>
-            <p className="mt-1 text-[#ff9aa6]">Declined: <strong>{analytics.referrals.declined}</strong></p>
-            <p className="mt-1 text-[#27e8f2]">Pending: <strong>{analytics.referrals.pending}</strong></p>
-          </div>
-          <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-4 text-xs">
-            <h3 className="font-mono text-[10px] font-bold uppercase text-[#96b3c4]">Handovers</h3>
-            <p className="mt-2 text-[#eaf7fc]">Initiated: <strong>{analytics.handovers.initiated}</strong></p>
-            <p className="mt-1 text-[#7ef2d4]">Completed: <strong>{analytics.handovers.completed}</strong></p>
-            <p className="mt-1 text-[#a9c2d0]">Avg Duration: <strong>{analytics.handovers.avgDurationMinutes ?? '—'}</strong> min</p>
-          </div>
-        </section>
+        <AdminReportsInsightsPanel
+          analytics={analytics}
+          exportingCsv={exportingCsv}
+          onExportAuditCsv={() => void handleExportAuditCsv()}
+        />
       ) : (
         <section className="lg-admin-panel p-5 text-xs">
           <h2 className="border-b border-[#17445b]/80 pb-3 font-display text-base font-bold text-[#eaf7fc]">

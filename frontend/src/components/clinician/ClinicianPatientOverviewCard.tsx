@@ -114,11 +114,11 @@ export function ClinicianPatientOverviewCard({
               id="clinician-patient-switcher"
               value={selectedPacket.id}
               onChange={(e) => onSelectPacket(e.target.value)}
-              className="w-full cursor-pointer rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 font-mono text-[11px] text-[#eaf7fc] outline-none focus:border-[#27e8f2]"
+              className="w-full cursor-pointer rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-[11px] font-medium text-[#eaf7fc] outline-none focus:border-[#27e8f2]"
             >
               {packets.map((p) => (
                 <option key={p.id} value={p.id} className="bg-[#061a2b] text-[#eaf7fc]">
-                  {p.mission_code} · v{p.current_packet_version} · {formatPacketStatus(p.status)}
+                  {p.mission_code} (v{p.current_packet_version}) — {formatPacketStatus(p.status)}
                 </option>
               ))}
             </select>

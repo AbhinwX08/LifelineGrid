@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PatientCareOrbitCard } from '../components/patient/PatientCareOrbitCard';
+import { PatientClinicalHistoryPanel } from '../components/patient/PatientClinicalHistoryPanel';
 import { PatientEmergencyContactsCard } from '../components/patient/PatientEmergencyContactsCard';
 import { PatientHealthOverviewCard } from '../components/patient/PatientHealthOverviewCard';
 import { PatientHealthView } from '../components/patient/PatientHealthView';
@@ -432,6 +433,12 @@ export function PatientDashboardPage() {
                 setProfile(updated);
               }}
             />
+          ) : null}
+
+          {activeSection === 'overview' || activeSection === 'records' ? (
+            <div className="mt-4">
+              <PatientClinicalHistoryPanel />
+            </div>
           ) : null}
         </main>
       </div>

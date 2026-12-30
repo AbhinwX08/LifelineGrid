@@ -1,5 +1,4 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import '../../styles/dispatcher-gis-map.css';
 import {
   useCallback,
@@ -12,20 +11,14 @@ import {
   Building2,
   ChevronDown,
   ChevronUp,
-  Crosshair,
   Filter,
-  Layers,
   List,
   LocateFixed,
   Map as MapIcon,
   Maximize2,
   Minimize2,
-  Minus,
-  Navigation,
-  Plus,
-  RotateCcw,
+  Siren,
   Truck,
-  X,
 } from 'lucide-react';
 import type {
   GeoJSONSource,
@@ -39,6 +32,26 @@ import type {
   MapMission,
 } from '../../services/command-centre.service';
 import { formatIstDateTime } from '../../utils/datetime';
+import {
+  Map3DCameraRail,
+  Map3DErrorBanner,
+  Map3DLoadingOverlay,
+  Map3DPopupCard,
+  Map3DStyleSwitcher,
+} from '../map/shared/Map3DControls';
+import {
+  DEFAULT_BEARING_3D,
+  DEFAULT_PITCH_3D,
+  EMPTY_FEATURE_COLLECTION,
+  MAX_PITCH_3D,
+  animDuration,
+  attachInteractiveCursorAndDismiss,
+  easeCameraTilt,
+  ensure3DBuildingsLayer,
+  loadMapLibre,
+  useEscapeDismiss,
+  type SharedMapStyleKey,
+} from '../map/shared/map3dCore';
 import {
   DEFAULT_GIS_FILTERS,
   MAP_STYLE_OPTIONS,
@@ -72,10 +85,7 @@ type SelectedPin =
   | { kind: 'hospital'; item: MapHospital }
   | { kind: 'cluster'; items: MapMission[]; lngLat: [number, number] };
 
-const EMPTY_FC: GeoJSON.FeatureCollection = {
-  type: 'FeatureCollection',
-  features: [],
-};
+const EMPTY_FC = EMPTY_FEATURE_COLLECTION;
 
 const SOURCE_IDS = {
   zones: 'lg-zones',
@@ -87,6 +97,8 @@ const SOURCE_IDS = {
 } as const;
 
 function registerGisSourcesAndLayers(map: MapLibreMap) {
+  ensure3DBuildingsLayer(map, 'lg-dispatch-3d-buildings');
+
   if (!map.getSource(SOURCE_IDS.zones)) {
     map.addSource(SOURCE_IDS.zones, { type: 'geojson', data: EMPTY_FC });
   }
@@ -460,7 +472,8 @@ export function DispatcherDarkMapPanel({
   onSelectMission,
 }: DispatcherDarkMapPanelProps) {
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
-  const [styleKey, setStyleKey] = useState<MapStyleKey>('dark_ops');
+  const [styleKey, setStyleKey] = useState<MapStyleKey>('openfreemap_dark');
+  const [is3D, setIs3D] = useState(true);
   const [showMissions, setShowMissions] = useState(true);
   const [showAmbulances, setShowAmbulances] = useState(true);
   const [showHospitals, setShowHospitals] = useState(true);
@@ -477,6 +490,8 @@ export function DispatcherDarkMapPanel({
   const wrapperRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const is3DRef = useRef(is3D);
+  is3DRef.current = is3D;
   const dataRef = useRef({ mapData, missions: mapData.missions, ambulances: mapData.ambulances, hospitals: mapData.hospitals });
 
   // Unified filtered datasets derived strictly from the single DB mapData source
@@ -555,38 +570,54 @@ export function DispatcherDarkMapPanel({
     }
     const b = computeBounds(pts);
     if (b) {
-      map.fitBounds(b, { padding: 54, maxZoom: 12.6, duration: 450 });
+      map.fitBounds(b, {
+        padding: 54,
+        maxZoom: 12.6,
+        pitch: is3DRef.current ? DEFAULT_PITCH_3D : 0,
+        bearing: is3DRef.current ? DEFAULT_BEARING_3D : 0,
+        duration: animDuration(480),
+      });
     } else {
-      map.easeTo({ center: TRICITY_DEFAULT_CENTER, zoom: TRICITY_DEFAULT_ZOOM, duration: 450 });
+      map.easeTo({
+        center: TRICITY_DEFAULT_CENTER,
+        zoom: TRICITY_DEFAULT_ZOOM,
+        pitch: is3DRef.current ? DEFAULT_PITCH_3D : 0,
+        bearing: is3DRef.current ? DEFAULT_BEARING_3D : 0,
+        duration: animDuration(480),
+      });
     }
   }, []);
 
-  // Initialize MapLibre GL JS instance cleanly once per viewMode === 'map'
+  // Initialize shared MapLibre GL JS 3D instance cleanly once per viewMode === 'map'
   useEffect(() => {
     if (viewMode !== 'map' || !containerRef.current) return;
+    const container = containerRef.current;
     let cancelled = false;
     let instance: MapLibreMap | null = null;
+    let ro: ResizeObserver | null = null;
 
     setTileError(null);
     setMapReady(false);
 
-    import('maplibre-gl')
+    loadMapLibre()
       .then((mod) => {
-        if (cancelled || !containerRef.current) return;
-        const maplibregl = mod;
-        if (typeof maplibregl.setWorkerUrl === 'function') {
-          maplibregl.setWorkerUrl(maplibreWorkerUrl);
-        }
-        instance = new maplibregl.Map({
-          container: containerRef.current,
+        if (cancelled) return;
+        instance = new mod.Map({
+          container,
           style: activeStyleUrl,
           center: TRICITY_DEFAULT_CENTER,
           zoom: TRICITY_DEFAULT_ZOOM,
+          pitch: is3DRef.current ? DEFAULT_PITCH_3D : 0,
+          bearing: is3DRef.current ? DEFAULT_BEARING_3D : 0,
+          maxPitch: MAX_PITCH_3D,
           attributionControl: { compact: true },
           dragRotate: true,
-          pitchWithRotate: false,
+          pitchWithRotate: true,
         });
         mapRef.current = instance;
+
+        ro = new ResizeObserver(() => instance?.resize());
+        ro.observe(container);
 
         const wireLayersAndEvents = (m: MapLibreMap) => {
           registerGisSourcesAndLayers(m);
@@ -606,8 +637,8 @@ export function DispatcherDarkMapPanel({
         });
 
         instance.on('error', (evt) => {
-          if (!cancelled && evt?.error) {
-            setTileError('Vector basemap tiles temporarily unavailable. Switch to List View or retry.');
+          if (!cancelled && evt?.error && !mapRef.current?.isStyleLoaded()) {
+            setTileError('3D basemap tiles unavailable. Switch to List View or try Dark Ops.');
           }
         });
 
@@ -692,21 +723,15 @@ export function DispatcherDarkMapPanel({
           'lg-amb-point',
           'lg-hospitals-circle',
         ];
-        for (const layer of interactiveLayers) {
-          instance.on('mouseenter', layer, () => {
-            if (instance) instance.getCanvas().style.cursor = 'pointer';
-          });
-          instance.on('mouseleave', layer, () => {
-            if (instance) instance.getCanvas().style.cursor = '';
-          });
-        }
+        attachInteractiveCursorAndDismiss(instance, interactiveLayers, () => setPinDetail(null));
       })
       .catch(() => {
-        if (!cancelled) setTileError('Unable to initialize MapLibre GL JS in this browser.');
+        if (!cancelled) setTileError('Unable to initialize WebGL 3D map engine in this browser.');
       });
 
     return () => {
       cancelled = true;
+      ro?.disconnect();
       mapRef.current = null;
       instance?.remove();
     };
@@ -765,9 +790,34 @@ export function DispatcherDarkMapPanel({
     map.easeTo({
       center: coords,
       zoom: 14,
-      duration: 450,
+      duration: animDuration(450),
     });
     setPinDetail({ kind: 'mission', item: selectedMission });
+  };
+
+  useEscapeDismiss(Boolean(pinDetail), () => setPinDetail(null));
+
+  const toggle3D = () => {
+    const next = !is3D;
+    setIs3D(next);
+    easeCameraTilt(mapRef.current, next);
+  };
+
+  const sharedStyleValue: SharedMapStyleKey =
+    styleKey === 'openfreemap_dark'
+      ? 'vector_dark'
+      : styleKey === 'light_slate'
+        ? 'day_slate'
+        : 'dark_ops';
+
+  const handleSharedStyleChange = (next: SharedMapStyleKey) => {
+    setStyleKey(
+      next === 'vector_dark'
+        ? 'openfreemap_dark'
+        : next === 'day_slate'
+          ? 'light_slate'
+          : 'dark_ops'
+    );
   };
 
   const activeFilterCount = countActiveFilters(filters);
@@ -967,7 +1017,7 @@ export function DispatcherDarkMapPanel({
         <div className="lg-gis-canvas">
           <div ref={containerRef} className="h-full w-full" aria-label="Interactive Tricity GIS Operations Map" />
 
-          {/* Top Overlay Row — Zoom Tier Pill & Style Switcher (wraps cleanly on mobile) */}
+          {/* Top Overlay Row — Zoom Tier Pill & Shared Style Switcher (wraps cleanly on mobile) */}
           <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5">
             <div className="lg-gis-pill pointer-events-auto inline-flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px]">
               <span className="lg-gis-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22d3ee]" aria-hidden="true" />
@@ -975,82 +1025,35 @@ export function DispatcherDarkMapPanel({
               <span className="text-[#87abbe]">z{currentZoom.toFixed(1)}</span>
             </div>
 
-            <div className="lg-gis-pill pointer-events-auto inline-flex items-center gap-0.5 rounded-lg p-0.5 text-[9.5px]">
-              <Layers className="mx-1 h-3 w-3 text-[#7cd4e0]" aria-hidden="true" />
-              {MAP_STYLE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setStyleKey(opt.key)}
-                  className={`cursor-pointer rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                    styleKey === opt.key
-                      ? 'bg-[#124a5e] text-white'
-                      : 'text-[#9ec0d2] hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <Map3DStyleSwitcher
+              value={sharedStyleValue}
+              onChange={handleSharedStyleChange}
+              includeDaySlate
+            />
           </div>
 
-          {/* Tile Loading / Error Banner */}
+          {!mapReady && !tileError ? <Map3DLoadingOverlay /> : null}
           {tileError ? (
-            <div
-              role="status"
-              className="absolute top-12 left-2.5 right-2.5 z-20 rounded-lg border border-[#f59e0b]/50 bg-[#1c1306]/92 px-3 py-2 text-[11px] text-[#fde68a]"
-            >
-              {tileError}
-            </div>
+            <Map3DErrorBanner message={tileError} onSwitchToList={() => setViewMode('list')} />
           ) : null}
 
-          {/* Bottom-Right GIS Navigation Controls */}
-          <div className="absolute right-2.5 bottom-10 z-10 flex flex-col gap-1.5">
-            <button
-              type="button"
-              aria-label="Zoom in"
-              onClick={() => mapRef.current?.zoomIn({ duration: 250 })}
-              className="lg-gis-ctrl-btn"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom out"
-              onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
-              className="lg-gis-ctrl-btn"
-            >
-              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Reset map orientation"
-              title="Reset north bearing"
-              onClick={() => mapRef.current?.easeTo({ bearing: 0, pitch: 0, duration: 250 })}
-              className="lg-gis-ctrl-btn"
-            >
-              <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Return to Tricity overview"
-              title="Fit Tricity extent"
-              onClick={() => mapRef.current && fitRegionalBounds(mapRef.current)}
-              className="lg-gis-ctrl-btn"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Focus selected mission"
-              title="Focus selected mission"
-              disabled={!selectedMission}
-              onClick={focusSelectedMission}
-              className="lg-gis-ctrl-btn"
-            >
-              <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
+          {/* Right-Edge Shared 3D Camera Controls */}
+          <Map3DCameraRail
+            is3D={is3D}
+            onToggle3D={toggle3D}
+            onZoomIn={() => mapRef.current?.zoomIn({ duration: animDuration(250) })}
+            onZoomOut={() => mapRef.current?.zoomOut({ duration: animDuration(250) })}
+            onResetNorth={() =>
+              mapRef.current?.easeTo({ bearing: 0, duration: animDuration(340) })
+            }
+            onResetView={() => mapRef.current && fitRegionalBounds(mapRef.current)}
+            focusAction={{
+              label: 'Focus selected mission',
+              onClick: focusSelectedMission,
+              disabled: !selectedMission,
+            }}
+            className="absolute right-2.5 bottom-10 z-10"
+          />
 
           {/* Bottom-Left Compact Collapsible Legend */}
           <div className="absolute bottom-2.5 left-2.5 z-10 max-w-[calc(100%-64px)]">
@@ -1094,31 +1097,33 @@ export function DispatcherDarkMapPanel({
             )}
           </div>
 
-          {/* Floating Compact Entity / Cluster Inspector Popup */}
+          {/* Floating Shared Entity / Cluster Inspector Popup */}
           {pinDetail ? (
-            <div className="lg-gis-popover absolute bottom-2.5 left-2.5 z-20 w-[278px] max-w-[calc(100%-58px)] rounded-xl p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-mono text-xs font-bold text-[#22d3ee]">
-                  {pinDetail.kind === 'mission'
-                    ? pinDetail.item.missionCode
-                    : pinDetail.kind === 'ambulance'
-                      ? pinDetail.item.vehicleCode
-                      : pinDetail.kind === 'hospital'
-                        ? pinDetail.item.facilityCode
-                        : `${pinDetail.items.length} Clustered Incidents`}
-                </p>
-                <button
-                  type="button"
-                  aria-label="Close popup"
-                  onClick={() => setPinDetail(null)}
-                  className="cursor-pointer text-[#8fb0c2] hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-
+            <Map3DPopupCard
+              kindLabel={pinDetail.kind === 'cluster' ? 'CLUSTER' : pinDetail.kind}
+              kindIcon={
+                pinDetail.kind === 'hospital' ? (
+                  <Building2 className="h-3 w-3" aria-hidden="true" />
+                ) : pinDetail.kind === 'ambulance' ? (
+                  <Truck className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Siren className="h-3 w-3" aria-hidden="true" />
+                )
+              }
+              title={
+                pinDetail.kind === 'mission'
+                  ? pinDetail.item.missionCode
+                  : pinDetail.kind === 'ambulance'
+                    ? pinDetail.item.vehicleCode
+                    : pinDetail.kind === 'hospital'
+                      ? pinDetail.item.facilityCode
+                      : `${pinDetail.items.length} Clustered Incidents`
+              }
+              onClose={() => setPinDetail(null)}
+              className="absolute bottom-2.5 left-2.5 z-20 w-[278px] max-w-[calc(100%-58px)]"
+            >
               {pinDetail.kind === 'mission' ? (
-                <div className="mt-1.5 space-y-1 text-[11px] text-[#b4cedc]">
+                <div className="space-y-1 text-[11px] text-[#b4cedc]">
                   <p className="font-semibold text-[#f1f9fc]">
                     {pinDetail.item.canonicalStage.replaceAll('_', ' ')}
                     {pinDetail.item.hasActiveEscalation ? (
@@ -1222,7 +1227,7 @@ export function DispatcherDarkMapPanel({
                   </ul>
                 </div>
               )}
-            </div>
+            </Map3DPopupCard>
           ) : null}
         </div>
       ) : (

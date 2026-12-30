@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FolderHeart, ShieldAlert } from 'lucide-react';
 import { formatIstDateTime } from '../../utils/datetime';
 import {
@@ -30,18 +30,28 @@ export function ClinicianReferralPacketFolder({
 
   const activeSummary = packets.find((p) => p.id === activeId) ?? null;
 
+  const detailCacheRef = useRef<Map<string, ClinicianPacketDetailPayload>>(new Map());
   const [detail, setDetail] = useState<ClinicianPacketDetailPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
 
   const loadPacket = useCallback((referralId: string, signal?: AbortSignal) => {
-    setLoading(true);
+    const cached = detailCacheRef.current.get(referralId);
+    if (cached) {
+      setDetail(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     setUnauthorized(false);
     fetchClinicianPacketDetailApi(referralId, signal)
       .then((res) => {
-        if (!signal?.aborted) setDetail(res);
+        if (!signal?.aborted) {
+          detailCacheRef.current.set(referralId, res);
+          setDetail(res);
+        }
       })
       .catch((err) => {
         if (signal?.aborted) return;

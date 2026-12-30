@@ -109,12 +109,12 @@ export function ClinicianMissionStatusBubble({
 
   return (
     <>
-      {/* Compact fixed bottom-right Mission Status control */}
+      {/* Compact fixed bottom-center/left Mission Status control — avoids overlapping VITALIS CHECK on the right column */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Open Mission Status (${stateLabel}${packet ? `, ${packet.mission_code}` : ''})`}
-        className={`fixed right-4 bottom-4 z-30 inline-flex cursor-pointer items-center gap-2 rounded-full border bg-[#061a2b]/95 px-3.5 py-2 text-left shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all hover:border-[#27e8f2] hover:bg-[#09273d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${toneClass}`}
+        className={`fixed bottom-4 left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border bg-[#061a2b]/95 px-3.5 py-2 text-left shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all hover:border-[#27e8f2] hover:bg-[#09273d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${toneClass}`}
       >
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="flex items-center gap-2">

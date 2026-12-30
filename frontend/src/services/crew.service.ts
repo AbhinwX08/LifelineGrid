@@ -206,3 +206,53 @@ export async function sendCrewMissionNoteApi(
   }>(`/fleet/me/missions/${encodeURIComponent(missionId)}/notes`, payload);
   return res.data;
 }
+
+// -----------------------------------------------------------------------------
+// Phase 02/03 — Ambulance Maintenance History APIs
+// -----------------------------------------------------------------------------
+export interface AmbulanceMaintenanceRecordDto {
+  id: string;
+  maintenance_type: string;
+  maintenance_status: string;
+  service_date: string;
+  next_service_due_date: string | null;
+  responsible_party: string | null;
+  source_type: string;
+  notes: string | null;
+  is_demo: boolean;
+  is_synthetic: boolean;
+}
+
+export interface AmbulanceMaintenanceHistoryDto {
+  ambulanceId: string;
+  vehicleCode: string;
+  operationalStatus: string;
+  dispatchRestriction: {
+    isRestrictedByMaintenance: boolean;
+    overdueAdvisoryCount: number;
+    scheduledCount: number;
+    precedenceRule: string;
+  };
+  pagination: { limit: number; offset: number; returned: number };
+  records: AmbulanceMaintenanceRecordDto[];
+}
+
+export async function fetchMyAmbulanceMaintenanceApi(
+  signal?: AbortSignal
+): Promise<AmbulanceMaintenanceHistoryDto> {
+  const res = await apiGet<AmbulanceMaintenanceHistoryDto>('/fleet/me/maintenance', signal);
+  return res.data;
+}
+
+export async function fetchAmbulanceMaintenanceApi(
+  ambulanceId: string,
+  status?: string,
+  signal?: AbortSignal
+): Promise<AmbulanceMaintenanceHistoryDto> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await apiGet<AmbulanceMaintenanceHistoryDto>(
+    `/fleet-maintenance/ambulances/${encodeURIComponent(ambulanceId)}${qs}`,
+    signal
+  );
+  return res.data;
+}

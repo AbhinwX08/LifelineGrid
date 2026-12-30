@@ -41,6 +41,36 @@
   filter: invert(0.85);
 }
 
+.lg-gis-shared-canvas {
+  position: relative;
+  width: 100%;
+  background: #041422;
+  overflow: hidden;
+}
+
+.lg-gis-shared-canvas .maplibregl-ctrl-attrib {
+  background: rgba(5, 16, 28, 0.72) !important;
+  color: rgba(169, 194, 208, 0.75) !important;
+  font-size: 9px !important;
+  border-radius: 6px 0 0 0;
+  padding: 2px 6px !important;
+}
+
+.lg-gis-shared-canvas .maplibregl-ctrl-attrib a {
+  color: #7cd4e0 !important;
+}
+
+.lg-gis-shared-canvas .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+
+.lg-gis-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 60 !important;
+  border-radius: 0 !important;
+}
+
 .lg-gis-ctrl-btn {
   display: inline-flex;
   align-items: center;

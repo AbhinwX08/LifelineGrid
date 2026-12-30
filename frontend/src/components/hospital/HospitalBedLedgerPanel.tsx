@@ -5,10 +5,12 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   configureBedLedgerApi,
   fetchBedLedgerSummaryApi,
+  fetchHospitalCapacityReconciliationApi,
   reconcileBedLedgerApi,
   transitionBedReservationApi,
   type BedCategory,
   type BedLedgerSummaryPayload,
+  type HospitalCapacityReconciliationDto,
   type HospitalDepartmentCapacity,
 } from '../../services/hospital-ops.service';
 
@@ -20,6 +22,7 @@ export function HospitalBedLedgerPanel({
   departments: HospitalDepartmentCapacity[];
 }) {
   const [summary, setSummary] = useState<BedLedgerSummaryPayload | null>(null);
+  const [reconciliation, setReconciliation] = useState<HospitalCapacityReconciliationDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -34,8 +37,12 @@ export function HospitalBedLedgerPanel({
     setLoading(true);
     setErr(null);
     try {
-      const data = await fetchBedLedgerSummaryApi(signal);
+      const [data, recon] = await Promise.all([
+        fetchBedLedgerSummaryApi(signal),
+        fetchHospitalCapacityReconciliationApi(signal).catch(() => null),
+      ]);
       setSummary(data);
+      if (recon && !signal?.aborted) setReconciliation(recon);
     } catch (e) {
       if (!signal?.aborted) {
         setErr(e instanceof Error ? e.message : 'Unable to load atomic bed ledger.');
@@ -151,6 +158,34 @@ export function HospitalBedLedgerPanel({
         <p role="alert" className="rounded-lg bg-[#ff4d61]/18 p-2.5 text-xs text-[#ff9aa6]">
           {err}
         </p>
+      ) : null}
+
+      {reconciliation ? (
+        <div className="rounded-xl border border-[#1d546e] bg-[#061a2b]/80 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-[#eaf7fc]">
+              Legacy vs Bed-Ledger Reconciliation
+            </span>
+            <span className="rounded-full border border-amber-400/45 bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+              {reconciliation.cutoverGate.canCutoverToBedLedger
+                ? 'CUTOVER GATE READY'
+                : 'LEGACY CAPACITY ACTIVE · CUTOVER BLOCKED'}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-[#96b3c4]">
+            {reconciliation.cutoverGate.legacyOnlyCount} legacy-only ·{' '}
+            {reconciliation.cutoverGate.matchedCount} matched ·{' '}
+            {reconciliation.cutoverGate.mismatchCount} mismatch ·{' '}
+            {reconciliation.cutoverGate.unverifiedCount} unverified
+          </p>
+          {reconciliation.cutoverGate.blockingReasons.length > 0 ? (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-[#ffd38f]">
+              {reconciliation.cutoverGate.blockingReasons.slice(0, 3).map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       ) : null}
       {msg ? (
         <p role="status" className="rounded-lg bg-[#00c99a]/18 p-2.5 text-xs text-[#7ef2d4]">

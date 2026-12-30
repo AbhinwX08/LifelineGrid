@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { HospitalEquipmentRosterPanel } from '../components/hospital/HospitalEquipmentRosterPanel';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
@@ -739,6 +740,10 @@ export function HospitalDashboardPage() {
               </p>
             </div>
           ) : null}
+
+          <div className="mt-4">
+            <HospitalEquipmentRosterPanel />
+          </div>
         </main>
       </div>
     </div>

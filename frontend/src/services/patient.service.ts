@@ -249,3 +249,128 @@ export async function updateNotificationPreferencesApi(payload: {
   );
   return res.data;
 }
+
+// -----------------------------------------------------------------------------
+// Phase 02/03 — Patient Clinical History & Summary APIs
+// -----------------------------------------------------------------------------
+export type ClinicalHistoryCategory =
+  | 'allergies'
+  | 'conditions'
+  | 'medications'
+  | 'procedures'
+  | 'immunizations'
+  | 'family-history';
+
+export interface ActiveAllergySummary {
+  id: string;
+  allergenName: string;
+  severity: string | null;
+  verificationStatus: string;
+  isDemo: boolean;
+  isSynthetic: boolean;
+}
+
+export interface PatientClinicalSummaryDto {
+  patientProfileId: string;
+  patientRefCode: string | null;
+  careMissionId: string | null;
+  noKnownAllergy: boolean;
+  activeAllergies: ActiveAllergySummary[];
+  counts: {
+    activeAllergies: number;
+    activeConditions: number;
+    activeMedications: number;
+    procedures: number;
+    immunizations: number;
+    familyHistory: number;
+  };
+  socialHistoryAvailable: boolean;
+  socialHistoryNote: string;
+  disclaimer: string;
+}
+
+export interface ClinicalHistoryEntryRow {
+  id: string;
+  allergen_name?: string;
+  condition_name?: string;
+  medication_name?: string;
+  procedure_name?: string;
+  vaccine_name?: string;
+  relationship?: string;
+  severity?: string | null;
+  clinical_status?: string;
+  medication_status?: string;
+  procedure_status?: string;
+  relevance_status?: string;
+  verification_status?: string;
+  source_type?: string;
+  dosage?: string | null;
+  route?: string | null;
+  frequency?: string | null;
+  reaction_description?: string | null;
+  recorded_at?: string;
+  is_demo?: boolean;
+  is_synthetic?: boolean;
+  notes?: string | null;
+}
+
+export interface PatientClinicalHistoryCategoryDto {
+  patientProfileId: string;
+  category: ClinicalHistoryCategory;
+  pagination: { limit: number; offset: number; returned: number };
+  items: ClinicalHistoryEntryRow[];
+  socialHistoryAvailable: boolean;
+}
+
+export async function fetchMyClinicalSummaryApi(
+  signal?: AbortSignal
+): Promise<PatientClinicalSummaryDto> {
+  const res = await apiGet<PatientClinicalSummaryDto>('/patients/me/clinical-summary', signal);
+  return res.data;
+}
+
+export async function fetchMyClinicalHistoryCategoryApi(
+  category: ClinicalHistoryCategory,
+  options: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal
+): Promise<PatientClinicalHistoryCategoryDto> {
+  const qs = new URLSearchParams({
+    category,
+    limit: String(options.limit ?? 20),
+    offset: String(options.offset ?? 0),
+  });
+  const res = await apiGet<PatientClinicalHistoryCategoryDto>(
+    `/patients/me/clinical-history?${qs.toString()}`,
+    signal
+  );
+  return res.data;
+}
+
+export async function fetchPatientClinicalSummaryApi(
+  patientProfileId: string,
+  signal?: AbortSignal
+): Promise<PatientClinicalSummaryDto> {
+  const res = await apiGet<PatientClinicalSummaryDto>(
+    `/patients/${encodeURIComponent(patientProfileId)}/clinical-summary`,
+    signal
+  );
+  return res.data;
+}
+
+export async function fetchPatientClinicalHistoryCategoryApi(
+  patientProfileId: string,
+  category: ClinicalHistoryCategory,
+  options: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal
+): Promise<PatientClinicalHistoryCategoryDto> {
+  const qs = new URLSearchParams({
+    category,
+    limit: String(options.limit ?? 20),
+    offset: String(options.offset ?? 0),
+  });
+  const res = await apiGet<PatientClinicalHistoryCategoryDto>(
+    `/patients/${encodeURIComponent(patientProfileId)}/clinical-history?${qs.toString()}`,
+    signal
+  );
+  return res.data;
+}

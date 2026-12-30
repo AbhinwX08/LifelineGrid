@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from './http-client';
+import { apiGet, apiPatch, apiPost } from './http-client';
 
 export interface HospitalDepartmentCapacity {
   department_id: string;
@@ -237,5 +237,156 @@ export async function reconcileBedLedgerApi() {
     checkedLedgers: number;
     isConsistent: boolean;
   }>('/hospitals/me/beds/reconcile', {});
+  return res.data;
+}
+
+// -----------------------------------------------------------------------------
+// Phase 02/03 — Hospital Equipment Inventory & Clinician Rosters
+// -----------------------------------------------------------------------------
+export interface HospitalEquipmentRow {
+  id: string;
+  hospital_id: string;
+  department_id: string | null;
+  department_name: string | null;
+  equipment_category: string;
+  equipment_name: string;
+  asset_tag: string | null;
+  quantity: number;
+  operational_status: string;
+  equipment_condition: string | null;
+  location_in_hospital: string | null;
+  last_inspected_at: string | null;
+  next_inspection_due_date: string | null;
+  maintenance_status: string;
+  source_type: string;
+  is_demo: boolean;
+  is_synthetic: boolean;
+}
+
+export interface HospitalEquipmentListDto {
+  hospitalId: string;
+  isRealTimeAvailabilityVerified: boolean;
+  availabilityNote: string;
+  pagination: { limit: number; offset: number; returned: number };
+  equipment: HospitalEquipmentRow[];
+}
+
+export interface HospitalClinicianRosterRow {
+  clinician_profile_id: string;
+  display_name: string;
+  specialty_area: string;
+  department_id: string | null;
+  department_name: string | null;
+  affiliation_type: string;
+  affiliation_status: string;
+  has_approved_leave_now: boolean;
+  upcoming_on_call_count: number;
+}
+
+export interface HospitalClinicianRosterListDto {
+  hospitalId: string;
+  isLivePresenceVerified: boolean;
+  presenceNote: string;
+  pagination: { limit: number; offset: number; returned: number };
+  clinicians: HospitalClinicianRosterRow[];
+}
+
+export async function fetchHospitalEquipmentApi(
+  filters: { operationalStatus?: string; maintenanceStatus?: string; limit?: number } = {},
+  signal?: AbortSignal
+): Promise<HospitalEquipmentListDto> {
+  const qs = new URLSearchParams();
+  if (filters.operationalStatus) qs.set('operationalStatus', filters.operationalStatus);
+  if (filters.maintenanceStatus) qs.set('maintenanceStatus', filters.maintenanceStatus);
+  if (filters.limit) qs.set('limit', String(filters.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await apiGet<HospitalEquipmentListDto>(`/hospitals/me/equipment${suffix}`, signal);
+  return res.data;
+}
+
+export async function updateHospitalEquipmentApi(
+  equipmentId: string,
+  payload: { operationalStatus?: string; maintenanceStatus?: string; equipmentCondition?: string }
+): Promise<{ equipment: HospitalEquipmentRow }> {
+  const res = await apiPatch<{ equipment: HospitalEquipmentRow }>(
+    `/hospitals/me/equipment/${encodeURIComponent(equipmentId)}`,
+    payload
+  );
+  return res.data;
+}
+
+export async function fetchHospitalClinicianRostersApi(
+  signal?: AbortSignal
+): Promise<HospitalClinicianRosterListDto> {
+  const res = await apiGet<HospitalClinicianRosterListDto>('/hospitals/me/clinician-rosters', signal);
+  return res.data;
+}
+
+export async function createHospitalOnCallApi(payload: {
+  clinicianProfileId: string;
+  departmentId?: string | null;
+  onCallStart: string;
+  onCallEnd: string;
+  onCallRole: string;
+  escalationPriority?: number;
+}) {
+  const res = await apiPost<{ onCallRoster: Record<string, unknown> }>('/hospitals/me/on-call', payload);
+  return res.data;
+}
+
+// -----------------------------------------------------------------------------
+// Phase 04 — Legacy vs Bed-Ledger Reconciliation & Cutover Gate
+// -----------------------------------------------------------------------------
+export type DepartmentReconciliationState =
+  | 'MATCHED'
+  | 'LEGACY_ONLY'
+  | 'LEDGER_ONLY'
+  | 'MISMATCH'
+  | 'UNVERIFIED';
+
+export interface CapacityReconciliationDepartmentRow {
+  hospitalId: string;
+  departmentId: string;
+  departmentName: string;
+  sourceStatus: 'BOTH_PRESENT' | 'LEGACY_ONLY' | 'LEDGER_ONLY';
+  reconciliationState: DepartmentReconciliationState;
+  legacyTotalBeds: number | null;
+  legacyAvailableBeds: number | null;
+  legacyCapacityStatus: string | null;
+  legacyVerificationState: string | null;
+  legacyObservedAt: string | null;
+  ledgerTotalBeds: number | null;
+  ledgerAvailableBeds: number | null;
+  ledgerReservedBeds: number | null;
+  ledgerOccupiedBeds: number | null;
+  ledgerUpdatedAt: string | null;
+  availableBedsDelta: number | null;
+}
+
+export interface HospitalCapacityReconciliationDto {
+  available: boolean;
+  hospitalId: string;
+  canonicalSource: 'LEGACY_FACILITY_CAPACITY';
+  cutoverGate: {
+    canCutoverToBedLedger: boolean;
+    blockingReasons: string[];
+    totalDepartments: number;
+    matchedCount: number;
+    legacyOnlyCount: number;
+    ledgerOnlyCount: number;
+    mismatchCount: number;
+    unverifiedCount: number;
+  };
+  departments: CapacityReconciliationDepartmentRow[];
+  disclaimer: string;
+}
+
+export async function fetchHospitalCapacityReconciliationApi(
+  signal?: AbortSignal
+): Promise<HospitalCapacityReconciliationDto> {
+  const res = await apiGet<HospitalCapacityReconciliationDto>(
+    '/hospitals/me/capacity-reconciliation',
+    signal
+  );
   return res.data;
 }

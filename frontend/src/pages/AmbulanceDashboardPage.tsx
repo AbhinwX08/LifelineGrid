@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CrewMaintenancePanel } from '../components/crew/CrewMaintenancePanel';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTime } from '../utils/datetime';
 import { useNavigate } from 'react-router-dom';
@@ -679,6 +680,10 @@ export function AmbulanceDashboardPage() {
               </section>
             </div>
           )}
+
+          <div className="mt-4">
+            <CrewMaintenancePanel />
+          </div>
         </main>
       </div>
 

@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, FileHeart, RefreshCw, ShieldAlert } from 'lucide-react';
+import {
+  fetchMyClinicalHistoryCategoryApi,
+  fetchMyClinicalSummaryApi,
+  type ClinicalHistoryCategory,
+  type ClinicalHistoryEntryRow,
+  type PatientClinicalSummaryDto,
+} from '../../services/patient.service';
+import { fetchMyVitalAlertsApi, type PatientVitalAlertDto } from '../../services/vitals.service';
+
+const CATEGORIES: Array<{ key: ClinicalHistoryCategory; label: string }> = [
+  { key: 'allergies', label: 'Allergies' },
+  { key: 'conditions', label: 'Conditions' },
+  { key: 'medications', label: 'Medications' },
+  { key: 'procedures', label: 'Procedures' },
+  { key: 'immunizations', label: 'Immunizations' },
+  { key: 'family-history', label: 'Family History' },
+];
+
+function entryTitle(category: ClinicalHistoryCategory, row: ClinicalHistoryEntryRow): string {
+  switch (category) {
+    case 'allergies':
+      return row.allergen_name ?? 'Allergy';
+    case 'conditions':
+      return row.condition_name ?? 'Condition';
+    case 'medications':
+      return row.medication_name ?? 'Medication';
+    case 'procedures':
+      return row.procedure_name ?? 'Procedure';
+    case 'immunizations':
+      return row.vaccine_name ?? 'Immunization';
+    case 'family-history':
+      return `${row.relationship ?? 'Relative'} — ${row.condition_name ?? 'Condition'}`;
+  }
+}
+
+export function PatientClinicalHistoryPanel() {
+  const [summary, setSummary] = useState<PatientClinicalSummaryDto | null>(null);
+  const [alerts, setAlerts] = useState<PatientVitalAlertDto[]>([]);
+  const [activeCategory, setActiveCategory] = useState<ClinicalHistoryCategory>('allergies');
+  const [items, setItems] = useState<ClinicalHistoryEntryRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSummaryAndAlerts = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [sumData, alertData] = await Promise.all([
+        fetchMyClinicalSummaryApi(signal),
+        fetchMyVitalAlertsApi({ limit: 10 }, signal),
+      ]);
+      if (signal?.aborted) return;
+      setSummary(sumData);
+      setAlerts(alertData.alerts);
+    } catch (err) {
+      if (signal?.aborted) return;
+      setError(err instanceof Error ? err.message : 'Unable to load clinical summary.');
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  const loadCategory = useCallback(async (cat: ClinicalHistoryCategory, signal?: AbortSignal) => {
+    setCategoryLoading(true);
+    try {
+      const res = await fetchMyClinicalHistoryCategoryApi(cat, { limit: 20, offset: 0 }, signal);
+      if (!signal?.aborted) setItems(res.items);
+    } catch (err) {
+      if (!signal?.aborted) {
+        setError(err instanceof Error ? err.message : 'Unable to load clinical history records.');
+        setItems([]);
+      }
+    } finally {
+      if (!signal?.aborted) setCategoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadSummaryAndAlerts(controller.signal);
+    return () => controller.abort();
+  }, [loadSummaryAndAlerts]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadCategory(activeCategory, controller.signal);
+    return () => controller.abort();
+  }, [activeCategory, loadCategory]);
+
+  return (
+    <section
+      aria-labelledby="patient-clinical-history-heading"
+      className="rounded-2xl border border-[#17445b] bg-[#061a2b]/90 p-4 text-[#eaf7fc]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <FileHeart className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
+          <h2 id="patient-clinical-history-heading" className="text-sm font-bold">
+            My Clinical History &amp; Vital Alerts
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            void loadSummaryAndAlerts();
+            void loadCategory(activeCategory);
+          }}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#17445b] px-2.5 py-1 text-xs font-medium text-[#b8d4e3] hover:border-[#27e8f2] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]"
+        >
+          <RefreshCw className="h-3 w-3" aria-hidden="true" />
+          Refresh
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="mt-3 text-xs text-[#96b3c4]" role="status">
+          Loading recorded clinical summary…
+        </p>
+      ) : error ? (
+        <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200" role="alert">
+          {error}
+        </div>
+      ) : summary ? (
+        <div className="mt-3 space-y-3">
+          {/* Allergy highlight */}
+          <div
+            className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+              summary.activeAllergies.length > 0
+                ? 'border-amber-400/50 bg-amber-950/25 text-amber-100'
+                : 'border-[#1d546e] bg-[#092337] text-[#c6dce8]'
+            }`}
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {summary.noKnownAllergy ? (
+              <span>No known allergies recorded.</span>
+            ) : summary.activeAllergies.length > 0 ? (
+              <span>
+                <strong>Active Allergies:</strong>{' '}
+                {summary.activeAllergies
+                  .map(
+                    (a) =>
+                      `${a.allergenName} (${a.verificationStatus}${a.isDemo || a.isSynthetic ? ' · DEMO' : ''})`
+                  )
+                  .join(', ')}
+              </span>
+            ) : (
+              <span>No allergies recorded yet.</span>
+            )}
+          </div>
+
+          {/* Honest social history disclaimer */}
+          {!summary.socialHistoryAvailable ? (
+            <p className="text-[11px] text-[#96b3c4]">
+              {summary.socialHistoryNote} {summary.disclaimer}
+            </p>
+          ) : null}
+
+          {/* Vital alerts summary */}
+          {alerts.length > 0 ? (
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-semibold text-[#c6dce8]">Recent Vital Alerts</h3>
+              <ul className="space-y-1">
+                {alerts.slice(0, 4).map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#17445b] bg-[#092337] px-3 py-1.5 text-xs"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                      <span>{a.alertMessage}</span>
+                      {a.isSimulated ? (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                          SIMULATED
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="rounded-full border border-[#27e8f2]/35 px-2 py-0.5 text-[10px] font-bold">
+                      {a.severity} · {a.alertStatus}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-xs text-[#96b3c4]">No vital alerts recorded.</p>
+          )}
+
+          {/* Category tabs */}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Clinical history categories">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === c.key}
+                onClick={() => setActiveCategory(c.key)}
+                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${
+                  activeCategory === c.key
+                    ? 'border-[#27e8f2] bg-[#27e8f2]/15 text-[#7ef2f7]'
+                    : 'border-[#17445b] text-[#96b3c4] hover:border-[#27e8f2]/60 hover:text-[#eaf7fc]'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+
+          {categoryLoading ? (
+            <p className="text-xs text-[#96b3c4]" role="status">
+              Loading {activeCategory}…
+            </p>
+          ) : items.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-[#17445b] px-3 py-3 text-xs text-[#96b3c4]">
+              No {activeCategory} records on file.
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {items.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#17445b] bg-[#081f31] px-3 py-2 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-[#eaf7fc]">{entryTitle(activeCategory, row)}</p>
+                    <p className="text-[11px] text-[#96b3c4]">
+                      Status: {row.clinical_status ?? row.medication_status ?? row.procedure_status ?? row.relevance_status ?? 'RECORDED'}
+                      {row.source_type ? ` · ${row.source_type}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {row.verification_status ? (
+                      <span className="rounded-full border border-[#1d546e] px-2 py-0.5 text-[10px] font-semibold text-[#c6dce8]">
+                        {row.verification_status}
+                      </span>
+                    ) : null}
+                    {row.is_demo || row.is_synthetic ? (
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                        DEMO
+                      </span>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}

@@ -4,6 +4,13 @@ import type {
   MapHospital,
   MapMission,
 } from '../../services/command-centre.service';
+import {
+  SHARED_MAP_STYLES,
+  TRICITY_CENTER,
+  computeGeoBounds,
+  isInTricityBounds as sharedIsInTricityBounds,
+  validLngLat as sharedValidLngLat,
+} from '../map/shared/map3dCore';
 
 export type MapStyleKey = 'dark_ops' | 'openfreemap_dark' | 'light_slate';
 
@@ -15,19 +22,19 @@ export interface MapStyleOption {
 
 export const MAP_STYLE_OPTIONS: ReadonlyArray<MapStyleOption> = [
   {
-    key: 'dark_ops',
-    label: 'Dark Ops',
-    url: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    key: 'openfreemap_dark',
+    label: '3D Vector',
+    url: SHARED_MAP_STYLES[0]!.url,
   },
   {
-    key: 'openfreemap_dark',
-    label: 'Vector Dark',
-    url: 'https://tiles.openfreemap.org/styles/dark',
+    key: 'dark_ops',
+    label: 'Dark Ops',
+    url: SHARED_MAP_STYLES[1]!.url,
   },
   {
     key: 'light_slate',
     label: 'Day Slate',
-    url: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    url: SHARED_MAP_STYLES[2]!.url,
   },
 ];
 
@@ -47,28 +54,18 @@ export const DEFAULT_GIS_FILTERS: GisMapFilters = {
   zoneCode: '',
 };
 
-export const TRICITY_DEFAULT_CENTER: [number, number] = [76.78, 30.725];
+export const TRICITY_DEFAULT_CENTER: [number, number] = TRICITY_CENTER;
 export const TRICITY_DEFAULT_ZOOM = 11.2;
 
 export function validLngLat(
   lat: number | null | undefined,
   lng: number | null | undefined
 ): [number, number] | null {
-  if (
-    typeof lat === 'number' &&
-    typeof lng === 'number' &&
-    Number.isFinite(lat) &&
-    Number.isFinite(lng) &&
-    Math.abs(lat) <= 90 &&
-    Math.abs(lng) <= 180
-  ) {
-    return [lng, lat];
-  }
-  return null;
+  return sharedValidLngLat(lat, lng, true);
 }
 
 export function isInTricityBounds(lat: number, lng: number): boolean {
-  return lat >= 30.52 && lat <= 30.92 && lng >= 76.55 && lng <= 77.05;
+  return sharedIsInTricityBounds(lat, lng);
 }
 
 export function filterMissions(
@@ -364,23 +361,7 @@ export function buildAssignedRouteGeoJson(
 export function computeBounds(
   pts: ReadonlyArray<[number, number]>
 ): [[number, number], [number, number]] | null {
-  if (pts.length === 0) return null;
-  const tricity = pts.filter(([lng, lat]) => isInTricityBounds(lat, lng));
-  const active = tricity.length > 0 ? tricity : pts;
-  let minLng = Infinity;
-  let maxLng = -Infinity;
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  for (const [lng, lat] of active) {
-    if (lng < minLng) minLng = lng;
-    if (lng > maxLng) maxLng = lng;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
-  }
-  return [
-    [minLng, minLat],
-    [maxLng, maxLat],
-  ];
+  return computeGeoBounds(pts, true);
 }
 
 export function countActiveFilters(filters: GisMapFilters): number {

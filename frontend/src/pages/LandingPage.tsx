@@ -20,6 +20,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { FutureScopeSection } from '../components/public/FutureScopeSection';
+import { AboutLifelineSection } from '../components/public/about/AboutLifelineSection';
 import { HeroNetworkPanel } from '../components/public/HeroNetworkPanel';
 import { LifelineScrollStory } from '../components/public/LifelineScrollStory';
 import { HyperText } from '../components/ui/hyper-text';
@@ -434,73 +436,18 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-       * 6. ABOUT & TRUSTNET (Dedicated Section)
+       * 5B. FUTURE SCOPE ROADMAP (Immediately above About Us)
        * ===================================================================== */}
-      <section
-        id="about"
-        aria-labelledby="about-heading"
-        className="w-full border-t border-[#17445b]/60 bg-[#051423]/55 py-12 sm:py-16"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="lg-pub-card p-6 sm:p-8">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#27e8f2]/35 bg-[#09273e]/80 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#7ef2ff] uppercase">
-              About Lifeline Grid
-            </p>
-            <MarkerText as="div" gap={180}>
-              <h2
-                id="about-heading"
-                className="mt-3 font-display text-2xl font-extrabold text-[#f3f7fc] sm:text-3xl"
-              >
-                One Connected Ecosystem. A More{' '}
-                <Mark type="underline" color="#35d6c3" strokeWidth={2.5}>
-                  Coordinated
-                </Mark>{' '}
-                Emergency Response.
-              </h2>
-              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#bdccda]">
-                Emergency care often fragments between intake, ambulance operators, hospitals, and
-                clinicians. Lifeline Grid links every authorized participant to a{' '}
-                <Mark type="highlight" color="#8b5cf6" className="text-[#f3f7fc]">
-                  single auditable Care Mission record
-                </Mark>
-                —preserving{' '}
-                <Mark type="underline" color="#35d6c3" strokeWidth={2}>
-                  human dispatch authority
-                </Mark>
-                , explicit hospital acceptance, and{' '}
-                <Mark type="underline" color="#568cff" strokeWidth={2}>
-                  transparent verification provenance
-                </Mark>
-                .
-              </p>
-            </MarkerText>
+      <FutureScopeSection />
 
-            <div id="trustnet" className="mt-6 border-t border-[#17445b] pt-6">
-              <h3 className="font-display text-base font-extrabold text-[#eef7fc]">
-                TrustNet — Five Canonical Verification States
-              </h3>
-              <p className="mt-1 text-xs text-[#96b3c4]">
-                TRUSTNET does not replace licensing authorities or formal accreditation. It records
-                verifiable operational evidence, freshness, and expiry timestamps transparently.
-              </p>
-              <ProcessTimeline
-                variant="states"
-                className="mt-4"
-                ariaLabel="TrustNet five canonical verification states"
-                activeId={selectedTrustState}
-                onSelect={setSelectedTrustState}
-                stages={TRUSTNET_STATES.map((s) => ({
-                  id: s.id,
-                  title: s.label,
-                  description: s.desc,
-                  accentColor: s.accentColor,
-                  toneClassName: s.tone,
-                }))}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* =====================================================================
+       * 6. ABOUT US, BRAND IDENTITY & INTERACTIVE SIMULATION (+ TRUSTNET)
+       * ===================================================================== */}
+      <AboutLifelineSection
+        trustnetStates={TRUSTNET_STATES}
+        selectedTrustState={selectedTrustState}
+        onSelectTrustState={setSelectedTrustState}
+      />
 
       {/* =====================================================================
        * 7. TECHNOLOGY — Architecture & Safeguards (Dedicated Section + Heading)

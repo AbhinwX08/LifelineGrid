@@ -53,3 +53,39 @@
 .lg-admin-kpi:hover {
   border-color: rgba(39, 232, 242, 0.55);
 }
+
+@keyframes lg-admin-critical-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 97, 0.48);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 77, 97, 0);
+  }
+}
+
+.lg-admin-critical-pulse {
+  animation: lg-admin-critical-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes lg-admin-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lg-admin-popover-in {
+  animation: lg-admin-popover-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-admin-critical-pulse,
+  .lg-admin-popover-in {
+    animation: none;
+  }
+}

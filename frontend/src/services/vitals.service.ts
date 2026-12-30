@@ -201,3 +201,91 @@ export async function fetchVitalsOversightApi(
   const res = await apiGet<AdminVitalsOversightPayload>('/vitals/sources/oversight', signal);
   return res.data;
 }
+
+// -----------------------------------------------------------------------------
+// Phase 02/03 — Patient Vital Alert Lifecycle APIs
+// -----------------------------------------------------------------------------
+export type VitalAlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED' | 'DISMISSED';
+export type VitalAlertSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
+
+export interface PatientVitalAlertDto {
+  id: string;
+  patientProfileId: string;
+  observationId: string;
+  metricType: string;
+  severity: VitalAlertSeverity;
+  alertMessage: string;
+  alertStatus: VitalAlertStatus;
+  triggeredAt: string | null;
+  acknowledgedByUserId: string | null;
+  acknowledgedAt: string | null;
+  acknowledgementNote: string | null;
+  resolvedByUserId: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  isSimulated: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface PatientVitalAlertsListDto {
+  patientProfileId: string;
+  careMissionId: string | null;
+  pagination: { limit: number; offset: number; returned: number };
+  alerts: PatientVitalAlertDto[];
+}
+
+export async function fetchMyVitalAlertsApi(
+  options: { status?: VitalAlertStatus; severity?: VitalAlertSeverity; limit?: number; offset?: number } = {},
+  signal?: AbortSignal
+): Promise<PatientVitalAlertsListDto> {
+  const qs = new URLSearchParams();
+  if (options.status) qs.set('status', options.status);
+  if (options.severity) qs.set('severity', options.severity);
+  if (options.limit) qs.set('limit', String(options.limit));
+  if (options.offset) qs.set('offset', String(options.offset));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await apiGet<PatientVitalAlertsListDto>(`/vitals/me/alerts${suffix}`, signal);
+  return res.data;
+}
+
+export async function fetchPatientVitalAlertsApi(
+  patientProfileId: string,
+  options: { status?: VitalAlertStatus; severity?: VitalAlertSeverity; limit?: number; offset?: number } = {},
+  signal?: AbortSignal
+): Promise<PatientVitalAlertsListDto> {
+  const qs = new URLSearchParams();
+  if (options.status) qs.set('status', options.status);
+  if (options.severity) qs.set('severity', options.severity);
+  if (options.limit) qs.set('limit', String(options.limit));
+  if (options.offset) qs.set('offset', String(options.offset));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await apiGet<PatientVitalAlertsListDto>(
+    `/vitals/patients/${encodeURIComponent(patientProfileId)}/alerts${suffix}`,
+    signal
+  );
+  return res.data;
+}
+
+export async function acknowledgeVitalAlertApi(
+  alertId: string,
+  note?: string
+): Promise<{ deduplicated: boolean; alert: PatientVitalAlertDto }> {
+  const res = await apiPost<{ deduplicated: boolean; alert: PatientVitalAlertDto }>(
+    `/vitals/alerts/${encodeURIComponent(alertId)}/acknowledge`,
+    note ? { note } : {}
+  );
+  return res.data;
+}
+
+export async function resolveVitalAlertApi(
+  alertId: string,
+  status: 'RESOLVED' | 'DISMISSED' = 'RESOLVED',
+  note?: string
+): Promise<{ deduplicated: boolean; alert: PatientVitalAlertDto }> {
+  const res = await apiPost<{ deduplicated: boolean; alert: PatientVitalAlertDto }>(
+    `/vitals/alerts/${encodeURIComponent(alertId)}/resolve`,
+    { status, ...(note ? { note } : {}) }
+  );
+  return res.data;
+}

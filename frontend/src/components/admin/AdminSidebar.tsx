@@ -3,23 +3,11 @@ import { DashboardNavPillItem } from '../ui/dashboard-nav-pill';
 import { SidebarCollapseButton, useSidebarCollapsed } from '../ui/sidebar-collapse';
 import {
   Activity,
-  Ambulance,
-  BarChart3,
-  Building2,
-  Database,
-  FileBarChart,
   FileText,
-  Headset,
   Home,
   KeyRound,
   Menu,
-  Plug,
-  Server,
-  Settings,
-  ShieldAlert,
   ShieldCheck,
-  Stethoscope,
-  Users,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -52,54 +40,34 @@ interface AdminSidebarProps {
   onToggleMobile: () => void;
 }
 
-const NAV_GROUPS: ReadonlyArray<{
+/**
+ * Sidebar destinations retained directly in the left rail.
+ * The six moved destinations (Active Alerts, Management, Ambulance Network,
+ * TrustNet Verification, Security Events, and Analytics) remain mounted and
+ * reachable via the Front Dashboard Connections Hub.
+ */
+const NAV_GROUPS_AFTER: ReadonlyArray<{
   label: string;
   items: ReadonlyArray<{ id: AdminSectionId; label: string; icon: typeof Home }>;
 }> = [
   {
-    label: 'OVERVIEW',
-    items: [{ id: 'overview', label: 'Command Centre', icon: Home }],
-  },
-  {
-    label: 'ECOSYSTEM MANAGEMENT',
+    label: 'ECOSYSTEM',
     items: [
-      { id: 'users', label: 'User Management', icon: Users },
       { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
-      { id: 'hospitals', label: 'Hospital Management', icon: Building2 },
-      { id: 'ambulances', label: 'Ambulance Network', icon: Ambulance },
-      { id: 'dispatchers', label: 'Dispatcher Mgmt', icon: Headset },
-      { id: 'clinicians', label: 'Clinician Mgmt', icon: Stethoscope },
       { id: 'patient-services', label: 'Patient Services', icon: UserCheck },
     ],
   },
   {
     label: 'INFRASTRUCTURE',
     items: [
-      { id: 'system-health', label: 'System Health', icon: Activity },
-      { id: 'api-monitoring', label: 'API Monitoring', icon: Server },
-      { id: 'integrations', label: 'Integrations', icon: Plug },
-      { id: 'database', label: 'Database Monitoring', icon: Database },
+      { id: 'system-health', label: 'System Monitoring', icon: Activity },
     ],
   },
   {
     label: 'SECURITY & TRUST',
     items: [
-      { id: 'trustnet', label: 'TRUSTNET Verification', icon: ShieldCheck },
-      { id: 'security-events', label: 'Security Events', icon: ShieldAlert },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileText },
-      { id: 'access', label: 'Access Management', icon: KeyRound },
     ],
-  },
-  {
-    label: 'ANALYTICS',
-    items: [
-      { id: 'analytics', label: 'Platform Analytics', icon: BarChart3 },
-      { id: 'reports', label: 'Reports & Insights', icon: FileBarChart },
-    ],
-  },
-  {
-    label: 'CONFIGURATION',
-    items: [{ id: 'settings', label: 'Settings & Prefs', icon: Settings }],
   },
 ];
 
@@ -114,10 +82,13 @@ export function AdminSidebar({
   onToggleMobile,
 }: AdminSidebarProps) {
   const [collapsed, toggleCollapsed] = useSidebarCollapsed('lg_sidebar_collapsed_admin');
+
   const select = (id: AdminSectionId) => {
     onSelectSection(id);
     if (mobileOpen) onToggleMobile();
   };
+
+  const railCollapsed = collapsed && !mobileOpen;
 
   return (
     <>
@@ -142,8 +113,8 @@ export function AdminSidebar({
 
       <aside
         aria-label="Admin Command Centre navigation"
-        className={`lg-admin-sidebar flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
-          collapsed ? 'lg:w-[76px]' : 'lg:w-[204px]'
+        className={`lg-admin-sidebar relative z-40 flex-col justify-between transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:shrink-0 ${
+          collapsed ? 'lg:w-[76px]' : 'lg:w-[218px]'
         } ${mobileOpen ? 'flex w-full' : 'hidden'}`}
       >
         <div className="p-2.5">
@@ -160,22 +131,56 @@ export function AdminSidebar({
             <SidebarCollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          <nav className="space-y-2" aria-label="Admin workspace sections">
-            {NAV_GROUPS.map((group) => (
+          <nav className="space-y-2.5" aria-label="Admin workspace sections">
+            {/* OVERVIEW */}
+            <div>
+              {!railCollapsed && (
+                <p className="px-2 pb-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-[#91a5b8]">
+                  OVERVIEW
+                </p>
+              )}
+              <div className={`flex flex-col gap-1 ${railCollapsed ? 'lg:items-center' : 'items-start'}`}>
+                <DashboardNavPillItem
+                  id="overview"
+                  label="Command Centre"
+                  icon={Home}
+                  isActive={activeSection === 'overview'}
+                  onSelect={() => select('overview')}
+                  layoutId="lg-admin-active-pill"
+                  activePillClassName="lg-admin-nav-active"
+                  activeIconClassName="text-[#27e8f2]"
+                  inactiveIconClassName="text-[#96b3c4]"
+                  activeLabelClassName="text-[#eaf7fc]"
+                  inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
+                  compact
+                  forceExpanded={mobileOpen}
+                  forceCollapsed={railCollapsed}
+                />
+              </div>
+            </div>
+
+            {/* REMAINING EXISTING GROUPS (unchanged order, labels, icons & routes) */}
+            {NAV_GROUPS_AFTER.map((group) => (
               <div key={group.label}>
-                {!collapsed && (
+                {!railCollapsed && (
                   <p className="px-2 pb-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-[#91a5b8]">
                     {group.label}
                   </p>
                 )}
-                <div className={`flex flex-col gap-1 ${collapsed ? 'lg:items-center' : 'items-start'}`}>
+                <div className={`flex flex-col gap-1 ${railCollapsed ? 'lg:items-center' : 'items-start'}`}>
                   {group.items.map(({ id, label, icon }) => (
                     <DashboardNavPillItem
                       key={id}
                       id={id}
                       label={label}
                       icon={icon}
-                      isActive={activeSection === id}
+                      isActive={
+                        activeSection === id ||
+                        (id === 'system-health' &&
+                          (activeSection === 'api-monitoring' ||
+                            activeSection === 'integrations' ||
+                            activeSection === 'database'))
+                      }
                       onSelect={() => select(id)}
                       layoutId="lg-admin-active-pill"
                       activePillClassName="lg-admin-nav-active"
@@ -185,7 +190,7 @@ export function AdminSidebar({
                       inactiveButtonClassName="text-[#a9c2d0] hover:bg-[#0d2b40]/60 hover:text-[#eaf7fc]"
                       compact
                       forceExpanded={mobileOpen}
-                      forceCollapsed={collapsed && !mobileOpen}
+                      forceCollapsed={railCollapsed}
                     />
                   ))}
                 </div>
