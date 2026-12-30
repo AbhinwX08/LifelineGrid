@@ -110,17 +110,18 @@ class DomainEventBus extends EventEmitter {
     this.emit('domain_event', event);
   }
 
-  public publishAndBroadcast(event: DomainEventEnvelope): void {
+  public publishAndBroadcast(event: DomainEventEnvelope): boolean {
     const parsed = DomainEventEnvelopeSchema.safeParse(event);
     if (!parsed.success) {
       logger.warn(
         { eventType: event.eventType, issues: parsed.error.issues.length },
         'Skipped publishing invalid domain event envelope'
       );
-      return;
+      return false;
     }
     this.publishLocal(parsed.data);
     publishDomainEventToBus(parsed.data);
+    return true;
   }
 
   /** Deliver a validated remote event from Redis Pub/Sub WITHOUT republishing. */
@@ -265,6 +266,7 @@ export class DomainOutboxRelay {
       pollIntervalMs?: number;
       batchSize?: number;
       dbProvider?: () => Promise<DatabaseClient | null>;
+      publishFn?: (event: DomainEventEnvelope) => boolean;
     } = {}
   ) {}
 
@@ -298,7 +300,13 @@ export class DomainOutboxRelay {
       if (!db) return 0;
 
       const batchSize = this.options.batchSize ?? DEFAULT_RELAY_BATCH_SIZE;
-      const runBatch = async (client: DatabaseClient): Promise<number> => {
+      const publishFn =
+        this.options.publishFn ?? ((ev: DomainEventEnvelope) => domainEventBus.publishAndBroadcast(ev));
+
+      // Phase 1: Claim, validate, and mark published atomically inside the DB transaction.
+      // No local EventEmitter or Redis Pub/Sub broadcast occurs until COMMIT succeeds,
+      // eliminating phantom/uncommitted event publication (BE-RECHECK-01).
+      const claimBatch = async (client: DatabaseClient): Promise<DomainEventEnvelope[]> => {
         // Use FOR UPDATE SKIP LOCKED on PostgreSQL so concurrent replicas never claim
         // and duplicate-broadcast the same unpublished outbox rows.
         const lockClause = client.engine === 'postgres' ? ' FOR UPDATE SKIP LOCKED' : '';
@@ -313,35 +321,95 @@ export class DomainOutboxRelay {
           [MAX_RELAY_ATTEMPTS, batchSize]
         );
 
-        let count = 0;
+        const claimed: DomainEventEnvelope[] = [];
         for (const row of selectRes.rows) {
-          try {
-            const envelope = rowToEnvelope(row);
-            domainEventBus.publishAndBroadcast(envelope);
-            await client.query(
-              `UPDATE domain_outbox_events
-               SET published_at = CURRENT_TIMESTAMP, attempts = attempts + 1, last_error = NULL
-               WHERE id = $1::bigint AND published_at IS NULL`,
-              [row.id]
-            );
-            count += 1;
-            this.totalRelayed += 1;
-          } catch (err) {
+          const parsed = DomainEventEnvelopeSchema.safeParse(rowToEnvelope(row));
+          if (!parsed.success) {
             this.totalErrors += 1;
-            const msg = err instanceof Error ? err.message.slice(0, 240) : 'Relay error';
+            const summary = `Invalid domain event envelope (${parsed.error.issues.length} issue(s))`.slice(
+              0,
+              240
+            );
             await client.query(
               `UPDATE domain_outbox_events
                SET attempts = attempts + 1, last_error = $2
+               WHERE id = $1::bigint AND published_at IS NULL`,
+              [row.id, summary]
+            );
+            logger.warn(
+              { sequenceId: row.id, eventType: row.event_type, issues: parsed.error.issues.length },
+              'Domain outbox row failed envelope validation and was retained for retry/DLQ'
+            );
+            continue;
+          }
+
+          const claimRes = await client.query<{ id: string }>(
+            `UPDATE domain_outbox_events
+             SET published_at = CURRENT_TIMESTAMP, attempts = attempts + 1, last_error = NULL
+             WHERE id = $1::bigint AND published_at IS NULL
+             RETURNING id::text`,
+            [row.id]
+          );
+          if (claimRes.rows.length > 0) {
+            claimed.push(parsed.data);
+          }
+        }
+        return claimed;
+      };
+
+      const toPublish =
+        db.engine === 'postgres' ? await db.withTransaction(claimBatch) : await claimBatch(db);
+
+      // Phase 2: Broadcast strictly AFTER database COMMIT succeeds.
+      // If publishing throws or returns false, best-effort release published_at back to NULL
+      // so the row is retried on the next tick (and moves to DLQ once attempts >= MAX_RELAY_ATTEMPTS).
+      let relayed = 0;
+      for (const envelope of toPublish) {
+        try {
+          const ok = publishFn(envelope);
+          if (ok) {
+            relayed += 1;
+            this.totalRelayed += 1;
+          } else {
+            this.totalErrors += 1;
+            await db.query(
+              `UPDATE domain_outbox_events
+               SET published_at = NULL, last_error = $2
                WHERE id = $1::bigint`,
-              [row.id, msg]
+              [envelope.sequenceId, 'Event publisher rejected envelope post-commit']
+            );
+          }
+        } catch (err) {
+          this.totalErrors += 1;
+          const msg = err instanceof Error ? err.message.slice(0, 240) : 'Post-commit publish error';
+          logger.warn(
+            {
+              sequenceId: envelope.sequenceId,
+              eventId: envelope.eventId,
+              eventType: envelope.eventType,
+              err: msg,
+            },
+            'Domain outbox post-commit publish failed; scheduling retry'
+          );
+          try {
+            await db.query(
+              `UPDATE domain_outbox_events
+               SET published_at = NULL, last_error = $2
+               WHERE id = $1::bigint`,
+              [envelope.sequenceId, msg]
+            );
+          } catch (releaseErr) {
+            logger.error(
+              {
+                sequenceId: envelope.sequenceId,
+                eventId: envelope.eventId,
+                err: releaseErr instanceof Error ? releaseErr.message.slice(0, 240) : 'unknown',
+              },
+              'Failed to release outbox row after post-commit publish failure'
             );
           }
         }
-        return count;
-      };
-
-      const relayed =
-        db.engine === 'postgres' ? await db.withTransaction(runBatch) : await runBatch(db);
+      }
 
       this.lastTickAt = new Date().toISOString();
       return relayed;

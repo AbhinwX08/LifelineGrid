@@ -25,6 +25,10 @@ export const LOG_REDACT_PATHS = [
   'REDIS_URL',
   '*.redisUrl',
   '*.REDIS_URL',
+  'DATABASE_URL',
+  '*.DATABASE_URL',
+  'AUTH_JWT_SECRET',
+  '*.AUTH_JWT_SECRET',
   'req.body.password',
   'req.body.currentPassword',
   'req.body.newPassword',
@@ -33,6 +37,18 @@ export const LOG_REDACT_PATHS = [
   'req.body.inviteToken',
   'req.body.invitationToken',
   'req.query.token',
+  // Clinical & patient-sensitive payload minimization in logs
+  'req.body.allergenName',
+  'req.body.reactionDescription',
+  'req.body.conditionName',
+  'req.body.clinicalDescription',
+  'req.body.medicationName',
+  'req.body.outcomeNotes',
+  'req.body.notes',
+  '*.allergen_name',
+  '*.reaction_description',
+  '*.condition_name',
+  '*.medication_name',
 ];
 
 export const logger = pino({

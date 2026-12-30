@@ -73,6 +73,21 @@ export function createApp(): Express {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
+  // Prevent browser/proxy caching of sensitive auth, patient, vitals, and clinical responses.
+  app.use((req, res, next) => {
+    const p = req.path;
+    if (
+      p.startsWith(`${env.API_PREFIX}/auth`) ||
+      p.startsWith(`${env.API_PREFIX}/patients`) ||
+      p.startsWith(`${env.API_PREFIX}/vitals`) ||
+      p.startsWith(`${env.API_PREFIX}/clinicians`)
+    ) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Pragma', 'no-cache');
+    }
+    next();
+  });
+
   app.use(env.API_PREFIX, v1Router);
 
   // Unknown API paths always return clean JSON 404 (never SPA HTML fallback).

@@ -1,4 +1,15 @@
 import { Router } from 'express';
+import {
+  createClinicianDutySchedule,
+  createClinicianLeaveRecord,
+  getClinicianAffiliations,
+  getClinicianCredentialsSummary,
+  getClinicianOnCallRosters,
+  getClinicianSchedules,
+  getClinicianSpecialties,
+  getOwnClinicianLeaveRecords,
+  resolveOwnClinicianProfile,
+} from './clinician-intelligence.service.js';
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
@@ -1574,3 +1585,94 @@ cliniciansRouter.post(
     });
   }
 );
+
+// -----------------------------------------------------------------------------
+// Workstream C — Clinician Specialties, Affiliations, Schedules, On-Call & Leave
+// (cliniciansRouter is strictly CLINICIAN-only via router-level middleware)
+// -----------------------------------------------------------------------------
+cliniciansRouter.get('/me/specialties', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const specialties = await getClinicianSpecialties(db, principal.tenantId, profile.id);
+  sendSuccess(res, 200, { clinicianProfileId: profile.id, specialties });
+});
+
+cliniciansRouter.get('/me/credentials', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const credentials = await getClinicianCredentialsSummary(db, principal.tenantId, profile.id);
+  sendSuccess(res, 200, { clinicianProfileId: profile.id, credentials });
+});
+
+cliniciansRouter.get('/me/affiliations', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const affiliations = await getClinicianAffiliations(db, principal.tenantId, profile.id);
+  sendSuccess(res, 200, { clinicianProfileId: profile.id, affiliations });
+});
+
+cliniciansRouter.get('/me/schedules', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const from = typeof req.query['from'] === 'string' ? req.query['from'] : undefined;
+  const to = typeof req.query['to'] === 'string' ? req.query['to'] : undefined;
+  const data = await getClinicianSchedules(db, principal.tenantId, profile.id, {
+    from,
+    to,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+cliniciansRouter.post('/me/schedules', requireCsrf, async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const schedule = await createClinicianDutySchedule(db, principal, profile.id, req.body);
+  sendSuccess(res, 201, { schedule });
+});
+
+cliniciansRouter.get('/me/on-call', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const from = typeof req.query['from'] === 'string' ? req.query['from'] : undefined;
+  const to = typeof req.query['to'] === 'string' ? req.query['to'] : undefined;
+  const data = await getClinicianOnCallRosters(db, principal.tenantId, profile.id, {
+    from,
+    to,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+cliniciansRouter.get('/me/leave', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await getOwnClinicianLeaveRecords(db, principal, profile.id, {
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+cliniciansRouter.post('/me/leave', requireCsrf, async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const profile = await resolveOwnClinicianProfile(db, principal);
+  const leaveRecord = await createClinicianLeaveRecord(db, principal, profile.id, req.body);
+  sendSuccess(res, 201, { leaveRecord });
+});

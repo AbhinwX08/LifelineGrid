@@ -6,6 +6,10 @@ import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 const UuidSchema = z.string().uuid();
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import {
+  classifyLocationFreshness,
+  DEFAULT_LOCATION_STALE_SECONDS,
+} from '../allocation/geo-utils.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 
 async function requireDb(): Promise<DatabaseClient> {
@@ -32,23 +36,133 @@ const UpdateLocationSchema = z.object({
 export const trackingRouter = Router();
 trackingRouter.use(requireAuth, requireRoles('DISPATCHER', 'AMBULANCE_CREW', 'ADMIN'));
 
-// GET /api/v1/tracking/ambulances — Current synthetic/stored positions in tenant scope
+// GET /api/v1/tracking/ambulances — Current positions with actual history provenance & freshness metadata
 trackingRouter.get('/ambulances', async (_req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
-  const rows = await db.query(
-    `SELECT id, vehicle_code, registration_reference, operational_status,
-            current_latitude, current_longitude, last_location_at
-     FROM ambulances
-     WHERE tenant_id = $1
-     ORDER BY vehicle_code ASC`,
+  const rows = await db.query<{
+    id: string;
+    vehicle_code: string;
+    registration_reference: string;
+    operational_status: string;
+    current_latitude: number | null;
+    current_longitude: number | null;
+    last_location_at: string | Date | null;
+    latest_location_source: string | null;
+    latest_is_simulated: boolean | null;
+  }>(
+    `SELECT a.id, a.vehicle_code, a.registration_reference, a.operational_status,
+            a.current_latitude, a.current_longitude, a.last_location_at,
+            lh.location_source AS latest_location_source,
+            lh.is_simulated AS latest_is_simulated
+     FROM ambulances a
+     LEFT JOIN LATERAL (
+       SELECT location_source, is_simulated
+       FROM ambulance_location_history h
+       WHERE h.ambulance_id = a.id
+       ORDER BY h.recorded_at DESC
+       LIMIT 1
+     ) lh ON TRUE
+     WHERE a.tenant_id = $1
+     ORDER BY a.vehicle_code ASC`,
     [principal.tenantId]
   );
+  const nowMs = Date.now();
+  const ambulances = rows.rows.map((r) => {
+    const isSimulated = r.latest_is_simulated ?? true;
+    const f = classifyLocationFreshness(r.current_latitude, r.current_longitude, r.last_location_at, {
+      nowMs,
+      isSimulated,
+    });
+    return {
+      id: r.id,
+      vehicle_code: r.vehicle_code,
+      registration_reference: r.registration_reference,
+      operational_status: r.operational_status,
+      current_latitude: r.current_latitude,
+      current_longitude: r.current_longitude,
+      last_location_at: r.last_location_at,
+      locationSource: r.latest_location_source ?? 'UNSPECIFIED',
+      locationFreshness: f.freshness,
+      locationAgeSeconds: f.ageSeconds,
+      staleThresholdSeconds: f.staleThresholdSeconds,
+      isSimulatedLocation: isSimulated,
+    };
+  });
   sendSuccess(res, 200, {
     locationProvenance: 'SIMULATION',
-    ambulances: rows.rows,
+    staleThresholdSeconds: DEFAULT_LOCATION_STALE_SECONDS,
+    ambulances,
   });
 });
+
+// GET /api/v1/tracking/quality-summary — Geographic data-quality oversight (no PII)
+trackingRouter.get(
+  '/quality-summary',
+  requireRoles('DISPATCHER', 'ADMIN'),
+  async (_req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const [ambRes, hospRes] = await Promise.all([
+      db.query<{
+        current_latitude: number | null;
+        current_longitude: number | null;
+        last_location_at: string | Date | null;
+      }>(
+        `SELECT current_latitude, current_longitude, last_location_at
+         FROM ambulances WHERE tenant_id = $1`,
+        [principal.tenantId]
+      ),
+      db.query<{
+        total: string;
+        missing_coords: string;
+        null_island: string;
+      }>(
+        `SELECT
+           COUNT(*)::text AS total,
+           COUNT(*) FILTER (WHERE latitude IS NULL OR longitude IS NULL)::text AS missing_coords,
+           COUNT(*) FILTER (WHERE latitude = 0 AND longitude = 0)::text AS null_island
+         FROM hospitals WHERE tenant_id = $1`,
+        [principal.tenantId]
+      ),
+    ]);
+
+    const nowMs = Date.now();
+    let ambCurrent = 0;
+    let ambStale = 0;
+    let ambMissing = 0;
+    let ambInvalid = 0;
+    for (const a of ambRes.rows) {
+      const f = classifyLocationFreshness(a.current_latitude, a.current_longitude, a.last_location_at, {
+        nowMs,
+        isSimulated: true,
+      });
+      if (f.freshness === 'CURRENT') ambCurrent += 1;
+      else if (f.freshness === 'STALE') ambStale += 1;
+      else if (f.freshness === 'MISSING') ambMissing += 1;
+      else ambInvalid += 1;
+    }
+
+    sendSuccess(res, 200, {
+      locationProvenance: 'SIMULATION',
+      staleThresholdSeconds: DEFAULT_LOCATION_STALE_SECONDS,
+      legacyCapacityActive: true,
+      ambulances: {
+        total: ambRes.rows.length,
+        current: ambCurrent,
+        stale: ambStale,
+        missingCoordinates: ambMissing,
+        invalidCoordinates: ambInvalid,
+      },
+      hospitals: {
+        total: Number(hospRes.rows[0]?.total ?? '0'),
+        missingCoordinates: Number(hospRes.rows[0]?.missing_coords ?? '0'),
+        nullIslandAnomalies: Number(hospRes.rows[0]?.null_island ?? '0'),
+      },
+      note: 'All ambulance positions are currently classified as SIMULATION unless a live GPS provider is configured.',
+    });
+  }
+);
 
 // GET /api/v1/tracking/ambulances/:id/history — Breadcrumb history
 trackingRouter.get('/ambulances/:id/history', async (req, res) => {

@@ -164,8 +164,8 @@ describe('Prompt 5 — Complete Hospital Bed Ledger, Concurrency, Expiry Reconci
     expect(rExp.status).toBe(201);
     const expId = rExp.body.data.reservation.id as string;
     await db.query(
-      `UPDATE hospital_bed_reservations SET expires_at = $2 WHERE id = $1`,
-      [expId, new Date(Date.now() - 10 * 60_000).toISOString()]
+      `UPDATE hospital_bed_reservations SET reserved_at = $3, expires_at = $2 WHERE id = $1`,
+      [expId, new Date(Date.now() - 10 * 60_000).toISOString(), new Date(Date.now() - 20 * 60_000).toISOString()]
     );
 
     // Overdue RESERVED bed cannot be admitted directly

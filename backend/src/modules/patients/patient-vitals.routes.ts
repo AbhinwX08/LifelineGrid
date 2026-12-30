@@ -6,6 +6,16 @@ import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import {
+  acknowledgeVitalAlert,
+  AlertNoteSchema,
+  AlertSeveritySchema,
+  AlertStatusSchema,
+  getPatientVitalAlertById,
+  listPatientVitalAlerts,
+  ResolveAlertSchema,
+  resolveVitalAlert,
+} from './patient-vital-alerts.service.js';
+import {
   assertCanAccessMissionVitals,
   assertCanAccessPatientVitals,
   getDispatcherVitalsCoordination,
@@ -325,4 +335,98 @@ vitalsRouter.get('/sources/oversight', requireRoles('ADMIN'), async (_req, res) 
   const principal = getPrincipal(res)!;
   const summary = await getVitalsOversightSummary(db, principal.tenantId);
   sendSuccess(res, 200, summary);
+});
+
+// -----------------------------------------------------------------------------
+// Workstream B — Patient Vital Alert Lifecycle (0022-0024)
+// -----------------------------------------------------------------------------
+vitalsRouter.get('/me/alerts', requireRoles('PATIENT'), async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const patient = await resolveOwnPatientProfile(db, principal);
+  if (!patient) {
+    throw new AppError({
+      statusCode: 404,
+      code: 'PATIENT_PROFILE_NOT_FOUND',
+      message: 'No patient profile is associated with this account.',
+    });
+  }
+  const statusParsed = AlertStatusSchema.safeParse(req.query['status']);
+  const sevParsed = AlertSeveritySchema.safeParse(req.query['severity']);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await listPatientVitalAlerts(db, principal, patient.id, {
+    status: statusParsed.success ? statusParsed.data : undefined,
+    severity: sevParsed.success ? sevParsed.data : undefined,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+vitalsRouter.get('/patients/:patientProfileId/alerts', async (req, res) => {
+  const pid = UuidSchema.safeParse(req.params['patientProfileId']);
+  if (!pid.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid patientProfileId.' });
+  }
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const statusParsed = AlertStatusSchema.safeParse(req.query['status']);
+  const sevParsed = AlertSeveritySchema.safeParse(req.query['severity']);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await listPatientVitalAlerts(db, principal, pid.data, {
+    status: statusParsed.success ? statusParsed.data : undefined,
+    severity: sevParsed.success ? sevParsed.data : undefined,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+vitalsRouter.get('/alerts/:alertId', async (req, res) => {
+  const aid = UuidSchema.safeParse(req.params['alertId']);
+  if (!aid.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid alertId.' });
+  }
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const alert = await getPatientVitalAlertById(db, principal, aid.data);
+  sendSuccess(res, 200, { alert });
+});
+
+vitalsRouter.post('/alerts/:alertId/acknowledge', requireCsrf, async (req, res) => {
+  const aid = UuidSchema.safeParse(req.params['alertId']);
+  if (!aid.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid alertId.' });
+  }
+  const bodyParsed = AlertNoteSchema.safeParse(req.body ?? {});
+  if (!bodyParsed.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid acknowledgement note.' });
+  }
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const result = await acknowledgeVitalAlert(db, principal, aid.data, bodyParsed.data.note);
+  sendSuccess(res, 200, result);
+});
+
+vitalsRouter.post('/alerts/:alertId/resolve', requireCsrf, async (req, res) => {
+  const aid = UuidSchema.safeParse(req.params['alertId']);
+  if (!aid.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid alertId.' });
+  }
+  const bodyParsed = ResolveAlertSchema.safeParse(req.body ?? {});
+  if (!bodyParsed.success) {
+    throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid resolution payload.' });
+  }
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const result = await resolveVitalAlert(
+    db,
+    principal,
+    aid.data,
+    bodyParsed.data.status,
+    bodyParsed.data.note
+  );
+  sendSuccess(res, 200, result);
 });

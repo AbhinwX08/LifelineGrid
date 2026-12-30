@@ -36,6 +36,7 @@ import { routingRouter } from '../modules/routing/routing.routes.js';
 import { simulationRouter } from '../modules/simulation/simulation.routes.js';
 import { trackingRouter } from '../modules/tracking/tracking.routes.js';
 import { fleetCrewRouter } from '../modules/fleet/crew.routes.js';
+import { fleetMaintenanceRouter } from '../modules/fleet/fleet-maintenance.routes.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import {
   hospitalCapabilityAdminRouter,
@@ -50,11 +51,7 @@ import {
 import { patientsRouter } from '../modules/patients/patient.routes.js';
 import { vitalsRouter } from '../modules/patients/patient-vitals.routes.js';
 import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
-import {
-  createPlannedModuleRouter,
-  moduleCatalogRouter,
-  PLATFORM_MODULES,
-} from '../modules/index.js';
+import { moduleCatalogRouter } from '../modules/index.js';
 
 export const v1Router = Router();
 
@@ -79,6 +76,7 @@ v1Router.use('/clinicians', cliniciansRouter);
 v1Router.use('/command-centre', commandCentreRouter);
 v1Router.use('/coordination', coordinationRouter);
 v1Router.use('/fleet', fleetCrewRouter);
+v1Router.use('/fleet-maintenance', fleetMaintenanceRouter);
 v1Router.use('/missions/:missionId/recommendations', missionRecommendationsRouter);
 v1Router.use('/missions/:missionId/assignments', missionAssignmentDeclineRouter);
 v1Router.use('/allocation', allocationMonitoringRouter);
@@ -99,26 +97,3 @@ v1Router.use('/coverage', coverageRouter);
 v1Router.use('/hospitals', hospitalOpsRouter);
 v1Router.use('/hospitals', hospitalReferralsRouter);
 v1Router.use('/referrals', referralsRouter);
-
-for (const mod of PLATFORM_MODULES) {
-  if (
-    mod.key === 'health' ||
-    mod.key === 'auth' ||
-    mod.key === 'admin' ||
-    mod.key === 'patients' ||
-    mod.key === 'missions' ||
-    mod.key === 'trustnet' ||
-    mod.key === 'allocation' ||
-    mod.key === 'referrals' ||
-    mod.key === 'hospitals' ||
-    mod.key === 'clinicians' ||
-    mod.key === 'fleet' ||
-    mod.key === 'command-centre' ||
-    mod.key === 'coordination' ||
-    mod.key === 'routing' ||
-    mod.key === 'tracking'
-  ) {
-    continue;
-  }
-  v1Router.use(mod.basePath, createPlannedModuleRouter(mod));
-}

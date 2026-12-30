@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getAmbulanceMaintenanceHistory } from './ambulance-maintenance.service.js';
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
@@ -529,3 +530,32 @@ fleetCrewRouter.post(
     });
   }
 );
+
+// GET /api/v1/fleet/me/maintenance — read maintenance history for own assigned ambulance
+fleetCrewRouter.get('/me/maintenance', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const assignRes = await db.query<{ ambulance_id: string }>(
+    `SELECT ac.ambulance_id
+     FROM crew_members m
+     JOIN ambulance_crews ac ON ac.id = m.crew_id
+     WHERE m.user_id = $1 AND m.status = 'ACTIVE' AND ac.is_active = TRUE
+     LIMIT 1`,
+    [principal.userId]
+  );
+  const ambulanceId = assignRes.rows[0]?.ambulance_id;
+  if (!ambulanceId) {
+    throw new AppError({
+      statusCode: 404,
+      code: 'AMBULANCE_NOT_ASSIGNED',
+      message: 'No active ambulance assignment found for your crew account.',
+    });
+  }
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await getAmbulanceMaintenanceHistory(db, principal.tenantId, ambulanceId, {
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});

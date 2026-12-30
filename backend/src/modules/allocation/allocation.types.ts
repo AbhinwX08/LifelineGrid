@@ -69,6 +69,8 @@ export interface AmbulanceCandidateRow {
   passport_expiry: string | null;
   passport_reason: string | null;
   has_active_assignment: boolean;
+  /** True only for non-synthetic IN_PROGRESS maintenance records (never blocks demo workflows). */
+  has_blocking_maintenance?: boolean;
   active_crew_count: number;
   active_shift_status: string | null;
   active_shift_checkin_status: string | null;

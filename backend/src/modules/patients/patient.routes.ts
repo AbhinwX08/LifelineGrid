@@ -1,5 +1,13 @@
 import crypto from 'node:crypto';
 import { Router, type Request } from 'express';
+import {
+  ClinicalHistoryCategorySchema,
+  createClinicalHistoryEntry,
+  getPatientClinicalHistory,
+  getPatientClinicalSummary,
+  updateClinicalHistoryEntry,
+} from './patient-clinical-history.service.js';
+import { resolveOwnPatientProfile } from './patient-vitals.service.js';
 import { z } from 'zod';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
@@ -8,7 +16,7 @@ import {
   requireAuth,
 } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest } from '../../common/middleware/validate.js';
+import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { getPatientMissionOverview } from '../../db/repositories/dashboard-read-models.js';
 import {
@@ -134,6 +142,8 @@ function param(req: Request, key: string): string {
 
 export const patientsRouter = Router();
 patientsRouter.use(requireAuth);
+patientsRouter.param('patientProfileId', validateUuidParam('patientProfileId'));
+patientsRouter.param('entryId', validateUuidParam('entryId'));
 
 // GET /api/v1/patients/me/profile
 patientsRouter.get('/me/profile', requireRoles('PATIENT', 'ADMIN'), async (_req, res) => {
@@ -592,5 +602,147 @@ patientsRouter.get(
         ? 'Distances are straight-line Haversine estimates, not live road-network routes.'
         : 'Enable browser location (or enter coordinates) to sort by straight-line distance.',
     });
+  }
+);
+
+// -----------------------------------------------------------------------------
+// Workstream A — Patient Clinical History (all 6 normalized tables from 0022-0025)
+// -----------------------------------------------------------------------------
+patientsRouter.get('/me/clinical-summary', requireRoles('PATIENT'), async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const own = await resolveOwnPatientProfile(db, principal);
+  if (!own) throw Errors.notFound('No patient profile is associated with this account.');
+  const summary = await getPatientClinicalSummary(db, principal, own.id);
+  sendSuccess(res, 200, summary);
+});
+
+patientsRouter.get('/me/clinical-history', requireRoles('PATIENT'), async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const own = await resolveOwnPatientProfile(db, principal);
+  if (!own) throw Errors.notFound('No patient profile is associated with this account.');
+  const catParsed = ClinicalHistoryCategorySchema.safeParse(req.query['category']);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await getPatientClinicalHistory(db, principal, own.id, {
+    category: catParsed.success ? catParsed.data : undefined,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+patientsRouter.post(
+  '/me/clinical-history/:category',
+  requireRoles('PATIENT'),
+  requireCsrf,
+  async (req, res) => {
+    const catParsed = ClinicalHistoryCategorySchema.safeParse(req.params['category']);
+    if (!catParsed.success) throw Errors.badRequest('Unsupported clinical history category.');
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const own = await resolveOwnPatientProfile(db, principal);
+    if (!own) throw Errors.notFound('No patient profile is associated with this account.');
+    const entry = await createClinicalHistoryEntry(db, principal, own.id, catParsed.data, req.body);
+    sendSuccess(res, 201, { category: catParsed.data, entry });
+  }
+);
+
+patientsRouter.patch(
+  '/me/clinical-history/:category/:entryId',
+  requireRoles('PATIENT'),
+  requireCsrf,
+  async (req, res) => {
+    const catParsed = ClinicalHistoryCategorySchema.safeParse(req.params['category']);
+    if (!catParsed.success) throw Errors.badRequest('Unsupported clinical history category.');
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const own = await resolveOwnPatientProfile(db, principal);
+    if (!own) throw Errors.notFound('No patient profile is associated with this account.');
+    const entry = await updateClinicalHistoryEntry(
+      db,
+      principal,
+      own.id,
+      catParsed.data,
+      String(req.params['entryId']),
+      req.body
+    );
+    sendSuccess(res, 200, { category: catParsed.data, entry });
+  }
+);
+
+patientsRouter.get(
+  '/:patientProfileId/clinical-summary',
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const summary = await getPatientClinicalSummary(
+      db,
+      principal,
+      String(req.params['patientProfileId'])
+    );
+    sendSuccess(res, 200, summary);
+  }
+);
+
+patientsRouter.get(
+  '/:patientProfileId/clinical-history',
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const catParsed = ClinicalHistoryCategorySchema.safeParse(req.query['category']);
+    const limit = Number(req.query['limit'] ?? 50);
+    const offset = Number(req.query['offset'] ?? 0);
+    const data = await getPatientClinicalHistory(
+      db,
+      principal,
+      String(req.params['patientProfileId']),
+      {
+        category: catParsed.success ? catParsed.data : undefined,
+        limit: Number.isFinite(limit) ? limit : 50,
+        offset: Number.isFinite(offset) ? offset : 0,
+      }
+    );
+    sendSuccess(res, 200, data);
+  }
+);
+
+patientsRouter.post(
+  '/:patientProfileId/clinical-history/:category',
+  requireCsrf,
+  async (req, res) => {
+    const catParsed = ClinicalHistoryCategorySchema.safeParse(req.params['category']);
+    if (!catParsed.success) throw Errors.badRequest('Unsupported clinical history category.');
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const entry = await createClinicalHistoryEntry(
+      db,
+      principal,
+      String(req.params['patientProfileId']),
+      catParsed.data,
+      req.body
+    );
+    sendSuccess(res, 201, { category: catParsed.data, entry });
+  }
+);
+
+patientsRouter.patch(
+  '/:patientProfileId/clinical-history/:category/:entryId',
+  requireCsrf,
+  async (req, res) => {
+    const catParsed = ClinicalHistoryCategorySchema.safeParse(req.params['category']);
+    if (!catParsed.success) throw Errors.badRequest('Unsupported clinical history category.');
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const entry = await updateClinicalHistoryEntry(
+      db,
+      principal,
+      String(req.params['patientProfileId']),
+      catParsed.data,
+      String(req.params['entryId']),
+      req.body
+    );
+    sendSuccess(res, 200, { category: catParsed.data, entry });
   }
 );

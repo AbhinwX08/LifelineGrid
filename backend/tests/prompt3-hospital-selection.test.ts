@@ -277,14 +277,15 @@ describe('Prompt 3 — Intelligent Hospital Selection, Capability Verification &
     );
     await db.query(
       `INSERT INTO hospital_bed_reservations (
-         tenant_id, ledger_id, hospital_id, department_id, bed_category, status, expires_at
-       ) VALUES ($1,$2,$3,$4,'ICU','RESERVED',$5)`,
+         tenant_id, ledger_id, hospital_id, department_id, bed_category, status, reserved_at, expires_at
+       ) VALUES ($1,$2,$3,$4,'ICU','RESERVED',$6,$5)`,
       [
         SEED_IDS.tenantDemo,
         activeLedger.rows[0]!.id,
         SEED_IDS.hospCity,
         deptId,
         new Date(Date.now() - 10 * 60_000).toISOString(),
+        new Date(Date.now() - 20 * 60_000).toISOString(),
       ]
     );
 

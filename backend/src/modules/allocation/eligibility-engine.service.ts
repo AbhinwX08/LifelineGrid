@@ -38,6 +38,7 @@ interface RawCandidateQueryRow {
   passport_expiry: string | null;
   passport_reason: string | null;
   has_active_assignment: boolean;
+  has_blocking_maintenance: boolean;
   active_crew_count: number | string;
   active_shift_status: string | null;
   active_shift_checkin_status: string | null;
@@ -95,6 +96,14 @@ export async function discoverAmbulanceCandidates(
                   'AT_PICKUP', 'TRANSPORTING', 'AT_HOSPITAL'
                 )
             ) AS has_active_assignment,
+            EXISTS (
+              SELECT 1 FROM ambulance_maintenance_records amr
+              WHERE amr.tenant_id = a.tenant_id
+                AND amr.ambulance_id = a.id
+                AND amr.maintenance_status = 'IN_PROGRESS'
+                AND amr.is_demo = FALSE
+                AND amr.is_synthetic = FALSE
+            ) AS has_blocking_maintenance,
             (
               SELECT COUNT(*)::int
               FROM ambulance_crews ac
@@ -337,6 +346,10 @@ export function evaluateCandidateEligibility(
   if (candidate.has_active_assignment) {
     opExclusions.push('RESOURCE_ALREADY_ASSIGNED');
     opIssues.push('vehicle is already committed to another active mission');
+  }
+  if (candidate.has_blocking_maintenance) {
+    opExclusions.push('RESOURCE_UNAVAILABLE');
+    opIssues.push('vehicle has an active non-synthetic IN_PROGRESS maintenance restriction');
   }
   const opStateOk = opExclusions.length === 0;
   gates.push({

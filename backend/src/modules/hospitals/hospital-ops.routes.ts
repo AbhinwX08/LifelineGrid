@@ -1,4 +1,14 @@
 import { Router } from 'express';
+import {
+  createHospitalOnCallRoster,
+  getHospitalClinicianRosters,
+} from '../clinicians/clinician-intelligence.service.js';
+import {
+  createHospitalEquipment,
+  getHospitalEquipmentById,
+  listHospitalEquipment,
+  updateHospitalEquipment,
+} from './hospital-equipment.service.js';
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
@@ -16,6 +26,7 @@ import {
   configureBedLedger,
   getHospitalBedLedgerEvents,
   getHospitalBedLedgerSummary,
+  getHospitalCapacityReconciliation,
   reconcileHospitalBedLedger,
   reserveHospitalBed,
   transitionBedReservation,
@@ -49,6 +60,7 @@ const CapacityUpdateSchema = z
 
 export const hospitalOpsRouter = Router();
 hospitalOpsRouter.use(requireAuth, requireRoles('HOSPITAL'));
+hospitalOpsRouter.param('equipmentId', validateUuidParam('equipmentId'));
 
 // GET /api/v1/hospitals/me/overview — strictly scoped to logged-in hospital org
 hospitalOpsRouter.get('/me/overview', async (_req, res) => {
@@ -505,10 +517,130 @@ hospitalOpsRouter.post('/me/beds/reconcile', requireCsrf, async (_req, res) => {
   sendSuccess(res, 200, report);
 });
 
+// GET /api/v1/hospitals/me/capacity-reconciliation — read-only legacy vs ledger comparison & cutover gate
+hospitalOpsRouter.get('/me/capacity-reconciliation', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const report = await getHospitalCapacityReconciliation(db, principal.tenantId, hospitalBase.id);
+  sendSuccess(res, 200, report);
+});
+
+// -----------------------------------------------------------------------------
+// Workstream C (Hospital view) — Affiliated Clinician Rosters & On-Call Creation
+// (NEVER exposes private leave category or notes.)
+// -----------------------------------------------------------------------------
+hospitalOpsRouter.get('/me/clinician-rosters', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await getHospitalClinicianRosters(db, principal.tenantId, hospitalBase.id, {
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+hospitalOpsRouter.post('/me/on-call', requireCsrf, async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const roster = await createHospitalOnCallRoster(db, principal, hospitalBase.id, req.body);
+  sendSuccess(res, 201, { onCallRoster: roster });
+});
+
+// -----------------------------------------------------------------------------
+// Workstream D — Hospital Equipment Inventory (distinct from ambulance_equipment)
+// -----------------------------------------------------------------------------
+hospitalOpsRouter.get('/me/equipment', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await listHospitalEquipment(db, principal.tenantId, hospitalBase.id, {
+    departmentId: typeof req.query['departmentId'] === 'string' ? req.query['departmentId'] : undefined,
+    operationalStatus:
+      typeof req.query['operationalStatus'] === 'string' ? req.query['operationalStatus'] : undefined,
+    maintenanceStatus:
+      typeof req.query['maintenanceStatus'] === 'string' ? req.query['maintenanceStatus'] : undefined,
+    category: typeof req.query['category'] === 'string' ? req.query['category'] : undefined,
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+hospitalOpsRouter.get(
+  '/me/equipment/:equipmentId',
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const equipment = await getHospitalEquipmentById(
+      db,
+      principal.tenantId,
+      hospitalBase.id,
+      String(req.params['equipmentId'])
+    );
+    sendSuccess(res, 200, { equipment });
+  }
+);
+
+hospitalOpsRouter.post('/me/equipment', requireCsrf, async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const hospitalBase = await getMyHospitalIdentity(db, principal);
+  const equipment = await createHospitalEquipment(db, principal, hospitalBase.id, req.body);
+  sendSuccess(res, 201, { equipment });
+});
+
+hospitalOpsRouter.patch(
+  '/me/equipment/:equipmentId',
+  requireCsrf,
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalBase = await getMyHospitalIdentity(db, principal);
+    const equipment = await updateHospitalEquipment(
+      db,
+      principal,
+      hospitalBase.id,
+      String(req.params['equipmentId']),
+      req.body
+    );
+    sendSuccess(res, 200, { equipment });
+  }
+);
+
 // Mounted at /api/v1/admin/hospitals (strictly ADMIN-only, preserves audit trail & domain events)
 export const hospitalCapabilityAdminRouter = Router();
 hospitalCapabilityAdminRouter.use(requireAuth, requireRoles('ADMIN'));
 hospitalCapabilityAdminRouter.param('hospitalId', validateUuidParam('hospitalId'));
+
+hospitalCapabilityAdminRouter.get(
+  '/:hospitalId/capacity-reconciliation',
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const hospitalId = String(req.params['hospitalId'] ?? '');
+    const check = await db.query<{ tenant_id: string }>(
+      `SELECT tenant_id FROM hospitals WHERE id = $1 LIMIT 1`,
+      [hospitalId]
+    );
+    if (!check.rows[0] || check.rows[0].tenant_id !== principal.tenantId) {
+      throw new AppError({
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Hospital not found.',
+      });
+    }
+    const report = await getHospitalCapacityReconciliation(db, principal.tenantId, hospitalId);
+    sendSuccess(res, 200, report);
+  }
+);
 
 hospitalCapabilityAdminRouter.post(
   '/:hospitalId/beds/reconcile',

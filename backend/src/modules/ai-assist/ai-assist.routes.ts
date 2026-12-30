@@ -3,7 +3,7 @@ import { getDatabaseClient } from '../../config/database.js';
 import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
-import { requireCsrf } from '../../common/middleware/authorize.js';
+import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { createRateLimiter } from '../../common/middleware/rate-limit.js';
 import { validateRequest } from '../../common/middleware/validate.js';
 import { AiReviewSubmissionSchema, AiRunRequestSchema } from './ai-contracts.js';
@@ -26,7 +26,11 @@ const aiAssistRateLimiter = createRateLimiter({
 });
 
 export const aiAssistRouter = Router();
-aiAssistRouter.use(requireAuth, aiAssistRateLimiter);
+aiAssistRouter.use(
+  requireAuth,
+  requireRoles('PATIENT', 'DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'),
+  aiAssistRateLimiter
+);
 
 // GET /api/v1/ai-assist/capabilities
 aiAssistRouter.get('/capabilities', (_req, res) => {

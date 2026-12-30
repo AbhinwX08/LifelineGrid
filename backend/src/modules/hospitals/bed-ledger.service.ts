@@ -771,3 +771,199 @@ export async function reconcileHospitalBedLedger(
     };
   });
 }
+
+export type DepartmentReconciliationState =
+  | 'MATCHED'
+  | 'LEGACY_ONLY'
+  | 'LEDGER_ONLY'
+  | 'MISMATCH'
+  | 'UNVERIFIED';
+
+export interface CapacityReconciliationDepartmentRow {
+  hospitalId: string;
+  departmentId: string;
+  departmentName: string;
+  sourceStatus: 'BOTH_PRESENT' | 'LEGACY_ONLY' | 'LEDGER_ONLY';
+  reconciliationState: DepartmentReconciliationState;
+  legacyTotalBeds: number | null;
+  legacyAvailableBeds: number | null;
+  legacyCapacityStatus: string | null;
+  legacyVerificationState: string | null;
+  legacyObservedAt: string | null;
+  ledgerTotalBeds: number | null;
+  ledgerAvailableBeds: number | null;
+  ledgerReservedBeds: number | null;
+  ledgerOccupiedBeds: number | null;
+  ledgerUpdatedAt: string | null;
+  availableBedsDelta: number | null;
+}
+
+/**
+ * Read-only reconciliation comparing legacy `facility_capacity_records` against
+ * `hospital_bed_ledger` via `v_hospital_capacity_reconciliation` (migration 0026).
+ * NEVER overwrites either source and NEVER triggers an automatic cutover.
+ */
+export async function getHospitalCapacityReconciliation(
+  db: DatabaseClient,
+  tenantId: string,
+  hospitalId: string
+) {
+  const viewCheck = await db.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.views
+       WHERE table_schema = current_schema() AND table_name = 'v_hospital_capacity_reconciliation'
+     ) AS exists`
+  );
+
+  if (!viewCheck.rows[0]?.exists) {
+    return {
+      available: false,
+      hospitalId,
+      canonicalSource: 'LEGACY_FACILITY_CAPACITY' as const,
+      cutoverGate: {
+        canCutoverToBedLedger: false,
+        blockingReasons: ['Reconciliation view v_hospital_capacity_reconciliation is not applied.'],
+        totalDepartments: 0,
+        matchedCount: 0,
+        legacyOnlyCount: 0,
+        ledgerOnlyCount: 0,
+        mismatchCount: 0,
+        unverifiedCount: 0,
+      },
+      departments: [] as CapacityReconciliationDepartmentRow[],
+      disclaimer:
+        'Legacy capacity remains active. Bed-ledger reconciliation view is unavailable in this environment.',
+    };
+  }
+
+  const res = await db.query<{
+    hospital_id: string;
+    department_id: string;
+    department_name: string;
+    source_status: 'BOTH_PRESENT' | 'LEGACY_ONLY' | 'LEDGER_ONLY';
+    legacy_total_beds: number | null;
+    legacy_available_beds: number | null;
+    legacy_capacity_status: string | null;
+    legacy_verification_state: string | null;
+    legacy_observed_at: string | Date | null;
+    ledger_total_beds: number | null;
+    ledger_available_beds: number | null;
+    ledger_reserved_beds: number | null;
+    ledger_occupied_beds: number | null;
+    ledger_updated_at: string | Date | null;
+    available_beds_delta: number | null;
+  }>(
+    `SELECT v.hospital_id,
+            v.department_id,
+            hd.display_name AS department_name,
+            v.source_status,
+            v.legacy_total_beds,
+            v.legacy_available_beds,
+            v.legacy_capacity_status,
+            v.legacy_verification_state,
+            v.legacy_observed_at,
+            v.ledger_total_beds,
+            v.ledger_available_beds,
+            v.ledger_reserved_beds,
+            v.ledger_occupied_beds,
+            v.ledger_updated_at,
+            v.available_beds_delta
+     FROM v_hospital_capacity_reconciliation v
+     JOIN hospitals h ON h.id = v.hospital_id
+     JOIN hospital_departments hd ON hd.id = v.department_id AND hd.hospital_id = v.hospital_id
+     WHERE h.tenant_id = $1 AND v.hospital_id = $2
+     ORDER BY hd.display_name ASC`,
+    [tenantId, hospitalId]
+  );
+
+  let matchedCount = 0;
+  let legacyOnlyCount = 0;
+  let ledgerOnlyCount = 0;
+  let mismatchCount = 0;
+  let unverifiedCount = 0;
+
+  const toIso = (v: string | Date | null): string | null =>
+    v ? (v instanceof Date ? v.toISOString() : String(v)) : null;
+
+  const departments: CapacityReconciliationDepartmentRow[] = res.rows.map((r) => {
+    let reconciliationState: DepartmentReconciliationState;
+    if (r.source_status === 'LEGACY_ONLY') {
+      reconciliationState = 'LEGACY_ONLY';
+      legacyOnlyCount += 1;
+    } else if (r.source_status === 'LEDGER_ONLY') {
+      reconciliationState = 'LEDGER_ONLY';
+      ledgerOnlyCount += 1;
+    } else if (r.available_beds_delta !== null && r.available_beds_delta !== 0) {
+      reconciliationState = 'MISMATCH';
+      mismatchCount += 1;
+    } else if (r.legacy_verification_state !== 'VERIFIED_CURRENT') {
+      reconciliationState = 'UNVERIFIED';
+      unverifiedCount += 1;
+    } else {
+      reconciliationState = 'MATCHED';
+      matchedCount += 1;
+    }
+
+    return {
+      hospitalId: r.hospital_id,
+      departmentId: r.department_id,
+      departmentName: r.department_name,
+      sourceStatus: r.source_status,
+      reconciliationState,
+      legacyTotalBeds: r.legacy_total_beds,
+      legacyAvailableBeds: r.legacy_available_beds,
+      legacyCapacityStatus: r.legacy_capacity_status,
+      legacyVerificationState: r.legacy_verification_state,
+      legacyObservedAt: toIso(r.legacy_observed_at),
+      ledgerTotalBeds: r.ledger_total_beds,
+      ledgerAvailableBeds: r.ledger_available_beds,
+      ledgerReservedBeds: r.ledger_reserved_beds,
+      ledgerOccupiedBeds: r.ledger_occupied_beds,
+      ledgerUpdatedAt: toIso(r.ledger_updated_at),
+      availableBedsDelta: r.available_beds_delta,
+    };
+  });
+
+  const blockingReasons: string[] = [];
+  if (departments.length === 0) {
+    blockingReasons.push('No department capacity records found for this hospital.');
+  }
+  if (legacyOnlyCount > 0) {
+    blockingReasons.push(`${legacyOnlyCount} department(s) are LEGACY_ONLY (no bed ledger configured).`);
+  }
+  if (mismatchCount > 0) {
+    blockingReasons.push(`${mismatchCount} department(s) have available-bed discrepancies between legacy and ledger.`);
+  }
+  if (unverifiedCount > 0) {
+    blockingReasons.push(`${unverifiedCount} department(s) lack VERIFIED_CURRENT capacity confirmation.`);
+  }
+
+  // Note: Even if counts match, ledger rows default to is_synthetic = TRUE until verified real inventory exists.
+  const synthCheck = await db.query<{ cnt: string }>(
+    `SELECT COUNT(*)::text AS cnt FROM hospital_bed_ledger
+     WHERE tenant_id = $1 AND hospital_id = $2 AND is_synthetic = TRUE`,
+    [tenantId, hospitalId]
+  );
+  if (Number(synthCheck.rows[0]?.cnt ?? '0') > 0) {
+    blockingReasons.push('Bed ledger contains synthetic/demo rows (is_synthetic = TRUE).');
+  }
+
+  return {
+    available: true,
+    hospitalId,
+    canonicalSource: 'LEGACY_FACILITY_CAPACITY' as const,
+    cutoverGate: {
+      canCutoverToBedLedger: blockingReasons.length === 0,
+      blockingReasons,
+      totalDepartments: departments.length,
+      matchedCount,
+      legacyOnlyCount,
+      ledgerOnlyCount,
+      mismatchCount,
+      unverifiedCount,
+    },
+    departments,
+    disclaimer:
+      'Legacy facility_capacity_records and hospital_bed_ledger are compared read-only. No automatic overwrite or cutover is performed.',
+  };
+}
