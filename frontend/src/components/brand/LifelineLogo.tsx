@@ -14,13 +14,16 @@ export interface LifelineLogoProps {
  */
 export function LifelineLogo({ size = 38, className }: LifelineLogoProps) {
   return (
-    <img
-      src="/assets/brand/lifeline-grid-emblem.png"
-      alt="Lifeline Grid logo"
-      width={size}
-      height={size}
-      decoding="async"
-      className={cn('shrink-0 object-contain select-none', className)}
-    />
+    <picture className="inline-flex shrink-0">
+      <source srcSet="/assets/brand/lifeline-grid-emblem.webp" type="image/webp" />
+      <img
+        src="/assets/brand/lifeline-grid-emblem.png"
+        alt="Lifeline Grid logo"
+        width={size}
+        height={size}
+        decoding="async"
+        className={cn('shrink-0 object-contain select-none', className)}
+      />
+    </picture>
   );
 }

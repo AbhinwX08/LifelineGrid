@@ -41,7 +41,7 @@ export function HospitalTrustnetFloatingBubble({
       type="button"
       onClick={onClick}
       aria-label={`Open Hospital Verification (${badgeText}${totalCount > 0 ? `, ${verifiedCount} of ${totalCount} verified capabilities` : ''})`}
-      className={`fixed right-4 bottom-4 z-30 inline-flex cursor-pointer items-center gap-2 rounded-full border bg-[#061a2b]/95 px-3 py-2 text-left shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all hover:border-[#27e8f2] hover:bg-[#09273d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${toneClass}`}
+      className={`fixed left-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 inline-flex cursor-pointer items-center gap-2 rounded-full border bg-[#061a2b]/95 px-3 py-2 text-left shadow-[0_10px_28px_-6px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all hover:border-[#27e8f2] hover:bg-[#09273d] sm:left-auto sm:right-[252px] lg:bottom-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] ${toneClass}`}
     >
       {isExpired ? (
         <ShieldAlert className="h-4 w-4 shrink-0 text-[#ffb547]" aria-hidden="true" />

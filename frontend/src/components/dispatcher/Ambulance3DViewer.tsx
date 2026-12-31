@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
 import { loadGltfCached } from '../crew/gltfLoader';
+import { attachWebglLifecycleGuards } from '../shared/webglLifecycle';
 
 export type AmbulanceVisualStatus =
   | 'AVAILABLE'
@@ -445,18 +446,24 @@ export function Ambulance3DViewer({
     let prev = performance.now();
     const targetY = 0.92;
 
+    const lifecycle = attachWebglLifecycleGuards(canvas, {
+      onContextLost: () => setWebglFailed(true),
+      onContextRestored: () => setWebglFailed(false),
+    });
     const renderLoop = (now: number) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      if (!dragging && !reducedMotion && activePointers.size === 0) {
-        yawRef.current += dt * 0.2; // subtle idle rotation
+      if (!lifecycle.isPaused()) {
+        if (!dragging && !reducedMotion && activePointers.size === 0) {
+          yawRef.current += dt * 0.2; // subtle idle rotation
+        }
+        const dist = distRef.current;
+        const y = targetY + Math.sin(pitchRef.current) * dist * 0.72;
+        const r = Math.cos(pitchRef.current) * dist;
+        camera.position.set(Math.sin(yawRef.current) * r, y, Math.cos(yawRef.current) * r);
+        camera.lookAt(0, targetY, 0);
+        renderer.render(scene, camera);
       }
-      const dist = distRef.current;
-      const y = targetY + Math.sin(pitchRef.current) * dist * 0.72;
-      const r = Math.cos(pitchRef.current) * dist;
-      camera.position.set(Math.sin(yawRef.current) * r, y, Math.cos(yawRef.current) * r);
-      camera.lookAt(0, targetY, 0);
-      renderer.render(scene, camera);
       rafId = requestAnimationFrame(renderLoop);
     };
     rafId = requestAnimationFrame(renderLoop);
@@ -464,6 +471,7 @@ export function Ambulance3DViewer({
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      lifecycle.dispose();
       ro.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('wheel', onWheel);

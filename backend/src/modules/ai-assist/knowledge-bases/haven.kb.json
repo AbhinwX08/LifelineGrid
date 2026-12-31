@@ -1,0 +1,1995 @@
+[
+  {
+    "id": "HAVEN-001",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the Hospital Dashboard for?",
+    "answer": "It is the facility referral desk where authorised staff review incoming referrals, accept or decline, state conditions and acknowledge handover. It is a proposed design demonstrated with synthetic data.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "hospital",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-002",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Which states appear on the referral desk?",
+    "answer": "The page design lists pending, accepted, declined, timeout, needs clarification and handover. These help staff see what still needs action.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "states",
+      "appear",
+      "referral",
+      "desk",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-003",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Who is the intended user of this desk?",
+    "answer": "A hospital or receiving-facility operator who is authorised to see and answer referrals addressed to that facility.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "intended",
+      "user",
+      "desk",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-004",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What can HAVEN help me with?",
+    "answer": "I explain referral statuses, workflow and information labels. I cannot accept a case, report bed numbers or judge whether your facility is clinically suitable.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "haven",
+      "help",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-005",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Does this replace our hospital information system?",
+    "answer": "No. Lifeline Grid is meant to complement hospital systems with a referral and handover coordination record. No connection to any hospital system is confirmed.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "replace",
+      "our",
+      "hospital",
+      "information",
+      "system",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-006",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Is the facility portal currently receiving real patients?",
+    "answer": "No. The prototype uses synthetic records and mock partner interfaces. Real referrals should continue through your approved procedures.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "facility",
+      "portal",
+      "currently",
+      "receiving",
+      "real",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-007",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What does the MVP facility portal need to demonstrate?",
+    "answer": "A capability profile, evidence with last-updated time, an incoming referral, accept, decline or pending responses and handover acknowledgement.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "mvp",
+      "facility",
+      "portal",
+      "need",
+      "demonstrate",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-008",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Can we see referrals sent to other hospitals?",
+    "answer": "No. A facility sees referrals addressed to it. This follows least-privilege access.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "see",
+      "referrals",
+      "sent",
+      "other",
+      "hospitals",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-009",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "How is a referral linked to the wider journey?",
+    "answer": "Through the Care Mission ID, which connects requests, responses, journey events and handover.",
+    "relevant_feature": "Facility referral desk",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Only authorised facility staff record responses.",
+    "keywords": [
+      "referral",
+      "linked",
+      "wider",
+      "journey",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "HAVEN-010",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "What is an incoming referral?",
+    "answer": "A request asking your facility to receive a particular case. It records the mission, facility, who requested it and when.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "incoming",
+      "referral",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-011",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "What is the referral queue?",
+    "answer": "The list of referrals needing review or follow-up, with their acknowledgement states. Exact sorting and filter controls are not specified.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "referral",
+      "queue",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-012",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "What does a pending referral require from us?",
+    "answer": "An authorised response before the escalation deadline: accept, decline or ask for clarification.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "pending",
+      "referral",
+      "require",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-013",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "Who is responsible for a pending request?",
+    "answer": "Each is meant to have a named owner and escalation deadline. Your partner agreement or internal policy must say who that is.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "responsible",
+      "pending",
+      "request",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-014",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "Does opening a referral count as acknowledgement?",
+    "answer": "Do not rely on that. Record an explicit response. Viewing is not acceptance.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "opening",
+      "referral",
+      "count",
+      "acknowledgement",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-015",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "How are multiple pending referrals ordered?",
+    "answer": "The blueprint sets no queue priority rule. Follow your approved clinical and operational policy; the software must not create triage rules.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "multiple",
+      "pending",
+      "referrals",
+      "ordered",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-016",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Referral queue",
+    "subcategory": "Queue handling",
+    "difficulty": "Basic",
+    "question": "What information comes with a referral?",
+    "answer": "Mission link, requester, request time, response state and any conditions, plus minimum authorised information. A full clinical field list is not specified.",
+    "relevant_feature": "Referral queue",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "Treat each referral as a case-specific request.",
+    "keywords": [
+      "information",
+      "comes",
+      "referral",
+      "queue handling"
+    ]
+  },
+  {
+    "id": "HAVEN-017",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "How do we accept a referral?",
+    "answer": "An authorised operator records an accept response, with any conditions. It should reflect a real decision made under your facility's procedures.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "accept",
+      "referral",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-018",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "How do we decline a referral?",
+    "answer": "Record decline and a reason if appropriate. The dispatcher is notified and can seek an alternative.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "decline",
+      "referral",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-019",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "Why should we give a decline reason?",
+    "answer": "It helps the dispatcher act and supports analysis of referral bottlenecks. The design records a reason if provided.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "give",
+      "decline",
+      "reason",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-020",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "When should we use a clarification request?",
+    "answer": "When you cannot decide because information is missing or unclear. It does not count as acceptance and the referral still needs a final response.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "use",
+      "clarification",
+      "request",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-021",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "Can acceptance carry conditions?",
+    "answer": "Yes, the referral record includes conditions. State them clearly so the dispatcher can see them.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "acceptance",
+      "carry",
+      "conditions",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-022",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "What does \"withdrawn\" mean?",
+    "answer": "The referral request has been pulled back. Who may withdraw it and in which circumstances are not specified.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "withdrawn",
+      "mean",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-023",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "What is the meaning of \"expired\"?",
+    "answer": "The request lapsed without the needed response. It is not a decline or an acceptance, and follow-up is needed.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "meaning",
+      "expired",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-024",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "What is the Referral Handshake?",
+    "answer": "The explicit request, accept, decline, timeout and escalation process between parties, so no request is silently assumed.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "referral",
+      "handshake",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-025",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Basic",
+    "question": "Which API records our response?",
+    "answer": "POST /referrals/{id}/response records accept, decline or a clarification request, under your organisation's permissions.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "api",
+      "records",
+      "our",
+      "response",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-026",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Responding",
+    "subcategory": "Accept, decline, clarify",
+    "difficulty": "Intermediate",
+    "question": "Can HAVEN submit a response for us?",
+    "answer": "No. A named authorised person must record it. I only explain the process.",
+    "relevant_feature": "Referral Handshake",
+    "source": "Project blueprint, pp. 4, 12, 17",
+    "safety_note": "Responses must reflect an authorised decision.",
+    "keywords": [
+      "haven",
+      "submit",
+      "response",
+      "accept, decline, clarify"
+    ]
+  },
+  {
+    "id": "HAVEN-027",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "What happens if we do not respond?",
+    "answer": "The referral is marked pending or timed out and escalated through the approved contact tree. It is never labelled accepted.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "happens",
+      "respond",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-028",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "How long do we have to reply?",
+    "answer": "The blueprint gives no number. The deadline is set by partner configuration and policy.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "long",
+      "have",
+      "reply",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-029",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "How is facility response time measured?",
+    "answer": "From referral request to response, reported as median and p90 across replayed or real approved data.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "facility",
+      "response",
+      "time",
+      "measured",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-030",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "What is a contact tree?",
+    "answer": "The partner's approved order of people or channels to contact when a request goes unanswered. Its content is not given.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "contact",
+      "tree",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-031",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "Can a late response still be recorded?",
+    "answer": "Late handling is not specified. Contact the dispatcher to confirm the referral is still active before acting on it.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "late",
+      "response",
+      "still",
+      "recorded",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-032",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Timelines and escalation",
+    "subcategory": "Deadlines",
+    "difficulty": "Intermediate",
+    "question": "Why are event and receipt times both kept?",
+    "answer": "So a response delayed by the network is shown with when it was made and when it arrived.",
+    "relevant_feature": "Escalation",
+    "source": "Project blueprint, pp. 12, 20",
+    "safety_note": "Silence is never acceptance.",
+    "keywords": [
+      "event",
+      "receipt",
+      "times",
+      "both",
+      "kept",
+      "deadlines"
+    ]
+  },
+  {
+    "id": "HAVEN-033",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Handover",
+    "subcategory": "Acknowledgement",
+    "difficulty": "Intermediate",
+    "question": "What is a handover acknowledgement?",
+    "answer": "The authorised receiving side's record that handover took place. It is normally required before mission closure.",
+    "relevant_feature": "Handover",
+    "source": "Project blueprint, pp. 11, 17",
+    "safety_note": "Acknowledge only a handover that has occurred.",
+    "keywords": [
+      "handover",
+      "acknowledgement",
+      "acknowledgement"
+    ]
+  },
+  {
+    "id": "HAVEN-034",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Handover",
+    "subcategory": "Acknowledgement",
+    "difficulty": "Intermediate",
+    "question": "Which endpoint records handover?",
+    "answer": "POST /missions/{id}/handover records authorised receiving handover.",
+    "relevant_feature": "Handover",
+    "source": "Project blueprint, pp. 11, 17",
+    "safety_note": "Acknowledge only a handover that has occurred.",
+    "keywords": [
+      "endpoint",
+      "records",
+      "handover",
+      "acknowledgement"
+    ]
+  },
+  {
+    "id": "HAVEN-035",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Handover",
+    "subcategory": "Acknowledgement",
+    "difficulty": "Intermediate",
+    "question": "Is acceptance the same as handover?",
+    "answer": "No. Acceptance is agreeing to receive. Handover is the later event when receipt actually occurs.",
+    "relevant_feature": "Handover",
+    "source": "Project blueprint, pp. 11, 17",
+    "safety_note": "Acknowledge only a handover that has occurred.",
+    "keywords": [
+      "acceptance",
+      "same",
+      "handover",
+      "acknowledgement"
+    ]
+  },
+  {
+    "id": "HAVEN-036",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Handover",
+    "subcategory": "Acknowledgement",
+    "difficulty": "Intermediate",
+    "question": "What if handover happens under an exception?",
+    "answer": "The mission may close with a documented exception. Permitted exception types and approvers are not specified.",
+    "relevant_feature": "Handover",
+    "source": "Project blueprint, pp. 11, 17",
+    "safety_note": "Acknowledge only a handover that has occurred.",
+    "keywords": [
+      "handover",
+      "happens",
+      "under",
+      "exception",
+      "acknowledgement"
+    ]
+  },
+  {
+    "id": "HAVEN-037",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Handover",
+    "subcategory": "Acknowledgement",
+    "difficulty": "Intermediate",
+    "question": "Who may acknowledge handover?",
+    "answer": "Authorised receiving staff. The specific staff role is for your facility to define.",
+    "relevant_feature": "Handover",
+    "source": "Project blueprint, pp. 11, 17",
+    "safety_note": "Acknowledge only a handover that has occurred.",
+    "keywords": [
+      "may",
+      "acknowledge",
+      "handover",
+      "acknowledgement"
+    ]
+  },
+  {
+    "id": "HAVEN-038",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "What is a facility capability profile?",
+    "answer": "A record of facility type, contact route, location, services and operating hours, with evidence and last-updated information.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "facility",
+      "capability",
+      "profile",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-039",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "How does capability differ from acceptance?",
+    "answer": "Capability says what you generally offer. Acceptance answers one specific referral.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "capability",
+      "differ",
+      "acceptance",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-040",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "Who keeps the capability profile accurate?",
+    "answer": "The facility, through authorised verification under the partner's process. Editing permissions are not specified.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "keeps",
+      "capability",
+      "profile",
+      "accurate",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-041",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "Why show source and timestamp on a service?",
+    "answer": "So users can judge whether it is verified and current or only reported or old.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "show",
+      "source",
+      "timestamp",
+      "service",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-042",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "How often should capability be refreshed?",
+    "answer": "According to a configured policy for that data type. Static profiles change more slowly than current service acceptance, and no period is given.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "often",
+      "capability",
+      "refreshed",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-043",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "What if a service is temporarily closed?",
+    "answer": "Update it through your authorised process so it is not shown as current. Respond to open referrals honestly and inform the dispatcher.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "service",
+      "temporarily",
+      "closed",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-044",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "Can a \"verified\" badge mean the same for every service?",
+    "answer": "No. Each resource type has its own verification policy.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "verified",
+      "badge",
+      "mean",
+      "same",
+      "every",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-045",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "Does the platform show live bed counts?",
+    "answer": "It must not invent them. Capability, reported availability and case acceptance are distinct, and no live bed feed is connected.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "platform",
+      "show",
+      "live",
+      "bed",
+      "counts",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-046",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "What does \"reported available\" mean for a service?",
+    "answer": "A source states availability but verification is incomplete. It should carry a warning.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "reported",
+      "available",
+      "mean",
+      "service",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-047",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Capability",
+    "subcategory": "Facility profile",
+    "difficulty": "Intermediate",
+    "question": "What happens to a stale capability record?",
+    "answer": "It is not presented as current and needs refresh or human verification.",
+    "relevant_feature": "Facility capability",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Capability is not case acceptance.",
+    "keywords": [
+      "happens",
+      "stale",
+      "capability",
+      "record",
+      "facility profile"
+    ]
+  },
+  {
+    "id": "HAVEN-048",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "What happens if our network drops while answering?",
+    "answer": "The response may not have reached others. Check sync state and confirm by phone. Do not assume a queued reply is received.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "happens",
+      "our",
+      "network",
+      "drops",
+      "while",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-049",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "Could a resent acceptance be counted twice?",
+    "answer": "Idempotency keys are designed to prevent duplicate recording.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "could",
+      "resent",
+      "acceptance",
+      "counted",
+      "twice",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-050",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "Can we change a response after submitting?",
+    "answer": "The design favours new correction events over destructive edits. Whether an acceptance can be reversed, and how, is not specified, so contact the dispatcher immediately.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "change",
+      "response",
+      "after",
+      "submitting",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-051",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "What does the audit history show about our response?",
+    "answer": "Who acted, role, action, time and reason. Visibility is limited by role.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "audit",
+      "history",
+      "show",
+      "our",
+      "response",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-052",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "How are we notified of new referrals?",
+    "answer": "Through partner-approved notification channels. The exact alert method is not specified, so agree monitoring procedures.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "notified",
+      "new",
+      "referrals",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-053",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "Is there a phone fallback for referrals?",
+    "answer": "Manual and phone fallback is part of the design. Record the outcome when the system is available, keeping true event times.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "phone",
+      "fallback",
+      "referrals",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-054",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Connectivity and history",
+    "subcategory": "Sync and audit",
+    "difficulty": "Intermediate",
+    "question": "What protects one user from overwriting another's response?",
+    "answer": "Version numbers or optimistic concurrency. Refresh and review on a conflict.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12-13, 19",
+    "safety_note": "History is append-only and role-scoped.",
+    "keywords": [
+      "protects",
+      "one",
+      "user",
+      "overwriting",
+      "another",
+      "sync and audit"
+    ]
+  },
+  {
+    "id": "HAVEN-055",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "What patient data may our staff see?",
+    "answer": "Only minimum authorised information for referrals addressed to your facility.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "patient",
+      "data",
+      "may",
+      "our",
+      "staff",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-056",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "Can staff share a single desk account?",
+    "answer": "No shared production accounts are expected, so that each response is attributable.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "staff",
+      "share",
+      "single",
+      "desk",
+      "account",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-057",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "Must patient consent be recorded?",
+    "answer": "The design requires appropriate notice, consent or other lawful basis, confirmed by legal and partner review. The workflow for it is not specified.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "must",
+      "patient",
+      "consent",
+      "recorded",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-058",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "May referral details be exported?",
+    "answer": "Exports should be permission-controlled and audited. Export rights for facility staff are not specified.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "may",
+      "referral",
+      "details",
+      "exported",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-059",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "Does the platform store our clinical records?",
+    "answer": "It is not intended to be an electronic health record. It holds minimum coordination information.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "platform",
+      "store",
+      "our",
+      "clinical",
+      "records",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-060",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Privacy and permissions",
+    "subcategory": "Access",
+    "difficulty": "Intermediate",
+    "question": "Is ABDM exchange active?",
+    "answer": "No. ABDM is a potential pathway requiring consent-based, approved and tested integration.",
+    "relevant_feature": "Role-scoped access",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Use patient information only for the referral.",
+    "keywords": [
+      "abdm",
+      "exchange",
+      "active",
+      "access"
+    ]
+  },
+  {
+    "id": "HAVEN-061",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "What referral measures could help our facility?",
+    "answer": "Acknowledgement time, unresolved pending rate, referral completion and decline reason distribution.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "referral",
+      "measures",
+      "could",
+      "help",
+      "our",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-062",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "Do analytics identify patients?",
+    "answer": "Aggregates with minimum sample sizes are proposed to reduce re-identification risk.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "analytics",
+      "identify",
+      "patients",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-063",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "Can hospital payments affect referral ranking?",
+    "answer": "No. Pay-to-play ranking and referral commissions that bias destination are ruled out.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "hospital",
+      "payments",
+      "affect",
+      "referral",
+      "ranking",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-064",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "Is AI used to choose our hospital?",
+    "answer": "No. A generative model must not decide destination or clinical appropriateness.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "used",
+      "choose",
+      "our",
+      "hospital",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-065",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "Are follow-up tasks available after handover?",
+    "answer": "Only as a future direction, with consented and partner-owned tasks.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "follow-up",
+      "tasks",
+      "available",
+      "after",
+      "handover",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-066",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Analytics and future",
+    "subcategory": "Improvement and roadmap",
+    "difficulty": "Advanced",
+    "question": "What would a shadow pilot mean for a hospital?",
+    "answer": "A future comparison beside existing procedures, with partner approval and no live control.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 22-23",
+    "safety_note": "Planned items are not current features.",
+    "keywords": [
+      "shadow",
+      "pilot",
+      "mean",
+      "hospital",
+      "improvement and roadmap"
+    ]
+  },
+  {
+    "id": "HAVEN-067",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "How does a referral fit into the Care Mission flow?",
+    "answer": "After assignment and crew response, the facility is checked against approved capability information and contacted for case-specific acceptance where required. The journey then continues to handover and closure.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "referral",
+      "fit",
+      "into",
+      "care",
+      "mission",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-068",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "Who sends referrals to our facility?",
+    "answer": "The record stores who requested it. Requests come through authorised workflow roles, such as dispatch or a sending facility under proper direction. Exact sender permissions are not specified.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "sends",
+      "referrals",
+      "our",
+      "facility",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-069",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "Can one mission involve several facilities?",
+    "answer": "Yes. A mission can contain multiple referral attempts and transfer relationships, without creating disconnected records. You should still see only what you are authorised to see.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "one",
+      "mission",
+      "involve",
+      "several",
+      "facilities",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-070",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "Is capability checked before a request reaches us?",
+    "answer": "Approved capability information is used to evaluate a facility first. That check does not replace your authorised answer about the particular case.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "capability",
+      "checked",
+      "before",
+      "request",
+      "reaches",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-071",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "Why might we receive a referral after another facility?",
+    "answer": "An earlier facility may have declined or not responded, leading to human-directed re-evaluation. Whether you can see the earlier outcome is not specified.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "might",
+      "receive",
+      "referral",
+      "after",
+      "another",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-072",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "Does the system auto-lock us as the destination?",
+    "answer": "No. A destination must not be auto-locked after a decline or silence. Authorised clinical or dispatcher direction applies.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "system",
+      "auto-lock",
+      "destination",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-073",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Mission context",
+    "subcategory": "Shared record",
+    "difficulty": "Advanced",
+    "question": "What journey information could help us prepare?",
+    "answer": "Permitted status updates such as en-route or pickup may be shared with participants. Which of these a facility sees, and whether an ETA range is included, depends on permissions not fully specified.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-11",
+    "safety_note": "Your view is limited to referrals for your facility.",
+    "keywords": [
+      "journey",
+      "information",
+      "could",
+      "help",
+      "prepare",
+      "shared record"
+    ]
+  },
+  {
+    "id": "HAVEN-074",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "What must accompany a status-changing response?",
+    "answer": "An actor, source, event time and unique idempotency key, authenticated and scoped to your organisation and the mission.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "must",
+      "accompany",
+      "status-changing",
+      "response",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-075",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "Can our system send responses automatically?",
+    "answer": "A future connector would need an owner, data-sharing basis, authentication, contract, audit and failure mode, plus approval and testing. Automatic acceptance is not described.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "our",
+      "system",
+      "send",
+      "responses",
+      "automatically",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-076",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "What contract versioning is expected?",
+    "answer": "Contract versions and partner-specific mappings should be documented so that both sides interpret fields consistently.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "contract",
+      "versioning",
+      "expected",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-077",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "Why are errors marked as retryable or not?",
+    "answer": "So staff and systems know whether resending is safe. Do not repeat a non-idempotent action blindly.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "errors",
+      "marked",
+      "retryable",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-078",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "What appears in the illustrative facility response event?",
+    "answer": "Synthetic event and mission IDs, event type, event and received times, actor role, source, the response and an idempotency key. It is demonstration data only.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "appears",
+      "illustrative",
+      "facility",
+      "response",
+      "event",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-079",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "How should sensitive referral records be protected?",
+    "answer": "Encryption in transit and at rest, role and mission permissions, monitoring and audit are the minimum expectations.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "sensitive",
+      "referral",
+      "records",
+      "protected",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-080",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Integration and records",
+    "subcategory": "Technical contract",
+    "difficulty": "Advanced",
+    "question": "Is retention of referral records defined?",
+    "answer": "No. Retention and deletion periods must be agreed for messages, evidence, identity details and audit records before real use.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, pp. 17-19",
+    "safety_note": "No hospital connector is currently confirmed.",
+    "keywords": [
+      "retention",
+      "referral",
+      "records",
+      "defined",
+      "technical contract"
+    ]
+  },
+  {
+    "id": "HAVEN-081",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Governance",
+    "subcategory": "Clinical and operational safety",
+    "difficulty": "Advanced",
+    "question": "Who approves clinical protocols used around referrals?",
+    "answer": "Qualified clinical governance. Lifeline Grid does not create triage or treatment protocols.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 19-20",
+    "safety_note": "Software does not supply clinical rules.",
+    "keywords": [
+      "approves",
+      "clinical",
+      "protocols",
+      "used",
+      "around",
+      "clinical and operational safety"
+    ]
+  },
+  {
+    "id": "HAVEN-082",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Governance",
+    "subcategory": "Clinical and operational safety",
+    "difficulty": "Advanced",
+    "question": "Which exceptions need a defined escalation?",
+    "answer": "No resource, caller disconnect, wrong location, patient deterioration, facility decline, multi-casualty events and network loss.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 19-20",
+    "safety_note": "Software does not supply clinical rules.",
+    "keywords": [
+      "exceptions",
+      "need",
+      "defined",
+      "escalation",
+      "clinical and operational safety"
+    ]
+  },
+  {
+    "id": "HAVEN-083",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Governance",
+    "subcategory": "Clinical and operational safety",
+    "difficulty": "Advanced",
+    "question": "What is needed before a hospital joins a live pilot?",
+    "answer": "Written approvals, partner sign-off, security and privacy review, trained operators, clinical oversight, incident response and fallback.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 19-20",
+    "safety_note": "Software does not supply clinical rules.",
+    "keywords": [
+      "needed",
+      "before",
+      "hospital",
+      "joins",
+      "live",
+      "clinical and operational safety"
+    ]
+  },
+  {
+    "id": "HAVEN-084",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Governance",
+    "subcategory": "Clinical and operational safety",
+    "difficulty": "Advanced",
+    "question": "Can the platform guarantee faster handover?",
+    "answer": "No. Such claims need independent evaluation. Synthetic prototype measures are not real outcomes.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 19-20",
+    "safety_note": "Software does not supply clinical rules.",
+    "keywords": [
+      "platform",
+      "guarantee",
+      "faster",
+      "handover",
+      "clinical and operational safety"
+    ]
+  },
+  {
+    "id": "HAVEN-085",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Governance",
+    "subcategory": "Clinical and operational safety",
+    "difficulty": "Advanced",
+    "question": "Who might pay for hospital referral features?",
+    "answer": "Hospital groups are a proposed customer for referral, acknowledgement, transfer and reporting tools. No pricing is given.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 19-20",
+    "safety_note": "Software does not supply clinical rules.",
+    "keywords": [
+      "might",
+      "pay",
+      "hospital",
+      "referral",
+      "features",
+      "clinical and operational safety"
+    ]
+  },
+  {
+    "id": "HAVEN-086",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "A referral arrives and the deciding doctor is unavailable. What should the operator do?",
+    "answer": "Do not accept on their behalf. Escalate internally, request clarification if appropriate and tell the dispatcher by the approved route.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "referral",
+      "arrives",
+      "deciding",
+      "doctor",
+      "unavailable",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-087",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "We declined by mistake. What now?",
+    "answer": "Contact the dispatcher at once and use the permitted correction. The original stays in history and another facility may already be contacted.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "declined",
+      "mistake",
+      "now",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-088",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "Our acceptance shows as unsynced. Is the case accepted on the shared record?",
+    "answer": "Not yet confirmed. Phone the dispatcher and verify receipt after reconnecting.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "our",
+      "acceptance",
+      "shows",
+      "unsynced",
+      "case",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-089",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "The same referral appears twice. Should we accept both?",
+    "answer": "Check mission and event IDs and ask the dispatcher. Do not record two responses for what may be one request.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "same",
+      "referral",
+      "appears",
+      "twice",
+      "accept",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-090",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "A referral timed out while we were still checking. What should we do?",
+    "answer": "Contact the dispatcher to ask whether it is still needed. Do not treat the old request as open without confirmation.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "referral",
+      "timed",
+      "out",
+      "while",
+      "were",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-091",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "An ambulance arrives but we have no referral on screen. What now?",
+    "answer": "Follow your emergency procedures for the patient first. Then inform the dispatcher and reconcile the record; do not invent a prior acceptance.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "ambulance",
+      "arrives",
+      "but",
+      "have",
+      "referral",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-092",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "Capacity changes after we accept. What is the right action?",
+    "answer": "Inform the dispatcher immediately through the approved channel and record the change as permitted. Do not leave a misleading status.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "capacity",
+      "changes",
+      "after",
+      "accept",
+      "right",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-093",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "The referral lacks information we need. How do we proceed?",
+    "answer": "Send a clarification request and follow up directly if urgent. Only authorised information should be exchanged.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "referral",
+      "lacks",
+      "information",
+      "need",
+      "proceed",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-094",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "Our profile lists a service we cannot currently provide. What do we do?",
+    "answer": "Arrange an authorised update or suspension and answer pending referrals according to real capability.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "our",
+      "profile",
+      "lists",
+      "service",
+      "cannot",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-095",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "The caller phones to ask if we accepted. Can HAVEN tell us what to say?",
+    "answer": "State only what the authorised record shows and follow your disclosure policy. Verify the caller's entitlement to information.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "caller",
+      "phones",
+      "ask",
+      "accepted",
+      "haven",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-096",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "A dispatcher says we accepted but our record shows pending. What should we do?",
+    "answer": "Resolve it by direct confirmation and check for unsynced entries. Record an accept only if an authorised decision exists.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "dispatcher",
+      "says",
+      "accepted",
+      "but",
+      "our",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-097",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "The patient arrived but handover cannot be recorded. What now?",
+    "answer": "Complete care and normal documentation, note the actual time and record the acknowledgement or exception when possible.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "patient",
+      "arrived",
+      "but",
+      "handover",
+      "cannot",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-098",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "A staff member sees another facility's referral. What should happen?",
+    "answer": "Stop viewing and report it as an access issue to the administrator.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "staff",
+      "member",
+      "sees",
+      "another",
+      "facility",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-099",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "Two staff try to respond differently at once. What happens?",
+    "answer": "Version control should prevent a silent overwrite. Agree the authorised decision internally, then refresh and record it.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "two",
+      "staff",
+      "try",
+      "respond",
+      "differently",
+      "referral scenarios"
+    ]
+  },
+  {
+    "id": "HAVEN-100",
+    "chatbot": "HAVEN",
+    "dashboard": "Hospital",
+    "category": "Situations",
+    "subcategory": "Referral scenarios",
+    "difficulty": "Scenario",
+    "question": "The dispatcher withdrew a referral as we were about to accept. What next?",
+    "answer": "Do not proceed on the old request. Confirm with the dispatcher and await a new referral if required.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow facility and clinical procedures; never record an unconfirmed decision.",
+    "keywords": [
+      "dispatcher",
+      "withdrew",
+      "referral",
+      "were",
+      "accept",
+      "referral scenarios"
+    ]
+  }
+]

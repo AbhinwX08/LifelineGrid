@@ -83,3 +83,13 @@ async function shutdown(signal: string): Promise<void> {
 
 process.on('SIGINT', () => void shutdown('SIGINT'));
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('unhandledRejection', (reason) => {
+  logger.error(
+    { err: reason instanceof Error ? reason : { message: String(reason) } },
+    'Unhandled promise rejection detected'
+  );
+});
+process.on('uncaughtException', (error) => {
+  logger.fatal({ err: error }, 'Uncaught exception detected, initiating graceful shutdown');
+  void shutdown('uncaughtException');
+});

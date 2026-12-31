@@ -392,20 +392,41 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
                   ) : null}
 
                   {timelineMissionId === m.id ? (
-                    <div className="mt-2 space-y-1 border-t border-[var(--color-border)] pt-2">
+                    <div className="mt-2 space-y-1.5 border-t border-[var(--color-border)] pt-2">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-ink-muted)]">
+                        Mission Black Box · 5-Question Record (Read-Only)
+                      </p>
                       {timeline.length === 0 ? (
                         <p className="text-[11px] text-[var(--color-ink-muted)]">No events recorded yet.</p>
                       ) : (
                         timeline.map((ev) => (
-                          <div key={ev.id} className="flex flex-wrap justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[11px]">
-                            <span>
-                              <strong className="font-mono text-[var(--color-navy)]">{ev.event_type}</strong>
-                              {ev.new_state ? ` (${ev.previous_state ?? '—'} → ${ev.new_state})` : ''}
-                              {ev.reason ? ` — ${ev.reason}` : ''}
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
-                              {formatIstTime(ev.event_occurred_at)}
-                            </span>
+                          <div key={ev.id} className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[11px]">
+                            <dl className="grid gap-1 sm:grid-cols-2 lg:grid-cols-5">
+                              <div>
+                                <dt className="font-mono text-[9px] uppercase text-[var(--color-ink-muted)]">What</dt>
+                                <dd className="font-mono font-bold text-[var(--color-navy)]">{ev.event_type}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-mono text-[9px] uppercase text-[var(--color-ink-muted)]">When</dt>
+                                <dd className="font-mono text-[var(--color-ink)]">{formatIstTime(ev.event_occurred_at)}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-mono text-[9px] uppercase text-[var(--color-ink-muted)]">Who</dt>
+                                <dd className="text-[var(--color-ink)]">{ev.actor_role ?? 'Not recorded'}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-mono text-[9px] uppercase text-[var(--color-ink-muted)]">Why</dt>
+                                <dd className="text-[var(--color-ink)]">{ev.reason ?? 'Not recorded'}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-mono text-[9px] uppercase text-[var(--color-ink-muted)]">Changed</dt>
+                                <dd className="font-mono text-[var(--color-ink)]">
+                                  {ev.new_state
+                                    ? `${ev.previous_state ?? '—'} → ${ev.new_state}`
+                                    : 'Not recorded'}
+                                </dd>
+                              </div>
+                            </dl>
                           </div>
                         ))
                       )}

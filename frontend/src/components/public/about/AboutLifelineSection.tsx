@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Mark, MarkerText } from '../../ui/kokonut-marker-text';
+import { DisplayHeading } from '../../ui/Typography';
 import { ProcessTimeline } from '../../ui/mg-hire-process';
 import { PlatformSimulationModal } from './PlatformSimulationModal';
 
@@ -64,7 +65,7 @@ export function AboutLifelineSection({
       <section
         id="about"
         aria-labelledby="about-heading"
-        className="relative w-full overflow-x-clip border-t border-[#17445b]/60 bg-[#040e1a] py-14 sm:py-20"
+        className="lg-flow-seam lg-flow-band-deep relative w-full overflow-x-clip py-14 sm:py-18"
       >
         {/* Reference-video-inspired layered horizon atmosphere */}
         <div
@@ -120,13 +121,18 @@ export function AboutLifelineSection({
                     />
                   ) : null}
 
-                  {/* Official Transparent Lockup — exact proportions preserved */}
-                  <img
-                    src="/assets/brand/lifeline-grid-lockup-official.png"
-                    alt="Lifeline Grid — Every Second to Care"
-                    className="relative z-10 h-auto w-full max-w-[290px] object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.55)] select-none"
-                    decoding="async"
-                  />
+                  {/* Official Transparent Lockup — WebP with original PNG fallback */}
+                  <picture className="relative z-10 flex w-full max-w-[290px] justify-center">
+                    <source srcSet="/assets/brand/lifeline-grid-lockup-official.webp" type="image/webp" />
+                    <img
+                      src="/assets/brand/lifeline-grid-lockup-official.png"
+                      alt="Lifeline Grid — Every Second to Care"
+                      width={290}
+                      height={290}
+                      className="h-auto w-full max-w-[290px] object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.55)] select-none"
+                      decoding="async"
+                    />
+                  </picture>
 
                   {/* Subtle ecosystem labels framing the logo */}
                   {ORBIT_LABELS.map((item) => (
@@ -154,16 +160,16 @@ export function AboutLifelineSection({
                 </p>
 
                 <MarkerText as="div" gap={180}>
-                  <h2
+                  <DisplayHeading
                     id="about-heading"
-                    className="mt-4 font-display text-2xl font-extrabold leading-tight tracking-tight text-[#f3f7fc] sm:text-3xl lg:text-4xl"
+                    className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#f3f7fc] sm:text-3xl lg:text-4xl"
                   >
                     One Connected Journey. A More{' '}
                     <Mark type="underline" color="#35d6c3" strokeWidth={2.5}>
                       Coordinated
                     </Mark>{' '}
                     Emergency Response.
-                  </h2>
+                  </DisplayHeading>
                   <p className="mt-4 text-sm leading-relaxed text-[#c6d8e5] sm:text-[15px]">
                     Emergency coordination often fragments across phone calls, disconnected fleet
                     updates, and unconfirmed hospital transfers. Lifeline Grid brings patients,

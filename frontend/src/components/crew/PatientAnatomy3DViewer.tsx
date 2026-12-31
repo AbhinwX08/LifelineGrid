@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bone, Brain, Heart, Minus, Plus, RotateCcw, User, Wind } from 'lucide-react';
 import * as THREE from 'three';
 import { loadGltfCached } from './gltfLoader';
+import { attachWebglLifecycleGuards } from '../shared/webglLifecycle';
 
 export type AnatomyLayer = 'external' | 'muscular' | 'skeletal' | 'organs';
 export type BodyRegionKey =
@@ -353,19 +354,25 @@ export function PatientAnatomy3DViewer() {
 
     let rafId = 0;
     let prev = performance.now();
+    const lifecycle = attachWebglLifecycleGuards(canvas, {
+      onContextLost: () => setWebglFailed(true),
+      onContextRestored: () => setWebglFailed(false),
+    });
     const renderLoop = (now: number) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      if (!dragging && !reducedMotion) yawRef.current += dt * 0.16;
-      const dist = distRef.current;
-      const ty = targetYRef.current;
-      camera.position.set(
-        Math.sin(yawRef.current) * dist,
-        ty + 0.14,
-        Math.cos(yawRef.current) * dist
-      );
-      camera.lookAt(0, ty, 0);
-      renderer.render(scene, camera);
+      if (!lifecycle.isPaused()) {
+        if (!dragging && !reducedMotion) yawRef.current += dt * 0.16;
+        const dist = distRef.current;
+        const ty = targetYRef.current;
+        camera.position.set(
+          Math.sin(yawRef.current) * dist,
+          ty + 0.14,
+          Math.cos(yawRef.current) * dist
+        );
+        camera.lookAt(0, ty, 0);
+        renderer.render(scene, camera);
+      }
       rafId = requestAnimationFrame(renderLoop);
     };
     rafId = requestAnimationFrame(renderLoop);
@@ -373,6 +380,7 @@ export function PatientAnatomy3DViewer() {
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      lifecycle.dispose();
       ro.disconnect();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('wheel', onWheel);

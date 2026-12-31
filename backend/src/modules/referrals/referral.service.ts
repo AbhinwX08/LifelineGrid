@@ -7,7 +7,11 @@ import {
   assertAndApplyMissionTransition,
   isKnownMissionState,
 } from '../missions/mission-transition.helper.js';
-import { validateMissionTransition } from '../missions/mission.state-machine.js';
+import {
+  TERMINAL_STATES,
+  validateMissionTransition,
+  type MissionState,
+} from '../missions/mission.state-machine.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import { estimateTravelFeasibility } from '../allocation/travel-estimation.service.js';
@@ -298,7 +302,7 @@ export async function createReferral(
     }
     assertJurisdictionAllowed(principal, mission.jurisdiction_code);
 
-    if (mission.current_state === 'CLOSED' || mission.current_state === 'CANCELLED') {
+    if (TERMINAL_STATES.has(mission.current_state as MissionState)) {
       throw new AppError({
         statusCode: 409,
         code: 'MISSION_TERMINAL_STATE',
@@ -714,6 +718,125 @@ export async function createReferral(
   return { deduplicated: result.deduplicated, referral };
 }
 
+export type CrewCertificationSummaryStatus =
+  | 'VERIFIED_CURRENT'
+  | 'PARTIALLY_VERIFIED'
+  | 'STALE'
+  | 'EXPIRED'
+  | 'SUSPENDED'
+  | 'UNVERIFIED'
+  | 'NO_CREW_ASSIGNED';
+
+export interface CrewCertificationSummary {
+  status: CrewCertificationSummaryStatus;
+  totalCrew: number;
+  verifiedCurrentCount: number;
+  unverifiedCount: number;
+  staleCount: number;
+  expiredCount: number;
+  suspendedCount: number;
+  earliestExpiresAt: string | null;
+  label: string;
+  source: 'crew_members_and_trustnet_passports' | 'unavailable';
+}
+
+export interface RawCrewCertificationRow {
+  certificationRole: string;
+  verifiedState: string | null;
+  expiresAt: string | null;
+  memberStatus: string | null;
+}
+
+/**
+ * Pure, non-fabricating aggregator for active crew certification state.
+ * Never returns VERIFIED_CURRENT when crew_members.certification_verified_state is NULL,
+ * expired, stale, or suspended. Strips all personal identifiers and credential numbers.
+ */
+export function summarizeCrewCertification(
+  rows: readonly RawCrewCertificationRow[],
+  todayIsoDate: string = new Date().toISOString().slice(0, 10)
+): CrewCertificationSummary {
+  if (rows.length === 0) {
+    return {
+      status: 'NO_CREW_ASSIGNED',
+      totalCrew: 0,
+      verifiedCurrentCount: 0,
+      unverifiedCount: 0,
+      staleCount: 0,
+      expiredCount: 0,
+      suspendedCount: 0,
+      earliestExpiresAt: null,
+      label: 'Crew cert unavailable',
+      source: 'unavailable',
+    };
+  }
+
+  let verifiedCurrentCount = 0;
+  let unverifiedCount = 0;
+  let staleCount = 0;
+  let expiredCount = 0;
+  let suspendedCount = 0;
+  let earliestExpiresAt: string | null = null;
+
+  for (const r of rows) {
+    const exp = r.expiresAt ? String(r.expiresAt).slice(0, 10) : null;
+    if (exp && (!earliestExpiresAt || exp < earliestExpiresAt)) {
+      earliestExpiresAt = exp;
+    }
+
+    if (r.memberStatus === 'SUSPENDED' || r.verifiedState === 'SUSPENDED') {
+      suspendedCount++;
+    } else if (exp && exp < todayIsoDate) {
+      expiredCount++;
+    } else if (r.verifiedState === 'EXPIRED') {
+      expiredCount++;
+    } else if (r.verifiedState === 'STALE') {
+      staleCount++;
+    } else if (r.verifiedState === 'VERIFIED_CURRENT') {
+      verifiedCurrentCount++;
+    } else {
+      unverifiedCount++;
+    }
+  }
+
+  const totalCrew = rows.length;
+  let status: CrewCertificationSummaryStatus;
+  let label: string;
+
+  if (suspendedCount > 0) {
+    status = 'SUSPENDED';
+    label = `Crew cert suspended (${suspendedCount}/${totalCrew})`;
+  } else if (expiredCount > 0) {
+    status = 'EXPIRED';
+    label = `Crew cert expired (${expiredCount}/${totalCrew})`;
+  } else if (verifiedCurrentCount === totalCrew) {
+    status = 'VERIFIED_CURRENT';
+    label = `Crew cert verified (${verifiedCurrentCount}/${totalCrew})`;
+  } else if (verifiedCurrentCount > 0) {
+    status = 'PARTIALLY_VERIFIED';
+    label = `Crew cert partial (${verifiedCurrentCount}/${totalCrew})`;
+  } else if (staleCount > 0) {
+    status = 'STALE';
+    label = `Crew cert stale (${staleCount}/${totalCrew})`;
+  } else {
+    status = 'UNVERIFIED';
+    label = `Crew cert unverified (${totalCrew})`;
+  }
+
+  return {
+    status,
+    totalCrew,
+    verifiedCurrentCount,
+    unverifiedCount,
+    staleCount,
+    expiredCount,
+    suspendedCount,
+    earliestExpiresAt,
+    label,
+    source: 'crew_members_and_trustnet_passports',
+  };
+}
+
 async function getReferralDetailInternal(db: DatabaseClient, referralId: string) {
   const res = await db.query(
     `SELECT rr.*,
@@ -727,6 +850,26 @@ async function getReferralDetailInternal(db: DatabaseClient, referralId: string)
             h.operating_status AS hospital_operating_status,
             so.name AS sending_organization_name,
             a.vehicle_code AS assigned_ambulance_code,
+            tp.verification_status AS unit_trust_status,
+            tp.verification_timestamp AS unit_trust_verified_at,
+            tp.expiry_timestamp AS unit_trust_expires_at,
+            (
+              SELECT COALESCE(
+                json_agg(
+                  json_build_object(
+                    'certificationRole', cr.certification_role,
+                    'verifiedState', cr.certification_verified_state,
+                    'expiresAt', cr.certification_expires_at,
+                    'memberStatus', cr.status
+                  )
+                ),
+                '[]'::json
+              )
+              FROM ambulance_crews ac
+              JOIN crew_members cr ON cr.crew_id = ac.id
+              WHERE ac.ambulance_id = rr.assigned_ambulance_id
+                AND ac.is_active = TRUE
+            ) AS assigned_crew_certs,
             rt.public_reference,
             rt.token_state,
             au.display_name AS accepted_by_name,
@@ -778,6 +921,14 @@ async function getReferralDetailInternal(db: DatabaseClient, referralId: string)
      LEFT JOIN organizations so ON so.id = rr.sending_organization_id
      LEFT JOIN ambulances a ON a.id = rr.assigned_ambulance_id
      LEFT JOIN LATERAL (
+       SELECT verification_status, verification_timestamp, expiry_timestamp
+       FROM trustnet_passports
+       WHERE resource_type = 'AMBULANCE'
+         AND resource_id = rr.assigned_ambulance_id
+         AND tenant_id = cm.tenant_id
+       ORDER BY updated_at DESC LIMIT 1
+     ) tp ON rr.assigned_ambulance_id IS NOT NULL
+     LEFT JOIN LATERAL (
        SELECT public_reference, token_state
        FROM referral_tokens
        WHERE referral_request_id = rr.id
@@ -815,6 +966,14 @@ async function getReferralDetailInternal(db: DatabaseClient, referralId: string)
     receivingOrganizationId: row['receiving_organization_id'] as string | null,
     assignedAmbulanceId: row['assigned_ambulance_id'] as string | null,
     assignedAmbulanceCode: row['assigned_ambulance_code'] as string | null,
+    unitTrustStatus: (row['unit_trust_status'] as string | null) ?? null,
+    unitTrustVerifiedAt: (row['unit_trust_verified_at'] as string | null) ?? null,
+    unitTrustExpiresAt: (row['unit_trust_expires_at'] as string | null) ?? null,
+    crewCertification: summarizeCrewCertification(
+      Array.isArray(row['assigned_crew_certs'])
+        ? (row['assigned_crew_certs'] as RawCrewCertificationRow[])
+        : []
+    ),
     incidentCategoryCode: row['incident_category_code'] as string | null,
     requiredCapabilityCode: row['required_capability_code'] as string,
     requiredSetupTags: Array.isArray(row['required_setup_tags']) ? row['required_setup_tags'] : [],
@@ -1263,6 +1422,7 @@ export async function acceptReferral(
       channelScope: 'MISSION',
       visibilityScope: 'CARE_TEAM',
       careMissionId: ref.care_mission_id,
+      targetOrgId: hospital.organization_id,
       payload: {
         referralId,
         hospitalId: hospital.id,
@@ -2103,6 +2263,7 @@ async function recordHospitalReferralMilestone(
       channelScope: 'MISSION',
       visibilityScope: 'CARE_TEAM',
       careMissionId: ref.care_mission_id,
+      targetOrgId: hospital.organization_id,
       payload: { referralId, hospitalId: hospital.id, hospitalName: hospital.name },
       isSimulated: false,
       occurredAt: nowIso,

@@ -12,9 +12,9 @@
     radial-gradient(circle at 22% 16%, rgba(86, 140, 255, 0.08) 0%, transparent 42%),
     radial-gradient(circle at 78% 64%, rgba(167, 139, 250, 0.07) 0%, transparent 40%),
     radial-gradient(circle at 48% 92%, rgba(53, 214, 195, 0.08) 0%, transparent 46%),
-    linear-gradient(180deg, #080f1c 0%, #0b1525 18%, #0b1525 84%, #080f1c 100%);
+    linear-gradient(180deg, transparent 0%, rgba(11, 21, 37, 0.62) 16%, rgba(11, 21, 37, 0.62) 84%, transparent 100%);
   color: #f3f7fc;
-  font-family: var(--font-sans, 'DM Sans', system-ui, sans-serif);
+  font-family: var(--font-sans);
 }
 
 .lg-story-intro {
@@ -31,7 +31,7 @@
 }
 
 .lg-story-headline {
-  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-family: var(--font-display);
   font-size: clamp(2rem, 4.1vw, 3.6rem);
   font-weight: 800;
   line-height: 1.08;
@@ -187,7 +187,7 @@
 }
 
 .lg-story-item-num {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: #23c7b7;
@@ -195,7 +195,7 @@
 }
 
 .lg-story-item-title {
-  font-family: var(--font-display, 'Manrope', sans-serif);
+  font-family: var(--font-display);
   font-size: clamp(1rem, 1.4vw, 1.25rem);
   font-weight: 700;
   letter-spacing: -0.015em;

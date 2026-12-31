@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -612,6 +613,7 @@ export function ClinicianDashboardPage() {
           </form>
         </div>
       ) : null}
+      <DashboardAssistantWidget />
     </div>
   );
 }

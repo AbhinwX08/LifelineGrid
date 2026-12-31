@@ -74,6 +74,28 @@ export interface ReferralRecord {
   receivingHospitalId: string | null;
   receivingHospitalName: string | null;
   assignedAmbulanceCode: string | null;
+  unitTrustStatus?: string | null;
+  unitTrustVerifiedAt?: string | null;
+  unitTrustExpiresAt?: string | null;
+  crewCertification?: {
+    status:
+      | 'VERIFIED_CURRENT'
+      | 'PARTIALLY_VERIFIED'
+      | 'STALE'
+      | 'EXPIRED'
+      | 'SUSPENDED'
+      | 'UNVERIFIED'
+      | 'NO_CREW_ASSIGNED';
+    totalCrew: number;
+    verifiedCurrentCount: number;
+    unverifiedCount: number;
+    staleCount: number;
+    expiredCount: number;
+    suspendedCount: number;
+    earliestExpiresAt: string | null;
+    label: string;
+    source: 'crew_members_and_trustnet_passports' | 'unavailable';
+  };
   incidentCategoryCode: string | null;
   requiredCapabilityCode: string;
   requiredSetupTags: string[];

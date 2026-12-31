@@ -1,5 +1,5 @@
 import { HelpCircle, MessageSquare, Send, X } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LIFELINE_FAQ_ENTRIES, type FaqEntry } from '../../data/faq.data';
 import { matchFaqQuestion } from '../../utils/faq-matcher';
 
@@ -23,6 +23,28 @@ export function ProjectFaqChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const closeDialog = useCallback(() => {
+    setOpen(false);
+    window.requestAnimationFrame(() => {
+      launcherRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeDialog();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, closeDialog]);
 
   const starterQuestions = LIFELINE_FAQ_ENTRIES.filter((e) => STARTER_IDS.includes(e.id));
 
@@ -66,12 +88,14 @@ export function ProjectFaqChatbot() {
   };
 
   return (
-    <div className="fixed right-4 bottom-4 z-40">
+    <div className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 lg:bottom-4">
       {!open ? (
         <button
+          ref={launcherRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open LifelineGrid FAQ help"
+          aria-expanded={false}
           className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#27e8f2]/45 bg-[#061a2b]/95 px-4 py-2.5 text-xs font-bold text-[#eaf7fc] shadow-lg backdrop-blur transition hover:border-[#27e8f2] hover:bg-[#0a263b]"
         >
           <HelpCircle className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
@@ -81,7 +105,7 @@ export function ProjectFaqChatbot() {
         <section
           role="dialog"
           aria-label="LifelineGrid Project FAQ Chatbot"
-          className="flex h-[460px] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#17445b] bg-[#051422] text-[#eaf7fc] shadow-2xl"
+          className="flex h-[460px] max-h-[calc(100dvh-7.5rem)] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#17445b] bg-[#051422] text-[#eaf7fc] shadow-2xl"
         >
           <header className="flex items-center justify-between border-b border-[#17445b] bg-[#061a2b] px-4 py-3">
             <div className="flex items-center gap-2">
@@ -95,9 +119,9 @@ export function ProjectFaqChatbot() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={closeDialog}
               aria-label="Close FAQ chatbot"
-              className="cursor-pointer rounded-lg p-1 text-[#a9c2d0] hover:bg-[#17445b]/50 hover:text-white"
+              className="cursor-pointer rounded-lg p-1 text-[#a9c2d0] hover:bg-[#17445b]/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -171,6 +195,7 @@ export function ProjectFaqChatbot() {
             className="flex items-center gap-2 border-t border-[#17445b] bg-[#061a2b] p-2.5"
           >
             <input
+              ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}

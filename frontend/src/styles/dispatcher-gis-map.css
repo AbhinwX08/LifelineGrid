@@ -22,7 +22,7 @@
 }
 
 .lg-gis-canvas .maplibregl-map {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans);
 }
 
 .lg-gis-canvas .maplibregl-ctrl-attrib {

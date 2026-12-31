@@ -1,6 +1,6 @@
-import { CheckCircle2, FileText, Info, Lock, Route, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, FileText, Info, Lock, Route, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { LIFELINE_FAQ_ENTRIES } from '../data/faq.data';
 import {
   FUTURE_ROADMAP,
@@ -10,10 +10,20 @@ import {
   VERIFICATION_CONCEPTS,
   WORKFLOW_STAGES,
 } from '../data/trust-portal.content';
+import { resolveSafeReturnTarget } from '../utils/safe-return-navigation';
 
 export function TrustPortalPage() {
+  const location = useLocation();
+  const returnTarget = useMemo(() => resolveSafeReturnTarget(location.state), [location.state]);
   const categories = ['ALL', ...Array.from(new Set(LIFELINE_FAQ_ENTRIES.map((e) => e.category)))];
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  // Ensure arriving at /trust from a scrolled page starts immediately at the top (unless anchored).
+  useEffect(() => {
+    if (!location.hash && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [location.pathname, location.hash]);
 
   const filteredFaqs =
     selectedCategory === 'ALL'
@@ -24,6 +34,17 @@ export function TrustPortalPage() {
     <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 text-slate-900">
       {/* Header & Emergency Safety Notice */}
       <header className="space-y-4 border-b border-slate-200 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to={returnTarget.to}
+            data-testid="trust-back-link"
+            aria-label={returnTarget.label}
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 no-underline shadow-2xs transition-colors hover:border-teal-600 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{returnTarget.label}</span>
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 font-mono text-[11px] font-bold text-teal-800">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

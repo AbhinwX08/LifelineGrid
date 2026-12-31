@@ -331,7 +331,7 @@ export async function createCareMission(
        WHERE cm.tenant_id = $1
          AND cm.id <> $2
          AND cm.created_at >= $3
-         AND cm.current_state NOT IN ('CLOSED', 'CANCELLED')`,
+         AND cm.current_state NOT IN ('CLOSED', 'CANCELLED', 'MISSION_COMPLETED', 'MISSION_CANCELLED')`,
       [input.tenantId, mission.id, windowStart]
     );
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import { PatientCareOrbitCard } from '../components/patient/PatientCareOrbitCard';
 import { PatientClinicalHistoryPanel } from '../components/patient/PatientClinicalHistoryPanel';
 import { PatientEmergencyContactsCard } from '../components/patient/PatientEmergencyContactsCard';
@@ -442,6 +443,7 @@ export function PatientDashboardPage() {
           ) : null}
         </main>
       </div>
+      <DashboardAssistantWidget />
     </div>
   );
 }

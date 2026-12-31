@@ -25,6 +25,7 @@ import { AboutLifelineSection } from '../components/public/about/AboutLifelineSe
 import { HeroNetworkPanel } from '../components/public/HeroNetworkPanel';
 import { LifelineScrollStory } from '../components/public/LifelineScrollStory';
 import { HyperText } from '../components/ui/hyper-text';
+import { DisplayHeading } from '../components/ui/Typography';
 import { Mark, MarkerText } from '../components/ui/kokonut-marker-text';
 import { ProcessTimeline } from '../components/ui/mg-hire-process';
 import { WorkspaceShowcase } from '../components/interactive/WorkspaceShowcase';
@@ -120,8 +121,6 @@ export function LandingPage() {
     return () => controller.abort();
   }, []);
 
-  const activeJourney = JOURNEY_STEPS.find((s) => s.num === selectedStep) ?? JOURNEY_STEPS[0];
-
   function handleContactSubmit(e: React.FormEvent) {
     e.preventDefault();
     setContactNotice(
@@ -143,14 +142,16 @@ export function LandingPage() {
               Next-Gen Emergency Healthcare Platform
             </span>
 
-            <h1 className="mt-5 font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-[#eef7fc] sm:text-5xl xl:text-[54px]">
-              <HyperText text="EVERY SECOND" duration={600} containerClassName="block" />
-              <HyperText text="CONNECTS A LIFE" duration={750} containerClassName="block" />
-              <HyperText
-                text="TO CARE."
-                duration={650}
-                containerClassName="block text-[#23c7b7]"
-              />
+            <h1 className="type-display-signature mt-5 text-4xl leading-[1.06] font-extrabold tracking-tight text-[#eef7fc] sm:text-5xl xl:text-[54px]">
+              <span className="block">
+                <HyperText text="EVERY SECOND" duration={600} />
+              </span>
+              <span className="block">
+                <HyperText text="CONNECTS A LIFE" duration={750} />
+              </span>
+              <span className="block text-[#23c7b7]">
+                <HyperText text="TO CARE." duration={650} />
+              </span>
             </h1>
 
             <MarkerText
@@ -213,7 +214,11 @@ export function LandingPage() {
       {/* =====================================================================
        * 2. SIGNATURE THREE-CARD BAND (Our Mission · Journey · TrustNet)
        * ===================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+      <section
+        id="mission-journey"
+        aria-label="Mission, coordinated response journey, and TrustNet overview"
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10"
+      >
         <div className="grid gap-4 lg:grid-cols-12">
           {/* Our Mission */}
           <div className="lg-pub-card flex flex-col justify-between p-5 lg:col-span-3">
@@ -299,7 +304,7 @@ export function LandingPage() {
       <section
         id="impact"
         aria-labelledby="impact-heading"
-        className="w-full border-t border-[#17445b]/60 bg-[#081b2c]/70 py-12 sm:py-16"
+        className="lg-flow-seam lg-flow-band-soft w-full py-14 sm:py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -312,12 +317,12 @@ export function LandingPage() {
                   DEMO ENVIRONMENT
                 </span>
               </div>
-              <h2
+              <DisplayHeading
                 id="impact-heading"
-                className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#eef7fc] sm:text-3xl"
+                className="mt-3 text-2xl font-extrabold tracking-tight text-[#eef7fc] sm:text-3xl"
               >
                 Platform Impact &amp; Scale
-              </h2>
+              </DisplayHeading>
               <p className="mt-1.5 max-w-2xl text-sm text-[#a9c2d0]">
                 Live aggregate counts queried from the Tricity synthetic seed database (not
                 real-world clinical operating claims).
@@ -362,7 +367,11 @@ export function LandingPage() {
       {/* =====================================================================
        * 4. EMERGENCY ACCESS (112/108 + /intake) & FAMILY STATUS (/family-status)
        * ===================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <section
+        id="emergency-access"
+        aria-label="Emergency access and family mission status"
+        className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12"
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <div className="lg-pub-card border-[#ff4d61]/40 p-6">
             <div className="flex items-start gap-3">
@@ -455,19 +464,19 @@ export function LandingPage() {
       <section
         id="technology"
         aria-labelledby="technology-heading"
-        className="w-full border-t border-[#17445b]/60 bg-[#081b2c]/70 py-12 sm:py-16"
+        className="lg-flow-seam lg-flow-band-soft w-full py-14 sm:py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#c4b5fd]/40 bg-[#7c3aed]/15 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#ddd6fe] uppercase">
               Technology
             </p>
-            <h2
+            <DisplayHeading
               id="technology-heading"
-              className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[#eef7fc] sm:text-3xl"
+              className="mt-3 text-2xl font-extrabold tracking-tight text-[#eef7fc] sm:text-3xl"
             >
               Built for Reliability, Auditability &amp; Truthful Boundaries
-            </h2>
+            </DisplayHeading>
             <p className="mt-1.5 max-w-2xl text-sm text-[#a9c2d0]">
               Core engineering safeguards that keep emergency coordination decisions explainable,
               tenant-isolated, and honest about what is live versus simulated.
@@ -497,7 +506,7 @@ export function LandingPage() {
       <section
         id="contact"
         aria-labelledby="contact-heading"
-        className="w-full border-t border-[#17445b]/60 bg-[#051423]/55 py-12 pb-24 sm:py-16 lg:pb-16"
+        className="lg-flow-seam lg-flow-band-footer-lead w-full py-14 pb-24 sm:py-16 lg:pb-18"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="lg-pub-card lg-form-surface grid gap-6 p-6 lg:grid-cols-2 sm:p-8">

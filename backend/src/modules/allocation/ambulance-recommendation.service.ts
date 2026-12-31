@@ -6,7 +6,11 @@ import {
   assertAndApplyMissionTransition,
   isKnownMissionState,
 } from '../missions/mission-transition.helper.js';
-import { validateMissionTransition } from '../missions/mission.state-machine.js';
+import {
+  TERMINAL_STATES,
+  validateMissionTransition,
+  type MissionState,
+} from '../missions/mission.state-machine.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import {
   ALGORITHM_VERSION,
@@ -800,7 +804,7 @@ export async function acceptOrOverrideRecommendation(
     }
     assertJurisdictionAllowed(principal, mission.jurisdiction_code);
 
-    if (mission.current_state === 'CLOSED' || mission.current_state === 'CANCELLED') {
+    if (TERMINAL_STATES.has(mission.current_state as MissionState)) {
       throw Errors.conflict(`Cannot assign an ambulance to a ${mission.current_state} mission.`);
     }
 
@@ -1119,6 +1123,15 @@ export async function acceptOrOverrideRecommendation(
         JSON.stringify({ assignmentId, vehicleCode: liveSelected.vehicle_code }),
       ]
     );
+    const opOrgRes = await tx.query<{ organization_id: string }>(
+      `SELECT ao.organization_id
+       FROM ambulances a
+       JOIN ambulance_operators ao ON ao.id = a.operator_id
+       WHERE a.id = $1 AND a.tenant_id = $2`,
+      [liveSelected.ambulance_id, principal.tenantId]
+    );
+    const assignedOperatorOrgId = opOrgRes.rows[0]?.organization_id ?? null;
+
     await enqueueDomainEvent(tx, {
       eventId: evRes.rows[0]!.id,
       tenantId: principal.tenantId,
@@ -1126,6 +1139,7 @@ export async function acceptOrOverrideRecommendation(
       channelScope: 'MISSION',
       visibilityScope: 'CARE_TEAM',
       careMissionId: input.missionId,
+      targetOrgId: assignedOperatorOrgId,
       payload: {
         missionId: input.missionId,
         eventType,

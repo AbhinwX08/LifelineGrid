@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { LiveSimulationPanel } from '../components/simulation/LiveSimulationPanel';
 import { EntityInfoCard, type EntityStatusTone } from '../components/ui/entity-info-card';
@@ -188,8 +189,17 @@ export function AdminDashboardPage() {
           ) : null}
 
           {loading || !summary || !analytics ? (
-            <div className="lg-admin-panel p-10 text-center text-sm text-[#96b3c4]">
-              Loading Super Admin Command Centre…
+            <div className="space-y-4" role="status" aria-label="Loading Super Admin Command Centre">
+              <div className="lg-admin-panel min-h-[188px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <div
+                    key={idx}
+                    className="lg-admin-panel min-h-[124px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none"
+                  />
+                ))}
+              </div>
+              <div className="lg-admin-panel min-h-[340px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
             </div>
           ) : activeSection === 'overview' ? (
             <div className="space-y-4">
@@ -336,6 +346,7 @@ export function AdminDashboardPage() {
           )}
         </main>
       </div>
+      <DashboardAssistantWidget />
     </div>
   );
 }

@@ -134,9 +134,17 @@ describe('Prompt 7 — Mission Viability Monitoring, Stale Detection, Alert Dedu
     ).rows[0]!.id;
     await db.query(
       `INSERT INTO hospital_bed_reservations (
-         tenant_id, ledger_id, hospital_id, department_id, care_mission_id, bed_category, status, expires_at
-       ) VALUES ($1,$2,$3,$4,$5,'ICU','RESERVED',$6)`,
-      [SEED_IDS.tenantDemo, ledId, SEED_IDS.hospRiverview, deptId, missionId, new Date(Date.now() - 5 * 60_000).toISOString()]
+         tenant_id, ledger_id, hospital_id, department_id, care_mission_id, bed_category, status, reserved_at, expires_at
+       ) VALUES ($1,$2,$3,$4,$5,'ICU','RESERVED',$6,$7)`,
+      [
+        SEED_IDS.tenantDemo,
+        ledId,
+        SEED_IDS.hospRiverview,
+        deptId,
+        missionId,
+        new Date(Date.now() - 15 * 60_000).toISOString(),
+        new Date(Date.now() - 5 * 60_000).toISOString(),
+      ]
     );
 
     // 3. Evaluate & persist TWICE -> alerts must deduplicate!

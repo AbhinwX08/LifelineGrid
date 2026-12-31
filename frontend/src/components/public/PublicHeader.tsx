@@ -7,6 +7,7 @@ import { BottomNavBar } from '../ui/bottom-nav-bar';
 import {
   isValidPublicSectionId,
   PUBLIC_BOTTOM_NAV_ITEMS,
+  PUBLIC_MOBILE_SECONDARY_LINKS,
   PUBLIC_NAV_LINKS,
   resolveScrollActiveSection,
   scrollToPublicSection,
@@ -116,11 +117,37 @@ export function PublicHeader() {
       }
 
       clickLockUntilRef.current = Date.now() + 900;
-      window.history.replaceState(null, '', `/#${id}`);
+      const nextHash = `#${id}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', `/${nextHash}`);
+      }
       scrollToPublicSection(id);
     },
     [navigate, pathname]
   );
+
+  // Sync active section & scroll position on browser back/forward hash navigation.
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const onHashOrPop = () => {
+      const targetId = window.location.hash.replace(/^#/, '');
+      if (isValidPublicSectionId(targetId)) {
+        setActiveSection(targetId);
+        clickLockUntilRef.current = Date.now() + 900;
+        scrollToPublicSection(targetId);
+      } else if (!targetId) {
+        setActiveSection('home');
+        clickLockUntilRef.current = Date.now() + 900;
+        scrollToPublicSection('home');
+      }
+    };
+    window.addEventListener('popstate', onHashOrPop);
+    window.addEventListener('hashchange', onHashOrPop);
+    return () => {
+      window.removeEventListener('popstate', onHashOrPop);
+      window.removeEventListener('hashchange', onHashOrPop);
+    };
+  }, [pathname]);
 
   const handleNavClick = useCallback(
     (e: MouseEvent<HTMLAnchorElement>, id: PublicNavSectionId) => {
@@ -211,6 +238,7 @@ export function PublicHeader() {
               onClick={() => setMobileOpen((p) => !p)}
               aria-label="Toggle site menu"
               aria-expanded={mobileOpen}
+              aria-controls="mobile-site-menu"
               className="cursor-pointer rounded-lg border border-[#17445b] bg-[#092337] p-2 text-[#eef7fc] lg:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
@@ -220,7 +248,11 @@ export function PublicHeader() {
 
         {/* Mobile menu */}
         {mobileOpen ? (
-          <nav aria-label="Mobile website navigation" className="border-t border-[#17445b] bg-[#041220] px-4 py-3 lg:hidden">
+          <nav
+            id="mobile-site-menu"
+            aria-label="Mobile website navigation"
+            className="border-t border-[#17445b] bg-[#041220] px-4 py-3 lg:hidden"
+          >
             <div className="flex flex-col gap-1">
               {PUBLIC_NAV_LINKS.map((link) => {
                 const active = pathname === '/' && activeSection === link.id;
@@ -240,6 +272,36 @@ export function PublicHeader() {
                   </a>
                 );
               })}
+
+              <div className="mt-2 grid grid-cols-2 gap-1 border-t border-[#17445b]/80 pt-2.5">
+                {PUBLIC_MOBILE_SECONDARY_LINKS.map((item) =>
+                  item.to.startsWith('/#') ? (
+                    <a
+                      key={item.to}
+                      href={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium text-[#a9c2d0] no-underline hover:bg-[#0d2b40] hover:text-[#eef7fc]"
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      state={
+                        item.to === '/trust' && pathname !== '/trust'
+                          ? { from: `${pathname}${hash}` }
+                          : undefined
+                      }
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium text-[#a9c2d0] no-underline hover:bg-[#0d2b40] hover:text-[#eef7fc]"
+                    >
+                      {item.label}
+                    </Link>
+                  )
+                )}
+              </div>
+
               <div className="mt-2 flex flex-wrap gap-2 border-t border-[#17445b] pt-3">
                 <Link
                   to="/intake"

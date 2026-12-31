@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 /* ============================================================================
  * Lifeline Grid — FlipLink (Adapted from @vaib215)
@@ -14,8 +14,13 @@ export interface FlipLinkProps {
 }
 
 export function FlipLink({ children, to, className }: FlipLinkProps) {
+  const location = useLocation();
   const letters = Array.from(children);
   const isHashOrExternal = to.startsWith('#') || to.startsWith('/#') || to.startsWith('http');
+  const linkState =
+    to === '/trust' && location.pathname !== '/trust'
+      ? { from: `${location.pathname}${location.hash}` }
+      : undefined;
 
   const inner = (
     <span className="relative inline-block overflow-hidden whitespace-nowrap leading-[1.35]">
@@ -56,7 +61,7 @@ export function FlipLink({ children, to, className }: FlipLinkProps) {
   }
 
   return (
-    <Link to={to} className={sharedClasses}>
+    <Link to={to} state={linkState} className={sharedClasses}>
       {inner}
     </Link>
   );

@@ -2,44 +2,11 @@ import { ArrowRight, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { FlipLink } from '../interactive/FlipLink';
+import { PUBLIC_FOOTER_COLUMNS } from './public-nav';
 
 function FooterHexLogo() {
   return <LifelineLogo size={32} />;
 }
-
-const FOOTER_COLUMNS = [
-  {
-    heading: 'Platform',
-    links: [
-      { label: 'Overview', to: '/' },
-      { label: 'How It Works', to: '/#ecosystem' },
-      { label: 'Workspaces', to: '/#workspace-showcase' },
-      { label: 'TRUSTNET', to: '/#trustnet' },
-    ],
-  },
-  {
-    heading: 'Workspaces',
-    links: [
-      { label: 'Patient', to: '/login?workspace=PATIENT' },
-      { label: 'Dispatcher', to: '/login?workspace=DISPATCHER' },
-      { label: 'Ambulance Crew', to: '/login?workspace=AMBULANCE' },
-      { label: 'Hospital', to: '/login?workspace=HOSPITAL' },
-      { label: 'Clinician', to: '/login?workspace=CLINICIAN' },
-      { label: 'Admin', to: '/login?workspace=ADMIN' },
-    ],
-  },
-  {
-    heading: 'Resources',
-    links: [
-      { label: 'Platform Features', to: '/#ecosystem' },
-      { label: 'Style Guide', to: '/style-guide' },
-      { label: 'Family Status', to: '/family-status' },
-      { label: 'Trust & FAQ', to: '/trust' },
-      { label: 'Public Stats', to: '/public-stats' },
-      { label: 'Contact', to: '/#contact' },
-    ],
-  },
-] as const;
 
 export function PublicFooter() {
   return (
@@ -78,11 +45,11 @@ export function PublicFooter() {
           </div>
         </div>
 
-        {/* 4-column structured navigation powered by FlipLink */}
+        {/* 4-column structured navigation powered by centralised config & FlipLink */}
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {FOOTER_COLUMNS.map((col) => (
+          {PUBLIC_FOOTER_COLUMNS.map((col) => (
             <nav key={col.heading} aria-label={`${col.heading} navigation`}>
-              <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#23c7b7]">
+              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#23c7b7]">
                 {col.heading}
               </h3>
               <ul className="mt-3 space-y-2.5">
@@ -96,7 +63,7 @@ export function PublicFooter() {
           ))}
 
           <div>
-            <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#23c7b7]">
+            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#23c7b7]">
               Legal &amp; Notice
             </h3>
             <p className="mt-3 text-xs leading-relaxed text-[#a9c2d0]">
@@ -111,7 +78,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#17445b]/60 pt-5 text-[11px] text-[#96b3c4]">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#17445b]/60 pt-5 text-[11px] text-[#96b3c4] lg:pr-36">
           <p className="font-display font-bold tracking-[0.16em] text-[#ddf5f1]">
             CONNECTED CARE. COORDINATED RESPONSE.
           </p>

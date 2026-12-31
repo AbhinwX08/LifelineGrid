@@ -182,6 +182,7 @@ export async function getDatabaseClient(): Promise<DatabaseClient | null> {
       max: env.DATABASE_POOL_MAX,
       connectionTimeoutMillis: env.DATABASE_CONNECT_TIMEOUT_MS,
       idleTimeoutMillis: 30_000,
+      statement_timeout: 30_000,
     });
     pgPool.on('error', (error: Error) => {
       logger.error({ err: error }, 'Unexpected error on idle PostgreSQL client');

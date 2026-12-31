@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import { HospitalEquipmentRosterPanel } from '../components/hospital/HospitalEquipmentRosterPanel';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
@@ -746,6 +747,7 @@ export function HospitalDashboardPage() {
           </div>
         </main>
       </div>
+      <DashboardAssistantWidget />
     </div>
   );
 }

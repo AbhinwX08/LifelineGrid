@@ -15,6 +15,8 @@ export interface HyperTextProps {
   triggerOnView?: boolean;
   /** Preserve original character casing instead of forcing uppercase. */
   preserveCase?: boolean;
+  /** Opt-in hover scramble (disabled by default to prevent hover lag and line-wrap jumps). */
+  triggerOnHover?: boolean;
 }
 
 const UPPER_ALPHABETS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -35,8 +37,10 @@ function isScramblable(char: string): boolean {
 
 /**
  * Hyper Text scramble-and-resolve transition adapted from @dillionverma (21st.dev).
- * Respects prefers-reduced-motion, preserves screen-reader semantics, keeps
- * punctuation/spaces stable, and avoids clipping font descenders.
+ * Prompt 6.3 fix: renders the settled heading as plain native text with zero
+ * `overflow: hidden` clipping wrapper and no doubled invisible sizing clone.
+ * During the brief scramble phase, characters render inline with `overflow-visible`
+ * so no characters, periods, or wrapped lines are ever cut off at any viewport.
  */
 export function HyperText({
   text,
@@ -50,15 +54,19 @@ export function HyperText({
   animateOnLoad = true,
   triggerOnView = false,
   preserveCase = false,
+  triggerOnHover = false,
 }: HyperTextProps) {
   const reducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLSpanElement | null>(null);
   const inView = useInView(containerRef, { once: true, amount: 0.4 });
   const [displayText, setDisplayText] = useState<string[]>(() => text.split(''));
+  const [isScrambling, setIsScrambling] = useState(false);
   const [runId, setRunId] = useState(0);
   const iterations = useRef(0);
   const hasPlayedOnView = useRef(false);
   const isFirstRender = useRef(true);
+
+  const formattedText = preserveCase ? text : text.toUpperCase();
 
   const triggerAnimation = useCallback(() => {
     if (reducedMotion) return;
@@ -68,12 +76,14 @@ export function HyperText({
 
   useEffect(() => {
     setDisplayText(text.split(''));
+    setIsScrambling(false);
     iterations.current = 0;
   }, [text]);
 
   useEffect(() => {
     if (reducedMotion) {
       setDisplayText(text.split(''));
+      setIsScrambling(false);
       return;
     }
 
@@ -87,6 +97,7 @@ export function HyperText({
   useEffect(() => {
     if (reducedMotion) {
       setDisplayText(text.split(''));
+      setIsScrambling(false);
       return;
     }
 
@@ -97,6 +108,7 @@ export function HyperText({
       }
     }
 
+    setIsScrambling(true);
     const totalLength = Math.max(text.length, 1);
     const stepMs = Math.max(16, duration / (totalLength * 5));
     const stepIncrement = Math.max(0.2, 0.2 * (stepMs / Math.max(1, duration / (totalLength * 5))));
@@ -114,34 +126,42 @@ export function HyperText({
         iterations.current += stepIncrement;
       } else {
         setDisplayText(text.split(''));
+        setIsScrambling(false);
         window.clearInterval(interval);
       }
     }, stepMs);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      setIsScrambling(false);
+    };
   }, [text, duration, runId, animateOnLoad, preserveCase, reducedMotion]);
 
   return (
     <span
       ref={containerRef}
       aria-label={text}
-      className={cn('inline-block cursor-default align-baseline', containerClassName)}
-      onMouseEnter={triggerAnimation}
+      className={cn('relative inline-block cursor-default align-baseline overflow-visible', containerClassName)}
+      onMouseEnter={triggerOnHover ? triggerAnimation : undefined}
     >
-      <span aria-hidden="true">
-        {displayText.map((letter, i) => (
-          <motion.span
-            key={i}
-            className={cn('inline-block whitespace-pre', className)}
-            variants={framerProps}
-            initial={reducedMotion ? false : 'initial'}
-            animate="animate"
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {preserveCase ? letter : letter.toUpperCase()}
-          </motion.span>
-        ))}
-      </span>
+      {isScrambling && !reducedMotion ? (
+        <span aria-hidden="true" className={cn('inline overflow-visible whitespace-pre-wrap', className)}>
+          {displayText.map((letter, i) => (
+            <motion.span
+              key={i}
+              className="inline-block whitespace-pre"
+              variants={framerProps}
+              initial="initial"
+              animate="animate"
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {preserveCase ? letter : letter.toUpperCase()}
+            </motion.span>
+          ))}
+        </span>
+      ) : (
+        <span className={cn('inline', className)}>{formattedText}</span>
+      )}
     </span>
   );
 }

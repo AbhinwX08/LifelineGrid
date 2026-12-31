@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
@@ -35,6 +36,7 @@ import { MissionOperationsPanel } from '../components/missions/MissionOperations
 import { MissionViabilityPanel } from '../components/missions/MissionViabilityPanel';
 import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
 import { DispatcherReferralPanel } from '../components/referrals/DispatcherReferralPanel';
+import { HospitalTrustHistoryCard } from '../components/hospital/HospitalTrustHistoryCard';
 import { TrustnetPassportPanel } from '../components/trustnet/TrustnetPassportPanel';
 import { useAuth } from '../context/AuthContext';
 import { apiGet } from '../services/http-client';
@@ -511,6 +513,29 @@ export function DispatcherDashboardPage() {
           {activeSection === 'hospitals' ? (
             <div className="lg-dispatch-subview-wrap space-y-5">
               <DispatcherReferralPanel />
+              {hospitals.length > 0 ? (
+                <section className="lg-dispatch-panel space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-sm font-bold text-[#eaf7fc]">
+                        Hospital Trust History (Read-Only)
+                      </h2>
+                      <p className="text-[11px] text-[#96b3c4]">
+                        Factual operational verification history authorized for dispatch review.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-3">
+                    {hospitals.slice(0, 3).map((h) => (
+                      <HospitalTrustHistoryCard
+                        key={h.id}
+                        hospitalId={h.id}
+                        passportStatus={h.trustnetState ?? null}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
               <TrustnetPassportPanel
                 entityFilter="HOSPITAL"
                 title="Hospital TRUSTNET Evidence Passports"
@@ -622,6 +647,7 @@ export function DispatcherDashboardPage() {
         onMarkAllRead={handleMarkAllNotifsRead}
         onNavigateTarget={handleNavigateNotificationTarget}
       />
+      <DashboardAssistantWidget />
     </div>
   );
 }

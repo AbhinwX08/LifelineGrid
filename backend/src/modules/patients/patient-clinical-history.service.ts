@@ -284,7 +284,7 @@ export async function assertCanAccessClinicalHistory(
     const mRes = await db.query<{ id: string }>(
       `SELECT id FROM care_missions
        WHERE tenant_id = $1 AND patient_profile_id = $2
-       ORDER BY (CASE WHEN current_state IN ('CLOSED','MISSION_COMPLETED','MISSION_CANCELLED') THEN 1 ELSE 0 END), created_at DESC
+       ORDER BY (CASE WHEN current_state IN ('CLOSED','CANCELLED','MISSION_COMPLETED','MISSION_CANCELLED') THEN 1 ELSE 0 END), created_at DESC
        LIMIT 1`,
       [principal.tenantId, patient.id]
     );

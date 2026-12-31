@@ -1,0 +1,166 @@
+/* ============================================================================
+ * Lifeline Grid — Six-Chatbot Luminous Obsidian Glass Design System
+ * Modeled directly on the approved reference visual specification.
+ * Strictly scoped via `.lg-chat-*` selectors (zero global leakage).
+ * ============================================================================ */
+
+.lg-chat-panel {
+  background:
+    radial-gradient(120% 52% at 50% 0%, rgba(var(--chat-glow-rgb), 0.14) 0%, transparent 56%),
+    radial-gradient(85% 28% at 50% 102%, rgba(var(--chat-glow-rgb), 0.22) 0%, transparent 62%),
+    linear-gradient(180deg, #062135 0%, #051524 44%, #030e1a 100%);
+  border: 1.5px solid rgba(var(--chat-glow-rgb), 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 245, 255, 0.28),
+    inset 0 -1px 0 rgba(var(--chat-glow-rgb), 0.42),
+    inset 0 0 28px rgba(var(--chat-glow-rgb), 0.08),
+    0 0 0 1px rgba(var(--chat-glow-rgb), 0.18),
+    0 0 38px -6px rgba(var(--chat-glow-rgb), 0.45),
+    0 32px 84px -18px rgba(0, 0, 0, 0.94);
+}
+
+.lg-chat-panel::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 23px;
+  border: 1px solid rgba(var(--chat-glow-rgb), 0.16);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lg-chat-launcher {
+  background:
+    radial-gradient(90% 120% at 22% 50%, rgba(var(--chat-glow-rgb), 0.20) 0%, transparent 68%),
+    linear-gradient(180deg, rgba(8, 34, 54, 0.97) 0%, rgba(4, 18, 32, 0.98) 100%);
+  border: 1.5px solid rgba(var(--chat-glow-rgb), 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 245, 255, 0.22),
+    0 0 26px -6px rgba(var(--chat-glow-rgb), 0.50),
+    0 14px 40px -10px rgba(0, 0, 0, 0.92);
+}
+
+.lg-chat-launcher:hover {
+  border-color: rgba(var(--chat-glow-rgb), 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(215, 248, 255, 0.34),
+    0 0 34px -4px rgba(var(--chat-glow-rgb), 0.68),
+    0 18px 44px -10px rgba(0, 0, 0, 0.96);
+}
+
+.lg-chat-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.lg-chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lg-chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(var(--chat-glow-rgb), 0.28);
+  border-radius: 9999px;
+}
+
+.lg-chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--chat-glow-rgb), 0.48);
+}
+
+.lg-chat-hero-stage {
+  background:
+    radial-gradient(56% 78% at 50% 42%, rgba(var(--chat-glow-rgb), 0.24) 0%, rgba(var(--chat-glow-rgb), 0.08) 42%, transparent 74%),
+    linear-gradient(180deg, rgba(6, 30, 48, 0.20) 0%, rgba(5, 23, 38, 0.65) 68%, #041322 100%);
+}
+
+.lg-chat-hero-portrait-mask {
+  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+}
+
+.lg-chat-glass-card {
+  background: linear-gradient(180deg, rgba(10, 34, 54, 0.78) 0%, rgba(6, 22, 38, 0.84) 100%);
+  border: 1px solid rgba(var(--chat-glow-rgb), 0.22);
+  box-shadow: inset 0 1px 0 rgba(210, 244, 255, 0.08);
+}
+
+.lg-chat-glass-card:hover {
+  background: linear-gradient(180deg, rgba(14, 48, 74, 0.88) 0%, rgba(8, 30, 50, 0.92) 100%);
+  border-color: rgba(var(--chat-glow-rgb), 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 248, 255, 0.16),
+    0 0 18px -6px rgba(var(--chat-glow-rgb), 0.35);
+}
+
+.lg-chat-speech-bubble {
+  background: linear-gradient(180deg, rgba(9, 36, 56, 0.86) 0%, rgba(6, 24, 40, 0.92) 100%);
+  border: 1px solid rgba(var(--chat-glow-rgb), 0.40);
+  box-shadow:
+    0 0 22px -6px rgba(var(--chat-glow-rgb), 0.32),
+    inset 0 1px 0 rgba(220, 248, 255, 0.16);
+}
+
+.lg-chat-icon-btn {
+  background: rgba(8, 31, 50, 0.72);
+  border: 1px solid rgba(170, 225, 245, 0.24);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.lg-chat-icon-btn:hover {
+  background: rgba(16, 56, 86, 0.86);
+  border-color: rgba(var(--chat-glow-rgb), 0.58);
+}
+
+.lg-chat-send-btn {
+  background: linear-gradient(135deg, #27d3f3 0%, #38bdf8 55%, #22d3ee 100%);
+  box-shadow:
+    0 0 22px -4px rgba(var(--chat-glow-rgb), 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.lg-chat-send-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 28px -2px rgba(var(--chat-glow-rgb), 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+@keyframes lgChatOpen {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lgChatFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.lg-chat-animate-open {
+  animation: lgChatOpen 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lg-chat-float-subtle {
+  animation: lgChatFloat 5.2s ease-in-out infinite;
+}
+
+/* Override global index.css form textarea styling strictly inside chat composer */
+.lg-chat-composer textarea {
+  font-family: var(--font-sans) !important;
+  font-size: 13.5px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-chat-animate-open,
+  .lg-chat-float-subtle {
+    animation: none !important;
+  }
+}

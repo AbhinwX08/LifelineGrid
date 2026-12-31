@@ -92,7 +92,7 @@ export function EntityInfoCard({
       </div>
 
       {/* Main row: elevated icon + entity label & value */}
-      <div className="flex min-w-0 items-center gap-3 pr-5">
+      <div className={cn('flex min-w-0 items-center gap-3', verified ? 'pr-11' : 'pr-5')}>
         <span
           className={cn(
             'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',

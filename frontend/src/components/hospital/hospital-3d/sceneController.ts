@@ -526,6 +526,11 @@ export function mountHospitalScene(
       }
     });
 
+    if (typeof document !== 'undefined' && document.hidden) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
     renderer.render(scene, camera);
     rafId = requestAnimationFrame(tick);
   };

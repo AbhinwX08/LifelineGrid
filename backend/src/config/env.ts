@@ -105,7 +105,38 @@ const EnvSchema = z.object({
   ALLOCATION_RELIABILITY_REVIEW_THRESHOLD_PCT: z.coerce.number().min(1).max(100).default(40),
   DEFAULT_PUBLIC_TENANT_CODE: z.string().trim().max(80).optional().default(''),
   DEFAULT_PUBLIC_JURISDICTION_CODE: z.string().trim().max(40).optional().default(''),
+  AI_PROVIDER: z
+    .enum(['grounded_local', 'openai_compatible', 'gemini', 'unconfigured'])
+    .default('grounded_local'),
+  AI_MODEL_ID: z.string().trim().max(120).optional().default(''),
+  AI_API_KEY: z.string().trim().optional().default(''),
+  AI_BASE_URL: z.string().trim().optional().default(''),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(4096).default(512),
+  AI_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.2),
+  AI_CONVERSATION_MAX_HISTORY: z.coerce.number().int().min(2).max(24).default(10),
 }).superRefine((data, ctx) => {
+  if (data.AI_PROVIDER === 'openai_compatible' && data.AI_BASE_URL) {
+    let validAiUrl = false;
+    try {
+      const parsed = new URL(data.AI_BASE_URL);
+      validAiUrl =
+        data.NODE_ENV === 'production'
+          ? parsed.protocol === 'https:' && parsed.hostname.length > 0
+          : (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+            parsed.hostname.length > 0;
+    } catch {
+      validAiUrl = false;
+    }
+    if (!validAiUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['AI_BASE_URL'],
+        message: 'AI_BASE_URL must be a valid http(s):// URL (https:// required in production).',
+      });
+    }
+  }
   if (data.REDIS_URL) {
     let validRedis = false;
     try {

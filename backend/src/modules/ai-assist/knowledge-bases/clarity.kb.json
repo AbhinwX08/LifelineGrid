@@ -1,0 +1,2002 @@
+[
+  {
+    "id": "CLARITY-001",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "What is the Clinician Dashboard intended for?",
+    "answer": "The blueprint does not define a Clinician Dashboard page. It does assign clinicians decision authority within their role and gives clinical governance a policy and safety-review function. Screens and actions should be confirmed by the project team.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "clinician",
+      "dashboard",
+      "intended",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-002",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "What can CLARITY help a clinician with?",
+    "answer": "Explaining coordination records, status labels, provenance and documented workflow boundaries. I do not diagnose, triage, prescribe, recommend treatment or select destinations.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "clarity",
+      "help",
+      "clinician",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-003",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Does Lifeline Grid provide clinical decision support?",
+    "answer": "No diagnosis or treatment logic is in scope. Eligibility recommendations concern coordination resources and remain subject to authorised humans.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "provide",
+      "clinical",
+      "decision",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-004",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Is the platform a certified medical device?",
+    "answer": "No. The blueprint states it is not a certified medical device or clinical protocol.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "platform",
+      "certified",
+      "medical",
+      "device",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-005",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Who keeps clinical decision authority?",
+    "answer": "The human clinician or dispatcher, each within their own role.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "keeps",
+      "clinical",
+      "decision",
+      "authority",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-006",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "What is the clinical governance team's role?",
+    "answer": "To approve policies and review safety incidents and decision patterns, supported by policy versioning, traceable decisions, exception reports and audits.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "clinical",
+      "governance",
+      "team",
+      "role",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-007",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Is a Care Mission a medical record?",
+    "answer": "It is an operational case record with minimum coordination information, not a full electronic health record.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "care",
+      "mission",
+      "medical",
+      "record",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-008",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Is there a clinician login in the prototype?",
+    "answer": "The recommended demo accounts name caller, dispatcher, operator, facility and admin views. A clinician account is not listed.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "clinician",
+      "login",
+      "prototype",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-009",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Role basics",
+    "subcategory": "Purpose and boundaries",
+    "difficulty": "Basic",
+    "question": "Where would a clinician's work fit in the workflow?",
+    "answer": "Around facility referral, direction on alternate destinations, transfer and handover, under approved protocols. The blueprint does not assign detailed clinician steps.",
+    "relevant_feature": "Clinician role (no page defined)",
+    "source": "Project blueprint, pp. 6, 19-20",
+    "safety_note": "CLARITY gives no clinical advice.",
+    "keywords": [
+      "where",
+      "clinician",
+      "work",
+      "fit",
+      "workflow",
+      "purpose and boundaries"
+    ]
+  },
+  {
+    "id": "CLARITY-010",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "What information can a Care Mission hold?",
+    "answer": "Identity, minimal incident facts, location context, participants, resource decisions, referral chain, journey events and audit.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "information",
+      "care",
+      "mission",
+      "hold",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-011",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "May a clinician view every mission?",
+    "answer": "No. Access should be scoped by role, organisation, jurisdiction and mission. Clinician-specific rights are not defined.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "may",
+      "clinician",
+      "view",
+      "every",
+      "mission",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-012",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "What are incident facts?",
+    "answer": "Minimum structured facts supplied by authorised intake. They are not an automated diagnosis.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "incident",
+      "facts",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-013",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "Can I treat incident facts as a clinical assessment?",
+    "answer": "No. They are coordination information. Rely on your own authorised assessment and clinical records.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "treat",
+      "incident",
+      "facts",
+      "clinical",
+      "assessment",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-014",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "What is the mission ID useful for?",
+    "answer": "It ties referral, journey and handover discussions to the same case history and reduces confusion between records.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "mission",
+      "useful",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-015",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "What participants can appear on a mission?",
+    "answer": "Caller or taker, dispatcher, operator or crew, facility and partner roles.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "participants",
+      "appear",
+      "mission",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-016",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "Which journey timestamps may be recorded?",
+    "answer": "Crew acceptance, en-route, arrival, pickup, destination and handover.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "journey",
+      "timestamps",
+      "may",
+      "recorded",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-017",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "Does the record contain vital signs?",
+    "answer": "The blueprint lists no vital-sign fields. Do not assume they are captured.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "record",
+      "contain",
+      "vital",
+      "signs",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-018",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Care Mission information",
+    "subcategory": "Permitted records",
+    "difficulty": "Basic",
+    "question": "Can clinical notes be added?",
+    "answer": "No clinician note feature is defined. Operator note summarisation is only an optional AI idea with human checking.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Access only what your role and mission allow.",
+    "keywords": [
+      "clinical",
+      "notes",
+      "added",
+      "permitted records"
+    ]
+  },
+  {
+    "id": "CLARITY-019",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "How should I read the event timeline?",
+    "answer": "Check each event's time, received time, actor, source and reason. The order of receipt may differ from the order of occurrence.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "read",
+      "event",
+      "timeline",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-020",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "What is the difference between event time and receipt time?",
+    "answer": "The first is when it happened and the second when the system got it. Delayed connectivity can separate them.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "difference",
+      "between",
+      "event",
+      "time",
+      "receipt",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-021",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "What is a correction event?",
+    "answer": "A new entry that rectifies an earlier one without destroying it, preserving accountability.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "correction",
+      "event",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-022",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "What does append-only mean?",
+    "answer": "History is added to rather than overwritten.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "append-only",
+      "mean",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-023",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "Does a missing event mean the step did not happen?",
+    "answer": "Not necessarily. It may be unrecorded, delayed or unsynced. Confirm directly if it matters.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "missing",
+      "event",
+      "mean",
+      "step",
+      "did",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-024",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Timelines",
+    "subcategory": "Reading events",
+    "difficulty": "Basic",
+    "question": "What does mission replay show?",
+    "answer": "A reconstruction of recorded events in order, useful for review. It cannot recover what was never recorded.",
+    "relevant_feature": "Mission timeline and replay",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "A timeline shows recorded events, not clinical findings.",
+    "keywords": [
+      "mission",
+      "replay",
+      "show",
+      "reading events"
+    ]
+  },
+  {
+    "id": "CLARITY-025",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Basic",
+    "question": "What does a referral record contain?",
+    "answer": "Mission, facility, requester, request time, response state, responder and conditions.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "referral",
+      "record",
+      "contain",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-026",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "How should pending be interpreted clinically?",
+    "answer": "Only as a coordination state: no decision is recorded. It says nothing about urgency or appropriateness.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "pending",
+      "interpreted",
+      "clinically",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-027",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "What does an accepted referral establish?",
+    "answer": "That an authorised facility response accepted the specific request, subject to stated conditions. It is not a guarantee of bed or outcome.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "accepted",
+      "referral",
+      "establish",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-028",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "How are declined and expired referrals handled?",
+    "answer": "Both need human-directed follow-up. A decline may carry a reason; expiry means no timely response.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "declined",
+      "expired",
+      "referrals",
+      "handled",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-029",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "What is a clarification request?",
+    "answer": "A facility asking for more information before deciding. It is not acceptance.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "clarification",
+      "request",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-030",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "What is handover acknowledgement?",
+    "answer": "The authorised receiving record that handover occurred, normally required for mission closure.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "handover",
+      "acknowledgement",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-031",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "Does the handover record replace clinical handover?",
+    "answer": "No. It is a coordination acknowledgement. Clinical communication follows your approved procedures.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "handover",
+      "record",
+      "replace",
+      "clinical",
+      "handover",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-032",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Referral and handover",
+    "subcategory": "Case-specific status",
+    "difficulty": "Intermediate",
+    "question": "Can a general capability listing support case acceptance?",
+    "answer": "No. Capability and acceptance are recorded separately.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Acceptance requires an authorised response.",
+    "keywords": [
+      "general",
+      "capability",
+      "listing",
+      "support",
+      "case",
+      "case-specific status"
+    ]
+  },
+  {
+    "id": "CLARITY-033",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "How is information provenance shown?",
+    "answer": "Through source organisation, source reference, verifier, verification time, evidence type, expiry and audit event.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "information",
+      "provenance",
+      "shown",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-034",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "What does \"verified current\" mean?",
+    "answer": "Evidence met the configured rule and is within its freshness window. It is not a judgement of clinical suitability.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "verified",
+      "current",
+      "mean",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-035",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "What does \"reported\" mean for a facility service?",
+    "answer": "A source states it is available, but required verification is incomplete.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "reported",
+      "mean",
+      "facility",
+      "service",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-036",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "How should stale information be treated?",
+    "answer": "As not current. Request refresh or human verification.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "stale",
+      "information",
+      "treated",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-037",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "What does \"unknown\" tell me?",
+    "answer": "There is no reliable current status. Availability must not be inferred.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "unknown",
+      "tell",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-038",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "What does \"suspended\" indicate?",
+    "answer": "The resource is explicitly unavailable or failed a required check.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "suspended",
+      "indicate",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-039",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "How can I tell recorded information from verified information?",
+    "answer": "A recorded entry shows someone submitted it. Verification state, verifier and timestamp show whether it was confirmed. Absence of those means do not treat it as verified.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "tell",
+      "recorded",
+      "information",
+      "verified",
+      "information",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-040",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "Why are freshness periods different across data?",
+    "answer": "Bed or service acceptance changes faster than a static facility profile or a certificate. Each data class needs its own policy.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "freshness",
+      "periods",
+      "different",
+      "across",
+      "data",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-041",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Provenance and freshness",
+    "subcategory": "Information quality",
+    "difficulty": "Intermediate",
+    "question": "Does provenance make information clinically correct?",
+    "answer": "No. It shows origin and verification, which helps judgement but does not replace it.",
+    "relevant_feature": "TRUSTNET",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Check source and time before relying on any status.",
+    "keywords": [
+      "provenance",
+      "make",
+      "information",
+      "clinically",
+      "correct",
+      "information quality"
+    ]
+  },
+  {
+    "id": "CLARITY-042",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Notifications and coordination",
+    "subcategory": "Communication",
+    "difficulty": "Intermediate",
+    "question": "What workflow notifications might clinicians receive?",
+    "answer": "No clinician notification set is defined. A partner-approved notification adapter is proposed.",
+    "relevant_feature": "Workflow notifications",
+    "source": "Project blueprint, pp. 12, 17-18",
+    "safety_note": "Urgent clinical communication should not depend on the app.",
+    "keywords": [
+      "workflow",
+      "notifications",
+      "might",
+      "clinicians",
+      "receive",
+      "communication"
+    ]
+  },
+  {
+    "id": "CLARITY-043",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Notifications and coordination",
+    "subcategory": "Communication",
+    "difficulty": "Intermediate",
+    "question": "Should I rely on the app for urgent handover messages?",
+    "answer": "No. Use approved direct communication; screens and sync can be delayed.",
+    "relevant_feature": "Workflow notifications",
+    "source": "Project blueprint, pp. 12, 17-18",
+    "safety_note": "Urgent clinical communication should not depend on the app.",
+    "keywords": [
+      "rely",
+      "app",
+      "urgent",
+      "handover",
+      "messages",
+      "communication"
+    ]
+  },
+  {
+    "id": "CLARITY-044",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Notifications and coordination",
+    "subcategory": "Communication",
+    "difficulty": "Intermediate",
+    "question": "What coordination role applies after a facility declines?",
+    "answer": "The dispatcher is notified and alternate referral follows under clinician or dispatcher direction. The system does not auto-select.",
+    "relevant_feature": "Workflow notifications",
+    "source": "Project blueprint, pp. 12, 17-18",
+    "safety_note": "Urgent clinical communication should not depend on the app.",
+    "keywords": [
+      "coordination",
+      "role",
+      "applies",
+      "after",
+      "facility",
+      "communication"
+    ]
+  },
+  {
+    "id": "CLARITY-045",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Notifications and coordination",
+    "subcategory": "Communication",
+    "difficulty": "Intermediate",
+    "question": "What if a referral has no response?",
+    "answer": "It stays pending or times out and goes through the approved contact tree. It is never labelled accepted.",
+    "relevant_feature": "Workflow notifications",
+    "source": "Project blueprint, pp. 12, 17-18",
+    "safety_note": "Urgent clinical communication should not depend on the app.",
+    "keywords": [
+      "referral",
+      "has",
+      "response",
+      "communication"
+    ]
+  },
+  {
+    "id": "CLARITY-046",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Notifications and coordination",
+    "subcategory": "Communication",
+    "difficulty": "Intermediate",
+    "question": "Can clinicians override a resource assignment?",
+    "answer": "The blueprint gives recorded assignment and override to the authorised dispatcher. It does not give clinicians that function.",
+    "relevant_feature": "Workflow notifications",
+    "source": "Project blueprint, pp. 12, 17-18",
+    "safety_note": "Urgent clinical communication should not depend on the app.",
+    "keywords": [
+      "clinicians",
+      "override",
+      "resource",
+      "assignment",
+      "communication"
+    ]
+  },
+  {
+    "id": "CLARITY-047",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "What privacy principle applies to access?",
+    "answer": "Least privilege and data minimisation, for a coordination purpose only.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "privacy",
+      "principle",
+      "applies",
+      "access",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-048",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "Is clinician access audited?",
+    "answer": "Access, decisions, exports and changes are meant to be in append-only audit history.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "clinician",
+      "access",
+      "audited",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-049",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "What if I need information I cannot see?",
+    "answer": "Request it through authorised clinical or administrative channels. Do not use another account.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "need",
+      "information",
+      "cannot",
+      "see",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-050",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "Are public views allowed to show diagnosis?",
+    "answer": "No. Public views must not show names, phone numbers, diagnosis or precise live location.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "public",
+      "views",
+      "allowed",
+      "show",
+      "diagnosis",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-051",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "How is consent handled with ABDM?",
+    "answer": "The cited ABDM exchange is consent-based. Lifeline Grid has no confirmed ABDM integration and would need approval and validation.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "consent",
+      "handled",
+      "abdm",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-052",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Privacy and access",
+    "subcategory": "Data protection",
+    "difficulty": "Intermediate",
+    "question": "Which law should a deployment check?",
+    "answer": "Current advice on the DPDP Act and Rules, sectoral health requirements, partner contracts and state permissions.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Follow least-privilege and legal duties.",
+    "keywords": [
+      "law",
+      "deployment",
+      "check",
+      "data protection"
+    ]
+  },
+  {
+    "id": "CLARITY-053",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "Are any clinical protocols documented in the blueprint?",
+    "answer": "No. It requires triage protocols to be supplied and approved by qualified clinical governance but provides none.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "any",
+      "clinical",
+      "protocols",
+      "documented",
+      "blueprint",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-054",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "Where does the capability requirement in matching come from?",
+    "answer": "An approved capability matrix with hard gates and partner verification. Its clinical content is not supplied.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "where",
+      "capability",
+      "requirement",
+      "matching",
+      "come",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-055",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "What does policy versioning support?",
+    "answer": "Knowing which approved policy applied when a decision was made. The versioning mechanism is not detailed.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "policy",
+      "versioning",
+      "support",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-056",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "Can AI decide whether a hospital is clinically appropriate?",
+    "answer": "No. This is explicitly prohibited for generative models.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "decide",
+      "whether",
+      "hospital",
+      "clinically",
+      "appropriate",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-057",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "What limits apply to AI summaries of notes?",
+    "answer": "Keep the source text, cite the original and require human checking before sharing.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "limits",
+      "apply",
+      "summaries",
+      "notes",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-058",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "Can duplicate detection merge two patients?",
+    "answer": "No. It only flags possible duplicates for authorised review.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "duplicate",
+      "detection",
+      "merge",
+      "two",
+      "patients",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-059",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "How are clinical overreach risks mitigated?",
+    "answer": "No diagnosis or treatment logic, clinical governance and human control.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "clinical",
+      "overreach",
+      "risks",
+      "mitigated",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-060",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Clinical governance",
+    "subcategory": "Protocols and policy",
+    "difficulty": "Intermediate",
+    "question": "What happens before a live pilot with clinical involvement?",
+    "answer": "Simulation and shadow mode, written approvals, clinical oversight, privacy and security review, incident response and fallback.",
+    "relevant_feature": "Safety governance",
+    "source": "Project blueprint, pp. 13-14, 19-20",
+    "safety_note": "Protocols come from qualified governance, not the platform.",
+    "keywords": [
+      "happens",
+      "before",
+      "live",
+      "pilot",
+      "clinical",
+      "protocols and policy"
+    ]
+  },
+  {
+    "id": "CLARITY-061",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "What does an audit entry document?",
+    "answer": "Actor, role, action, object, time, reason and before and after reference.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "audit",
+      "entry",
+      "document",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-062",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "What can a safety review examine?",
+    "answer": "Traceable decisions, overrides, exceptions, unresolved referrals and timing, using role-appropriate records.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "safety",
+      "review",
+      "examine",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-063",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "How is referral closure measured?",
+    "answer": "Referrals with an authorised final outcome and required handover record divided by referrals initiated.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "referral",
+      "closure",
+      "measured",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-064",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "Can the data show that patients did better?",
+    "answer": "Not by itself. Outcome or causal claims need independent, appropriately designed evaluation.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "data",
+      "show",
+      "patients",
+      "did",
+      "better",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-065",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "Which negative measures should be reviewed?",
+    "answer": "Incorrect recommendations, false availability, delays introduced and unresolved referrals.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "negative",
+      "measures",
+      "reviewed",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-066",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "How should AI modules be evaluated?",
+    "answer": "With held-out tests, regression tests, subgroup analysis and human adjudication.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "modules",
+      "evaluated",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-067",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "Why separate rural and metro results?",
+    "answer": "Network, location and referral conditions differ, and a combined figure can hide failures.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "separate",
+      "rural",
+      "metro",
+      "results",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-068",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Audit and evaluation",
+    "subcategory": "Documentation and review",
+    "difficulty": "Advanced",
+    "question": "How is re-identification risk reduced in review reports?",
+    "answer": "By using aggregates and minimum sample sizes and separating patient data from operational analytics.",
+    "relevant_feature": "Audit and analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Review for learning, not unsupported claims.",
+    "keywords": [
+      "re-identification",
+      "risk",
+      "reduced",
+      "review",
+      "reports",
+      "documentation and review"
+    ]
+  },
+  {
+    "id": "CLARITY-069",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Connectivity and limits",
+    "subcategory": "System behaviour",
+    "difficulty": "Advanced",
+    "question": "What happens during connectivity loss?",
+    "answer": "Non-critical updates can queue with visible sync state while urgent work uses phone, radio or manual procedures.",
+    "relevant_feature": "Resilience",
+    "source": "Project blueprint, pp. 12-13, 23",
+    "safety_note": "Missing connectivity must not delay care.",
+    "keywords": [
+      "happens",
+      "during",
+      "connectivity",
+      "loss",
+      "system behaviour"
+    ]
+  },
+  {
+    "id": "CLARITY-070",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Connectivity and limits",
+    "subcategory": "System behaviour",
+    "difficulty": "Advanced",
+    "question": "How are duplicate events prevented?",
+    "answer": "Idempotency keys and immutable event IDs. Testing should quantify duplicates and losses.",
+    "relevant_feature": "Resilience",
+    "source": "Project blueprint, pp. 12-13, 23",
+    "safety_note": "Missing connectivity must not delay care.",
+    "keywords": [
+      "duplicate",
+      "events",
+      "prevented",
+      "system behaviour"
+    ]
+  },
+  {
+    "id": "CLARITY-071",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Connectivity and limits",
+    "subcategory": "System behaviour",
+    "difficulty": "Advanced",
+    "question": "Is inter-facility transfer coordination available?",
+    "answer": "It is a future direction requiring clinical direction and authorised transport governance.",
+    "relevant_feature": "Resilience",
+    "source": "Project blueprint, pp. 12-13, 23",
+    "safety_note": "Missing connectivity must not delay care.",
+    "keywords": [
+      "inter-facility",
+      "transfer",
+      "coordination",
+      "available",
+      "system behaviour"
+    ]
+  },
+  {
+    "id": "CLARITY-072",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Connectivity and limits",
+    "subcategory": "System behaviour",
+    "difficulty": "Advanced",
+    "question": "Is follow-up after discharge supported?",
+    "answer": "Only consented follow-up or referral closure tracking is mentioned as future work; discharge features are not described.",
+    "relevant_feature": "Resilience",
+    "source": "Project blueprint, pp. 12-13, 23",
+    "safety_note": "Missing connectivity must not delay care.",
+    "keywords": [
+      "follow-up",
+      "after",
+      "discharge",
+      "supported",
+      "system behaviour"
+    ]
+  },
+  {
+    "id": "CLARITY-073",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Connectivity and limits",
+    "subcategory": "System behaviour",
+    "difficulty": "Advanced",
+    "question": "How should a clinician treat demo data?",
+    "answer": "As synthetic. It does not represent real patients, resources or capacity.",
+    "relevant_feature": "Resilience",
+    "source": "Project blueprint, pp. 12-13, 23",
+    "safety_note": "Missing connectivity must not delay care.",
+    "keywords": [
+      "clinician",
+      "treat",
+      "demo",
+      "data",
+      "system behaviour"
+    ]
+  },
+  {
+    "id": "CLARITY-074",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Coordination records",
+    "subcategory": "Resource decisions",
+    "difficulty": "Advanced",
+    "question": "What can a resource decision record tell a clinician?",
+    "answer": "Candidates considered, eligibility outcomes, reasons, ETA range, data freshness and the human decision, where your role permits access.",
+    "relevant_feature": "Eligibility and recommendation",
+    "source": "Project blueprint, pp. 11, 13-14",
+    "safety_note": "Recommendations are coordination support, not clinical advice.",
+    "keywords": [
+      "resource",
+      "decision",
+      "record",
+      "tell",
+      "clinician",
+      "resource decisions"
+    ]
+  },
+  {
+    "id": "CLARITY-075",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Coordination records",
+    "subcategory": "Resource decisions",
+    "difficulty": "Advanced",
+    "question": "What do exclusion reasons mean?",
+    "answer": "They state which configured gate failed, such as equipment or crew readiness. They are not judgements about the patient.",
+    "relevant_feature": "Eligibility and recommendation",
+    "source": "Project blueprint, pp. 11, 13-14",
+    "safety_note": "Recommendations are coordination support, not clinical advice.",
+    "keywords": [
+      "exclusion",
+      "reasons",
+      "mean",
+      "resource decisions"
+    ]
+  },
+  {
+    "id": "CLARITY-076",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Coordination records",
+    "subcategory": "Resource decisions",
+    "difficulty": "Advanced",
+    "question": "Is an ETA range suitable for clinical timing decisions?",
+    "answer": "Treat it as an uncertain estimate, simulated in the prototype. Confirm directly when timing matters and follow approved protocols.",
+    "relevant_feature": "Eligibility and recommendation",
+    "source": "Project blueprint, pp. 11, 13-14",
+    "safety_note": "Recommendations are coordination support, not clinical advice.",
+    "keywords": [
+      "eta",
+      "range",
+      "suitable",
+      "clinical",
+      "timing",
+      "resource decisions"
+    ]
+  },
+  {
+    "id": "CLARITY-077",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Coordination records",
+    "subcategory": "Resource decisions",
+    "difficulty": "Advanced",
+    "question": "Does coverage impact influence destination choice?",
+    "answer": "Coverage Guard concerns resource coverage before assignment and is shown to the dispatcher. It does not decide clinical destination.",
+    "relevant_feature": "Eligibility and recommendation",
+    "source": "Project blueprint, pp. 11, 13-14",
+    "safety_note": "Recommendations are coordination support, not clinical advice.",
+    "keywords": [
+      "coverage",
+      "impact",
+      "influence",
+      "destination",
+      "choice",
+      "resource decisions"
+    ]
+  },
+  {
+    "id": "CLARITY-078",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Coordination records",
+    "subcategory": "Resource decisions",
+    "difficulty": "Advanced",
+    "question": "Who may override a recommendation?",
+    "answer": "The authorised dispatcher for assignment, with a recorded reason. No clinician override function is defined.",
+    "relevant_feature": "Eligibility and recommendation",
+    "source": "Project blueprint, pp. 11, 13-14",
+    "safety_note": "Recommendations are coordination support, not clinical advice.",
+    "keywords": [
+      "may",
+      "override",
+      "recommendation",
+      "resource decisions"
+    ]
+  },
+  {
+    "id": "CLARITY-079",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "How does the platform relate to NAS 2026 guidance?",
+    "answer": "It aims to align with that national framework. The blueprint cautions that implementation may not be uniform across states or districts.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "platform",
+      "relate",
+      "nas",
+      "2026",
+      "guidance",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-080",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "Does Lifeline Grid exchange health records through ABDM?",
+    "answer": "Not currently. ABDM is a possible interoperability route requiring consent, approval, security audit and testing.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "exchange",
+      "health",
+      "records",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-081",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "Are the problem claims already proven?",
+    "answer": "No. Stale data, repeated calls and fragmented acknowledgement are hypotheses that must be validated locally.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "problem",
+      "claims",
+      "already",
+      "proven",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-082",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "What should a clinician tell partners during discovery?",
+    "answer": "Where referral delays occur, who owns the data, which systems are used and which workflows can be shared. These are listed validation questions.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "clinician",
+      "tell",
+      "partners",
+      "during",
+      "discovery",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-083",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "What is the purpose of shadow mode for clinical safety?",
+    "answer": "To compare suggestions with human decisions without controlling live dispatch, so unsafe cases can be identified and fixed first.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "purpose",
+      "shadow",
+      "mode",
+      "clinical",
+      "safety",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-084",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "Which multi-casualty rules does the platform apply?",
+    "answer": "None are supplied. Escalation for multi-casualty events must be defined by responsible authorities and clinical governance.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "multi-casualty",
+      "rules",
+      "platform",
+      "apply",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-085",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Ecosystem and evidence",
+    "subcategory": "Wider context",
+    "difficulty": "Advanced",
+    "question": "Who is responsible for incorrect information in a record?",
+    "answer": "The design records actor and source so it can be traced and corrected. Legal responsibility must be defined in partner agreements.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-8, 19",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "responsible",
+      "incorrect",
+      "information",
+      "record",
+      "wider context"
+    ]
+  },
+  {
+    "id": "CLARITY-086",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A facility status is stale while I am reviewing a referral. What can I do?",
+    "answer": "Treat it as unconfirmed, request a refresh or direct verification and base acceptance on the authorised response.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "facility",
+      "status",
+      "stale",
+      "while",
+      "reviewing",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-087",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A patient deteriorates during a pending referral. What does CLARITY say?",
+    "answer": "Act under your approved protocols and emergency channels without waiting for the platform. I give no treatment advice. Record coordination updates afterwards.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "patient",
+      "deteriorates",
+      "during",
+      "pending",
+      "referral",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-088",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "The record says accepted but the facility says otherwise. What should happen?",
+    "answer": "Confirm directly, inform the dispatcher and have the discrepancy corrected with an authorised event. Do not rely on the disputed status.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "record",
+      "says",
+      "accepted",
+      "but",
+      "facility",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-089",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A handover occurred but is not recorded. What should I do?",
+    "answer": "Complete clinical handover documentation and ask authorised receiving staff to record acknowledgement or a documented exception.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "handover",
+      "occurred",
+      "but",
+      "recorded",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-090",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "Two timeline events conflict. How do I interpret them?",
+    "answer": "Compare event and receipt times, actors and sources. Verify with them; do not assume the latest received is correct.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "two",
+      "timeline",
+      "events",
+      "conflict",
+      "interpret",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-091",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A conditionally accepted referral has an unclear condition. What next?",
+    "answer": "Seek clarification from the responding facility through approved channels and have the clarified position recorded.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "conditionally",
+      "accepted",
+      "referral",
+      "has",
+      "unclear",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-092",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "No clinician screen shows the referral I expect. What could explain it?",
+    "answer": "The clinician view is undefined, and access may be mission-scoped. Ask the dispatcher or administrator; do not borrow credentials.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "clinician",
+      "screen",
+      "shows",
+      "referral",
+      "expect",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-093",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A possible duplicate incident has different patient details. What should be done?",
+    "answer": "Keep records separate pending authorised human review.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "possible",
+      "duplicate",
+      "incident",
+      "has",
+      "different",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-094",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "An AI summary omits an important point from a note. What should I do?",
+    "answer": "Use the original source note, correct the summary before sharing and report the issue.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "summary",
+      "omits",
+      "important",
+      "point",
+      "note",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-095",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A blood requirement arises. Can the platform confirm stock?",
+    "answer": "No. A connector is only proposed. Use the authoritative blood service and your facility procedure.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "blood",
+      "requirement",
+      "arises",
+      "platform",
+      "confirm",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-096",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A colleague asks CLARITY which hospital is best. How should that be handled?",
+    "answer": "I cannot choose. I can explain recorded capability, freshness and acceptance states. The clinical decision follows approved protocols.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "colleague",
+      "asks",
+      "clarity",
+      "hospital",
+      "best",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-097",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "The network fails during handover. What is the fallback?",
+    "answer": "Communicate directly, record actual times and reconcile the event when connectivity returns.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "network",
+      "fails",
+      "during",
+      "handover",
+      "fallback",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-098",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A decline reason appears clinically questionable. Where should it go?",
+    "answer": "Arrange alternate care direction first, then raise it through clinical governance review.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "decline",
+      "reason",
+      "appears",
+      "clinically",
+      "questionable",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-099",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "A mission was closed with an exception. How can I review it?",
+    "answer": "Ask for the permitted audit record showing the exception, actor, time and reason. Exception approval rules are not specified.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "mission",
+      "was",
+      "closed",
+      "exception",
+      "review",
+      "clinician scenarios"
+    ]
+  },
+  {
+    "id": "CLARITY-100",
+    "chatbot": "CLARITY",
+    "dashboard": "Clinician",
+    "category": "Situations",
+    "subcategory": "Clinician scenarios",
+    "difficulty": "Scenario",
+    "question": "I see unrelated patient details. What is the right response?",
+    "answer": "Stop viewing, do not copy or share them and report a possible access failure through the incident process.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13, 19-20",
+    "safety_note": "Apply your clinical judgement and approved protocols; CLARITY advises only on the record.",
+    "keywords": [
+      "see",
+      "unrelated",
+      "patient",
+      "details",
+      "right",
+      "clinician scenarios"
+    ]
+  }
+]

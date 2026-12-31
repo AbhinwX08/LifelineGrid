@@ -28,6 +28,7 @@ import { adminGovernanceRouter } from '../modules/admin/admin-governance.routes.
 import { adminEcosystemRouter } from '../modules/admin/admin-ecosystem.routes.js';
 import { cliniciansRouter } from '../modules/clinicians/clinician.routes.js';
 import { aiAssistRouter } from '../modules/ai-assist/ai-assist.routes.js';
+import { chatbotsRouter } from '../modules/ai-assist/chatbots.routes.js';
 import { commandCentreRouter } from '../modules/command-centre/command-centre.routes.js';
 import { coordinationRouter } from '../modules/coordination/clinical-coordination.routes.js';
 import { eventsRouter } from '../modules/events/events.routes.js';
@@ -87,6 +88,7 @@ v1Router.use('/missions/:missionId/referral-timeline', missionReferralTimelineRo
 v1Router.use('/missions/:missionId/viability', missionViabilityRouter);
 v1Router.use('/viability', viabilityMonitoringRouter);
 v1Router.use('/ai-assist', aiAssistRouter);
+v1Router.use('/chatbots', chatbotsRouter);
 v1Router.use('/offline-sync', offlineSyncRouter);
 v1Router.use('/missions', missionsRouter);
 v1Router.use('/public/family', publicFamilyRouter);

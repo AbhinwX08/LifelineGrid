@@ -17,12 +17,15 @@ export interface LivenessPayload {
   uptimeSeconds: number;
 }
 
+export type PublicDatabaseHealth = Omit<DatabaseHealth, 'target'>;
+export type PublicRateLimitStorageHealth = Omit<RateLimitStorageHealth, 'keyPrefix'>;
+
 export interface ReadinessPayload {
   status: 'ready' | 'degraded' | 'foundation_only';
   service: string;
   phase: string;
-  database: DatabaseHealth;
-  rateLimiting: RateLimitStorageHealth;
+  database: PublicDatabaseHealth;
+  rateLimiting: PublicRateLimitStorageHealth;
   eventDistribution: EventDistributionHealth;
   integrations: {
     mapProvider: string;
@@ -66,12 +69,15 @@ export async function getReadinessStatus(): Promise<ReadinessPayload> {
     status = 'degraded';
   }
 
+  const { target: _redactedTarget, ...publicDatabase } = database;
+  const { keyPrefix: _redactedKeyPrefix, ...publicRateLimiting } = rateLimiting;
+
   return {
     status,
     service: 'lifeline-grid-api',
     phase: 'prompt-15-staging-hardened',
-    database,
-    rateLimiting,
+    database: publicDatabase,
+    rateLimiting: publicRateLimiting,
     eventDistribution,
     integrations: {
       mapProvider: env.MAP_PROVIDER_MODE,

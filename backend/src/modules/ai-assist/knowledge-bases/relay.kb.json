@@ -1,0 +1,1985 @@
+[
+  {
+    "id": "RELAY-001",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the Ambulance Crew Dashboard for?",
+    "answer": "It is the crew and operator view for accepting or declining assignments, confirming shift and readiness, and updating mission stages. The blueprint proposes it; the prototype uses synthetic data.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "ambulance",
+      "crew",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-002",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Which core actions does the crew view offer?",
+    "answer": "Accept or decline an assignment, confirm shift and readiness, and update the mission stage. Exact button names and screen layout are not specified.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "core",
+      "actions",
+      "crew",
+      "view",
+      "offer",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-003",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Who uses this dashboard?",
+    "answer": "Authorised ambulance crew members and ambulance operators, within their organisation and assigned missions.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "uses",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-004",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What can RELAY help with?",
+    "answer": "Explaining statuses, steps and sync messages. I do not create assignment details, assign missions or give medical direction.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "relay",
+      "help",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-005",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Is this the official 108 crew app?",
+    "answer": "No. No 108 integration is confirmed. Follow your organisation's official procedures for live operations.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "official",
+      "108",
+      "crew",
+      "app",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-006",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Does the prototype send real jobs to real crews?",
+    "answer": "No. It uses synthetic records and simulated events and must not contact or dispatch real ambulances.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "prototype",
+      "send",
+      "real",
+      "jobs",
+      "real",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-007",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Which states should the crew view show?",
+    "answer": "Pending assignment, accepted, en route, arrived, transporting and offline.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "states",
+      "crew",
+      "view",
+      "show",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-008",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Can the dashboard work on a phone?",
+    "answer": "A responsive progressive web app is recommended. Supported devices are not specified, so check with your operator.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "dashboard",
+      "work",
+      "phone",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-009",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What should screens do during urgent work?",
+    "answer": "The design calls for large clear controls and low cognitive load, plus loading, stale, offline, error and retry states.",
+    "relevant_feature": "Crew / operator view",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Crew actions are limited to authorised assignments.",
+    "keywords": [
+      "screens",
+      "during",
+      "urgent",
+      "work",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "RELAY-010",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "What assignment information can I see?",
+    "answer": "The details you are authorised to receive for that assignment. The blueprint does not list the exact fields, and it does not grant access to the whole case.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "assignment",
+      "information",
+      "see",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-011",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "Where does an assignment come from?",
+    "answer": "An authorised dispatcher chooses and records it, after eligibility checks. The software does not assign by itself.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "where",
+      "assignment",
+      "come",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-012",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "What is an assignment acknowledgement?",
+    "answer": "Your recorded response confirming you accept or decline. It tells the dispatcher whether the resource is actually taking the task.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "assignment",
+      "acknowledgement",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-013",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "Is an assignment accepted if I have only opened it?",
+    "answer": "Do not assume so. Acceptance should be an explicit recorded response. Submit it through the accept action.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "assignment",
+      "accepted",
+      "have",
+      "only",
+      "opened",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-014",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "How is an assignment identified?",
+    "answer": "By the Care Mission ID, which links your task to the same event history other permitted roles use.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "assignment",
+      "identified",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-015",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "Why can't I browse other crews' jobs?",
+    "answer": "Access is least-privilege and mission-scoped. You see what your own assignment requires.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "browse",
+      "other",
+      "crews",
+      "jobs",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-016",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Assignments",
+    "subcategory": "Receiving work",
+    "difficulty": "Basic",
+    "question": "May I decline an assignment?",
+    "answer": "Yes, the workflow includes decline. Follow your organisation's rules and give a reason where asked so the dispatcher can act quickly.",
+    "relevant_feature": "Assignment details",
+    "source": "Project blueprint, pp. 6, 11",
+    "safety_note": "Use only details shown to you by authorised sources.",
+    "keywords": [
+      "may",
+      "decline",
+      "assignment",
+      "receiving work"
+    ]
+  },
+  {
+    "id": "RELAY-017",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "Which journey events can be recorded?",
+    "answer": "Crew acceptance, en-route, arrival, pickup, destination and handover timestamps.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "journey",
+      "events",
+      "recorded",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-018",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "When should I mark en route?",
+    "answer": "When the crew has actually set off. Do not mark it in advance to show progress.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "mark",
+      "route",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-019",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "When should arrival be recorded?",
+    "answer": "When you have actually arrived at the relevant point. Confirm which location your organisation means; the blueprint does not define it further.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "arrival",
+      "recorded",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-020",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "What does the pickup stage record?",
+    "answer": "That pickup took place and when. It records a journey event, not clinical findings.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "pickup",
+      "stage",
+      "record",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-021",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "What is meant by transporting?",
+    "answer": "The crew view state showing the journey towards the destination is in progress. The destination follows authorised direction.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "meant",
+      "transporting",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-022",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "How does handover appear in my workflow?",
+    "answer": "It is the final journey step, requiring acknowledgement by the receiving side before the mission can normally close.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "handover",
+      "appear",
+      "workflow",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-023",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "Can I close a mission myself after drop-off?",
+    "answer": "Do not assume that. Closure needs the required handover or closure acknowledgement or a documented exception. Closure permissions are not specified.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "close",
+      "mission",
+      "myself",
+      "after",
+      "drop-off",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-024",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "Why do accurate stage times matter?",
+    "answer": "They keep the dispatcher and facility informed and support the audit and timing analysis.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "accurate",
+      "stage",
+      "times",
+      "matter",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-025",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Journey stages",
+    "subcategory": "Stage updates",
+    "difficulty": "Basic",
+    "question": "Should notes contain a diagnosis?",
+    "answer": "The platform performs no diagnosis and collects minimum coordination data. Clinical documentation follows your own approved procedures.",
+    "relevant_feature": "Journey events",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record what has actually happened.",
+    "keywords": [
+      "notes",
+      "contain",
+      "diagnosis",
+      "stage updates"
+    ]
+  },
+  {
+    "id": "RELAY-026",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "Why must crew readiness be confirmed?",
+    "answer": "Crew readiness is a hard eligibility gate. Required crew should be on duty and confirmed for the resource to qualify.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "must",
+      "crew",
+      "readiness",
+      "confirmed",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-027",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "What is equipment readiness?",
+    "answer": "A required checklist that is current and passed. If not, the unit is excluded for incompatible cases.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "equipment",
+      "readiness",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-028",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "What evidence can show a crew is on shift?",
+    "answer": "A crew shift confirmation is one listed evidence type, recorded with source, verifier and time.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "evidence",
+      "show",
+      "crew",
+      "shift",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-029",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "How long does my readiness confirmation stay fresh?",
+    "answer": "For a configured period set by data type and partner. No number is given in the blueprint.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "long",
+      "readiness",
+      "confirmation",
+      "stay",
+      "fresh",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-030",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "What if my readiness becomes stale?",
+    "answer": "It should not be shown as current. You or your operator may need to reconfirm, or the unit may be excluded from recommendations.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "readiness",
+      "becomes",
+      "stale",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-031",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "Does a vehicle certificate expire on the same cycle as duty status?",
+    "answer": "No. Different data change at different rates and have separate freshness policies.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "vehicle",
+      "certificate",
+      "expire",
+      "same",
+      "cycle",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-032",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "Who verifies our readiness?",
+    "answer": "A role or partner identity named as verifier. Which person does this is set by the partner.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "verifies",
+      "our",
+      "readiness",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-033",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "What does \"suspended\" mean for my unit?",
+    "answer": "It is explicitly unavailable or failed a required check, and is excluded according to policy. Raise it with your operator.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "suspended",
+      "mean",
+      "unit",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-034",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "What if a piece of equipment fails mid-shift?",
+    "answer": "Report it through your procedure and update status so records do not show you as ready. Do not leave an old passed checklist representing current condition.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "piece",
+      "equipment",
+      "fails",
+      "mid-shift",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-035",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "How does \"reported\" affect my unit?",
+    "answer": "Your availability is claimed but not fully verified. It is shown with a warning until verification is complete.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "reported",
+      "affect",
+      "unit",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-036",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Readiness",
+    "subcategory": "Duty and equipment",
+    "difficulty": "Intermediate",
+    "question": "Can I mark myself verified?",
+    "answer": "The blueprint does not say crews can self-verify. Verification follows the partner's policy for that resource type.",
+    "relevant_feature": "Resource readiness",
+    "source": "Project blueprint, pp. 10, 13-14",
+    "safety_note": "Confirm only what you have actually checked.",
+    "keywords": [
+      "mark",
+      "myself",
+      "verified",
+      "duty and equipment"
+    ]
+  },
+  {
+    "id": "RELAY-037",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "What does offline mean on my screen?",
+    "answer": "The app cannot reach the shared system. Updates may not be visible to the dispatcher.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "offline",
+      "mean",
+      "screen",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-038",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "What happens to updates made while offline?",
+    "answer": "Non-critical updates can queue locally and sync later, marked unsynced with their original event time.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "happens",
+      "updates",
+      "made",
+      "while",
+      "offline",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-039",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "Should critical messages wait in the queue?",
+    "answer": "No. Use phone, radio or your manual procedure. Critical dispatch must not wait for sync.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "critical",
+      "messages",
+      "wait",
+      "queue",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-040",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "How do I know an update reached the system?",
+    "answer": "Look for visible sync state. If it still shows unsynced, do not assume others have it.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "know",
+      "update",
+      "reached",
+      "system",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-041",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "What is the difference between event time and received time?",
+    "answer": "Event time is when it happened. Received time is when the server got it. They can differ after poor coverage.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "difference",
+      "between",
+      "event",
+      "time",
+      "received",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-042",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "Will resending after reconnect create duplicates?",
+    "answer": "Idempotency keys are designed to prevent it. Check the timeline and report any duplicate.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "resending",
+      "after",
+      "reconnect",
+      "create",
+      "duplicates",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-043",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "What if GPS is unavailable?",
+    "answer": "Location shows as unavailable or low confidence. Use landmarks, voice confirmation and operator correction.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "gps",
+      "unavailable",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-044",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Connectivity",
+    "subcategory": "Offline and sync",
+    "difficulty": "Intermediate",
+    "question": "Can the app send SMS or radio messages?",
+    "answer": "Partner voice, SMS or radio procedures are mentioned where supported. No specific built-in channel is confirmed.",
+    "relevant_feature": "Journey and sync manager",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Phone or radio comes first for urgent news.",
+    "keywords": [
+      "app",
+      "send",
+      "sms",
+      "radio",
+      "messages",
+      "offline and sync"
+    ]
+  },
+  {
+    "id": "RELAY-045",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "How will I hear about assignment changes?",
+    "answer": "A notification adapter using partner-approved channels is proposed. Alert types and sounds are not specified, so also follow dispatcher radio or phone instructions.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "hear",
+      "assignment",
+      "changes",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-046",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "Can I see my mission's event history?",
+    "answer": "You may see events permitted for your role. The exact crew view of history is not specified.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "see",
+      "mission",
+      "event",
+      "history",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-047",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "How do I fix a wrong stage update?",
+    "answer": "Report it and use a permitted correction. The design adds a correction event and keeps the original.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "fix",
+      "wrong",
+      "stage",
+      "update",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-048",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "What is recorded when I act?",
+    "answer": "Actor, action, timestamp, source and, for important decisions, reason.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "recorded",
+      "act",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-049",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "What if I receive two versions of an assignment?",
+    "answer": "Confirm the current one with the dispatcher by approved means before acting, and check mission ID and times.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "receive",
+      "two",
+      "versions",
+      "assignment",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-050",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "Are facility decisions my responsibility?",
+    "answer": "No. Facility acceptance is recorded by authorised facility staff, and destination direction follows authorised dispatcher or clinical roles.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "facility",
+      "decisions",
+      "responsibility",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-051",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Changes and history",
+    "subcategory": "Notifications and audit",
+    "difficulty": "Intermediate",
+    "question": "Can a destination be assumed from a facility profile?",
+    "answer": "No. Capability does not prove acceptance. Wait for authorised confirmation and direction.",
+    "relevant_feature": "Event history",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "History is corrected, not erased.",
+    "keywords": [
+      "destination",
+      "assumed",
+      "facility",
+      "profile",
+      "notifications and audit"
+    ]
+  },
+  {
+    "id": "RELAY-052",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Security and privacy",
+    "subcategory": "Access and data",
+    "difficulty": "Intermediate",
+    "question": "May crew members share one login?",
+    "answer": "No shared production accounts are expected. Each person needs strong authentication so actions are attributable.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share credentials.",
+    "keywords": [
+      "may",
+      "crew",
+      "members",
+      "share",
+      "one",
+      "access and data"
+    ]
+  },
+  {
+    "id": "RELAY-053",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Security and privacy",
+    "subcategory": "Access and data",
+    "difficulty": "Intermediate",
+    "question": "What privacy rules apply to assignment details?",
+    "answer": "Use them only for the mission, share only with authorised people and do not post them publicly. Legal duties must be confirmed with your organisation.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share credentials.",
+    "keywords": [
+      "privacy",
+      "rules",
+      "apply",
+      "assignment",
+      "details",
+      "access and data"
+    ]
+  },
+  {
+    "id": "RELAY-054",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Security and privacy",
+    "subcategory": "Access and data",
+    "difficulty": "Intermediate",
+    "question": "Can I photograph the screen for a group chat?",
+    "answer": "Do not. It could expose restricted information outside role-based access.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share credentials.",
+    "keywords": [
+      "photograph",
+      "screen",
+      "group",
+      "chat",
+      "access and data"
+    ]
+  },
+  {
+    "id": "RELAY-055",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Security and privacy",
+    "subcategory": "Access and data",
+    "difficulty": "Intermediate",
+    "question": "Is my live location public?",
+    "answer": "Public views must not show precise live ambulance location. Who within partners can see it, and location retention, need partner definition.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share credentials.",
+    "keywords": [
+      "live",
+      "location",
+      "public",
+      "access and data"
+    ]
+  },
+  {
+    "id": "RELAY-056",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Security and privacy",
+    "subcategory": "Access and data",
+    "difficulty": "Intermediate",
+    "question": "What should I do if a device is lost?",
+    "answer": "Report it immediately to your operator or administrator. The blueprint lists incident response but no device procedure.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share credentials.",
+    "keywords": [
+      "device",
+      "lost",
+      "access and data"
+    ]
+  },
+  {
+    "id": "RELAY-057",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Performance",
+    "subcategory": "Measurement",
+    "difficulty": "Intermediate",
+    "question": "Are crew response times measured?",
+    "answer": "Assignment acknowledgement and journey durations are proposed measures, broken down by stage and area.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Metrics are for improvement, not blame.",
+    "keywords": [
+      "crew",
+      "response",
+      "times",
+      "measured",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RELAY-058",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Performance",
+    "subcategory": "Measurement",
+    "difficulty": "Intermediate",
+    "question": "Can payment change which unit is picked?",
+    "answer": "No. The proposed safeguards exclude pay-to-play ranking.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Metrics are for improvement, not blame.",
+    "keywords": [
+      "payment",
+      "change",
+      "unit",
+      "picked",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RELAY-059",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Performance",
+    "subcategory": "Measurement",
+    "difficulty": "Intermediate",
+    "question": "Why might an override choose another crew?",
+    "answer": "A dispatcher may override with a recorded reason. It is not automatically a judgement about your crew.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Metrics are for improvement, not blame.",
+    "keywords": [
+      "might",
+      "override",
+      "choose",
+      "another",
+      "crew",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RELAY-060",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Performance",
+    "subcategory": "Measurement",
+    "difficulty": "Intermediate",
+    "question": "What is shadow mode for crews?",
+    "answer": "A future pilot stage comparing suggestions beside existing operations without controlling live dispatch.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Metrics are for improvement, not blame.",
+    "keywords": [
+      "shadow",
+      "mode",
+      "crews",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RELAY-061",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Performance",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "How is offline recovery tested?",
+    "answer": "By simulating network loss and checking queued non-critical events sync without loss or duplication.",
+    "relevant_feature": "Analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Metrics are for improvement, not blame.",
+    "keywords": [
+      "offline",
+      "recovery",
+      "tested",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RELAY-062",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Data responsibility",
+    "subcategory": "Accuracy",
+    "difficulty": "Advanced",
+    "question": "Who is responsible for update accuracy?",
+    "answer": "Whoever submits it, under the operator's rules. Each update carries actor and source.",
+    "relevant_feature": "Provenance",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Accurate records protect the next decision.",
+    "keywords": [
+      "responsible",
+      "update",
+      "accuracy",
+      "accuracy"
+    ]
+  },
+  {
+    "id": "RELAY-063",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Data responsibility",
+    "subcategory": "Accuracy",
+    "difficulty": "Advanced",
+    "question": "Why record the source of my status?",
+    "answer": "So others can see where a claim came from and how much to rely on it.",
+    "relevant_feature": "Provenance",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Accurate records protect the next decision.",
+    "keywords": [
+      "record",
+      "source",
+      "status",
+      "accuracy"
+    ]
+  },
+  {
+    "id": "RELAY-064",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Data responsibility",
+    "subcategory": "Accuracy",
+    "difficulty": "Advanced",
+    "question": "Should I backdate an update I forgot?",
+    "answer": "Do not invent times. Use the permitted correction or late entry with the true event time; received time will show when it was sent. The exact procedure is not specified.",
+    "relevant_feature": "Provenance",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Accurate records protect the next decision.",
+    "keywords": [
+      "backdate",
+      "update",
+      "forgot",
+      "accuracy"
+    ]
+  },
+  {
+    "id": "RELAY-065",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Data responsibility",
+    "subcategory": "Accuracy",
+    "difficulty": "Advanced",
+    "question": "What if the system shows me available when I am not?",
+    "answer": "Correct it at once through your readiness function and tell the dispatcher. An old marker can mislead assignment.",
+    "relevant_feature": "Provenance",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Accurate records protect the next decision.",
+    "keywords": [
+      "system",
+      "shows",
+      "available",
+      "accuracy"
+    ]
+  },
+  {
+    "id": "RELAY-066",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Data responsibility",
+    "subcategory": "Accuracy",
+    "difficulty": "Advanced",
+    "question": "Does a map marker prove our readiness?",
+    "answer": "No. Readiness needs evidence with verifier and timestamp.",
+    "relevant_feature": "Provenance",
+    "source": "Project blueprint, pp. 10, 16",
+    "safety_note": "Accurate records protect the next decision.",
+    "keywords": [
+      "map",
+      "marker",
+      "prove",
+      "our",
+      "readiness",
+      "accuracy"
+    ]
+  },
+  {
+    "id": "RELAY-067",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "How does the Care Mission help a crew?",
+    "answer": "It keeps your assignment, stage updates and handover on one shared event history, so the dispatcher and facility work from the same record instead of separate, untraceable calls.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "care",
+      "mission",
+      "help",
+      "crew",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-068",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "What happens before a job is offered to my unit?",
+    "answer": "Records are checked for provenance and freshness, hard eligibility gates are applied, options are explained and an authorised dispatcher records the choice. Then you accept or decline.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "happens",
+      "before",
+      "job",
+      "offered",
+      "unit",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-069",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "Why was a nearer crew passed over in favour of mine?",
+    "answer": "A closer unit may have failed a gate such as category, crew, equipment, authority, service area or duty state. Only eligible units are ranked. Ask the dispatcher if you need the recorded reason.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "was",
+      "nearer",
+      "crew",
+      "passed",
+      "over",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-070",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "Does a coverage warning affect my assignment?",
+    "answer": "It alerts the dispatcher that sending a scarce unit could leave a zone short. It does not cancel your job. Continue according to the recorded assignment and dispatcher instruction.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "coverage",
+      "warning",
+      "affect",
+      "assignment",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-071",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "What is a multiple-attempt mission?",
+    "answer": "One mission can contain several resource or referral attempts. If another crew declined earlier, your attempt is added to the same record rather than starting an unrelated case.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "multiple-attempt",
+      "mission",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-072",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Care Mission for crews",
+    "subcategory": "Shared workflow",
+    "difficulty": "Advanced",
+    "question": "How should an inter-facility transfer be treated?",
+    "answer": "Coordination of sending facility, receiving facility, transport and handover is listed as a future direction needing clinical direction and authorised transport governance. Do not assume a transfer module exists.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Your view is limited to your role.",
+    "keywords": [
+      "inter-facility",
+      "transfer",
+      "treated",
+      "shared workflow"
+    ]
+  },
+  {
+    "id": "RELAY-073",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "What happens if another user changed the mission before my update?",
+    "answer": "Version checking is designed to stop a silent overwrite. Refresh, review the current record and submit again only if your update still applies.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "happens",
+      "another",
+      "user",
+      "changed",
+      "mission",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-074",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "What should I do after an error message on an update?",
+    "answer": "Read whether it can be retried. Check the timeline first to see if the action was already recorded, and relay anything urgent by voice.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "after",
+      "error",
+      "message",
+      "update",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-075",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Which details travel with each status update?",
+    "answer": "Actor, source, event time and a unique idempotency key, tied to the mission and limited by your permissions.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "details",
+      "travel",
+      "each",
+      "status",
+      "update",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-076",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "How are queued events sent after reconnecting?",
+    "answer": "The API design includes POST /sync/events for submitting queued partner events with idempotency keys. Crews would not normally call it directly.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "queued",
+      "events",
+      "sent",
+      "after",
+      "reconnecting",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-077",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Why might the dispatcher see my update late?",
+    "answer": "Weak signal or a queued submission can delay receipt. The record keeps your event time and the later received time, so tell the dispatcher urgent changes by radio or phone.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "might",
+      "dispatcher",
+      "see",
+      "update",
+      "late",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-078",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Is the offline queue guaranteed to lose nothing?",
+    "answer": "No guarantee is made. Event loss and duplication are things the blueprint says must be tested. Check important updates after reconnecting.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "offline",
+      "queue",
+      "guaranteed",
+      "lose",
+      "nothing",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-079",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Can AI write or send my stage updates?",
+    "answer": "No such feature is described. AI may optionally summarise operator notes with human checking; it has no dispatch authority.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "write",
+      "send",
+      "stage",
+      "updates",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-080",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Are voice commands supported?",
+    "answer": "The blueprint does not specify voice commands. Treat them as not available unless the project team confirms otherwise.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "voice",
+      "commands",
+      "supported",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-081",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Can the dashboard navigate the route for me?",
+    "answer": "Road-network ETA ranges are proposed, but turn-by-turn navigation is not specified. Use your approved navigation method.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "dashboard",
+      "navigate",
+      "route",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-082",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Can the platform control traffic signals for us?",
+    "answer": "No. Direct traffic-signal control is explicitly out of scope.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "platform",
+      "control",
+      "traffic",
+      "signals",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-083",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "How do I report a safety incident about the workflow?",
+    "answer": "A governance or quality team reviews safety incidents, but no crew reporting screen is specified. Use your organisation's incident procedure.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "report",
+      "safety",
+      "incident",
+      "workflow",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-084",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Where do I get training on the dashboard?",
+    "answer": "The roadmap expects trained operators for a limited pilot, and implementation partners may offer training. No current course or manual is specified.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "where",
+      "get",
+      "training",
+      "dashboard",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-085",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Update reliability",
+    "subcategory": "Safe writing and errors",
+    "difficulty": "Advanced",
+    "question": "Which updates matter for the coordination metrics?",
+    "answer": "Acknowledgement, arrival, pickup and handover timestamps support stage-duration reporting. Missing timestamps are themselves measured.",
+    "relevant_feature": "API design rules",
+    "source": "Project blueprint, p. 17",
+    "safety_note": "Do not force repeated writes.",
+    "keywords": [
+      "updates",
+      "matter",
+      "coordination",
+      "metrics",
+      "safe writing and errors"
+    ]
+  },
+  {
+    "id": "RELAY-086",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "An assignment arrives but we cannot take it. What do I do?",
+    "answer": "Decline promptly, give the reason if asked and confirm by radio or phone where required. The dispatcher reassigns.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "assignment",
+      "arrives",
+      "but",
+      "cannot",
+      "take",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-087",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "I did not respond in time and the assignment timed out. What now?",
+    "answer": "Contact the dispatcher. Do not proceed on the assumption the job is still yours.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "did",
+      "respond",
+      "time",
+      "assignment",
+      "timed",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-088",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "We lose signal just after pickup. How should I update?",
+    "answer": "Relay essential news by radio or phone, record the true time and let non-critical updates queue.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "lose",
+      "signal",
+      "just",
+      "after",
+      "pickup",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-089",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "After reconnecting, my update still shows unsynced. What should I do?",
+    "answer": "Check connectivity and retry only as permitted. Tell the dispatcher by voice and report the sync problem.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "after",
+      "reconnecting",
+      "update",
+      "still",
+      "shows",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-090",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "I marked arrived by mistake. How do I handle it?",
+    "answer": "Tell the dispatcher and submit a correction. Do not try to delete the original.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "marked",
+      "arrived",
+      "mistake",
+      "handle",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-091",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The assignment vanished from my screen. Is it cancelled?",
+    "answer": "Do not assume. Confirm the status with the dispatcher by approved means.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "assignment",
+      "vanished",
+      "screen",
+      "cancelled",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-092",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The pickup landmark does not match the pin. What next?",
+    "answer": "Confirm by callback or with the dispatcher. Treat the pin as low confidence until corrected.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "pickup",
+      "landmark",
+      "match",
+      "pin",
+      "next",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-093",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "Our equipment checklist expired before shift. Can we accept?",
+    "answer": "Do not present the unit as ready. Complete and submit the check through your procedure and tell your operator.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "our",
+      "equipment",
+      "checklist",
+      "expired",
+      "before",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-094",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The hospital has not accepted while we are transporting. What should I do?",
+    "answer": "Inform the dispatcher and follow authorised direction and protocols. Do not mark accepted or choose a destination from a directory.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "hospital",
+      "has",
+      "accepted",
+      "while",
+      "transporting",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-095",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The receiving facility declines after departure. What happens?",
+    "answer": "The dispatcher is notified and human-directed re-evaluation follows. Await authorised instruction.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "receiving",
+      "facility",
+      "declines",
+      "after",
+      "departure",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-096",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The patient's condition changes en route. What does RELAY advise?",
+    "answer": "I give no medical advice. Follow your approved clinical protocols, contact clinical or control support at once and record coordination updates when safe.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "patient",
+      "condition",
+      "changes",
+      "route",
+      "relay",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-097",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "The caller says another ambulance already took the patient. What now?",
+    "answer": "Report it to the dispatcher for review. Do not close or merge records yourself unless authorised.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "caller",
+      "says",
+      "another",
+      "ambulance",
+      "already",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-098",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "I see details that seem to belong to another mission. What do I do?",
+    "answer": "Stop viewing, do not copy them and report a possible access problem to your administrator.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "see",
+      "details",
+      "seem",
+      "belong",
+      "another",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-099",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "Handover happened but no acknowledgement appears. Is the mission complete?",
+    "answer": "Not yet on the record. Ask the facility to acknowledge or follow the documented exception process.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "handover",
+      "happened",
+      "but",
+      "acknowledgement",
+      "appears",
+      "field scenarios"
+    ]
+  },
+  {
+    "id": "RELAY-100",
+    "chatbot": "RELAY",
+    "dashboard": "Ambulance Crew",
+    "category": "Situations",
+    "subcategory": "Field scenarios",
+    "difficulty": "Scenario",
+    "question": "My app will not load at shift start. How do I report readiness?",
+    "answer": "Use the approved phone or manual process and report the fault. Do not leave stale readiness standing as current.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Do not bypass controls or give yourself authority.",
+    "keywords": [
+      "app",
+      "load",
+      "shift",
+      "start",
+      "report",
+      "field scenarios"
+    ]
+  }
+]

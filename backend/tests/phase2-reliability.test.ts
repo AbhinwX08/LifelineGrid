@@ -163,7 +163,10 @@ describe('Phase 2 — Transactional Integrity, DLQ, Simulation Recovery & Hospit
       idempotencyKey: 'bed-idem-exp',
     });
     await db.query(
-      `UPDATE hospital_bed_reservations SET expires_at = CURRENT_TIMESTAMP - INTERVAL '10 minutes' WHERE id = $1`,
+      `UPDATE hospital_bed_reservations
+       SET reserved_at = CURRENT_TIMESTAMP - INTERVAL '20 minutes',
+           expires_at = CURRENT_TIMESTAMP - INTERVAL '10 minutes'
+       WHERE id = $1`,
       [exp.reservation.id]
     );
     const expiredCount = await expireOverdueBedReservations(db, SEED_IDS.tenantDemo, hospA);

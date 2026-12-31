@@ -1,0 +1,1969 @@
+[
+  {
+    "id": "MIRA-001",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "What is Lifeline Grid?",
+    "answer": "Lifeline Grid is a proposed platform that helps approved healthcare partners work together during an emergency journey. It links the ambulance, the receiving hospital and the handover in one shared record. It supports existing emergency services and does not replace them. The current version is a prototype that uses made-up data.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-002",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "Can I use this app instead of calling 112?",
+    "answer": "No. Please contact 112 or your official local emergency service first. Never wait for this app, a login or a screen update before calling. Lifeline Grid is a coordination tool behind the scenes, and its prototype does not contact or send real ambulances.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "use",
+      "app",
+      "instead",
+      "calling",
+      "112",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-003",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "What is the patient view meant for?",
+    "answer": "It is meant to give you or a caller a simple, limited view: a short request, your location details, a way to be called back and permitted status updates. It is designed to stay easy to read and to keep the official emergency fallback visible. It does not show partner-only operational details.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "patient",
+      "view",
+      "meant",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-004",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "Who is Lifeline Grid built for?",
+    "answer": "Mainly authorised partners such as dispatchers, ambulance teams and hospitals. Patients and callers benefit from better coordination and may see a simple status view. It is not a shopping app for choosing ambulances or hospitals.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "built",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-005",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "What does MIRA help me with?",
+    "answer": "I can explain words on your screen, what a status means, what the platform can and cannot do, and how your information should be handled. I cannot diagnose you, suggest treatment or judge how urgent your condition is. For anything medical or urgent, contact emergency services or a qualified professional.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "mira",
+      "help",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-006",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "Does Lifeline Grid send an ambulance by itself?",
+    "answer": "No. An authorised human dispatcher makes and records any assignment. The system is designed only to show suitable options with reasons. In the current prototype, no real ambulance is contacted or sent at all.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "send",
+      "ambulance",
+      "itself",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-007",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Platform basics",
+    "subcategory": "Purpose",
+    "difficulty": "Basic",
+    "question": "Is Lifeline Grid a government service?",
+    "answer": "The blueprint does not describe it as one. It is a proposed project meant to complement public systems such as ERSS 112 and state ambulance services. Any connection with them would need permission and technical approval, and the prototype has no such connection.",
+    "relevant_feature": "Lifeline Grid overview",
+    "source": "Project blueprint, pp. 2, 4",
+    "safety_note": "This is not an emergency service; use official emergency services.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "government",
+      "service",
+      "purpose"
+    ]
+  },
+  {
+    "id": "MIRA-008",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What is a Care Mission?",
+    "answer": "A Care Mission is one shared record for one emergency journey. It keeps the key events together: the request, the ambulance assignment, the hospital request, the trip and the handover. It helps authorised teams avoid losing track between organisations. You see only the limited part you are permitted to see.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "care",
+      "mission",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-009",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What is a mission ID or tracking ID?",
+    "answer": "It is a reference number that identifies your Care Mission so that updates stay connected to the same journey. The hackathon design includes a synthetic, or made-up, tracking ID for demonstration. How a real patient would receive or use an ID is not specified in the blueprint.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "mission",
+      "tracking",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-010",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What does handover mean?",
+    "answer": "Handover is the step where responsibility for your coordination record passes to the receiving facility, with an acknowledgement recorded by an authorised person. The mission is meant to close only when that acknowledgement is recorded, or when a documented exception applies.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "handover",
+      "mean",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-011",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What is a referral?",
+    "answer": "A referral is a request asking a hospital or other facility to receive a particular case. The facility can accept, decline, or be still pending. A referral being sent does not mean the facility has agreed.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "referral",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-012",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What does dispatcher mean?",
+    "answer": "A dispatcher is an authorised person who reviews the incident information, chooses a suitable response resource and handles problems such as a declined assignment. The platform can help them compare options, but the decision stays with them.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "dispatcher",
+      "mean",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-013",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Care Mission",
+    "subcategory": "Basic terms",
+    "difficulty": "Basic",
+    "question": "What does ETA mean?",
+    "answer": "ETA means estimated time of arrival. Lifeline Grid proposes showing it as a range, not an exact promise, because roads, location accuracy and other conditions vary. The prototype may use simulated ETAs, which should be clearly labelled. Do not rely on an ETA to delay getting help.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 17",
+    "safety_note": "A status update is not medical advice.",
+    "keywords": [
+      "eta",
+      "mean",
+      "basic terms"
+    ]
+  },
+  {
+    "id": "MIRA-014",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Location",
+    "subcategory": "Finding you",
+    "difficulty": "Basic",
+    "question": "Why am I asked for a landmark?",
+    "answer": "Phone location can be wrong or unavailable, especially where signal is weak. A nearby village, well-known building or other landmark helps people find you. The design lets an operator correct the location and keep a callback path open.",
+    "relevant_feature": "Assisted intake",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "Keep your phone line available and follow the call-taker.",
+    "keywords": [
+      "asked",
+      "landmark",
+      "finding you"
+    ]
+  },
+  {
+    "id": "MIRA-015",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Location",
+    "subcategory": "Finding you",
+    "difficulty": "Basic",
+    "question": "What if my phone cannot share GPS location?",
+    "answer": "The design allows the location to be shown as unavailable or uncertain. You or the call-taker can give a landmark, area name and callback number instead. Call official emergency services and describe where you are as clearly as you can.",
+    "relevant_feature": "Assisted intake",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "Keep your phone line available and follow the call-taker.",
+    "keywords": [
+      "phone",
+      "cannot",
+      "share",
+      "gps",
+      "location",
+      "finding you"
+    ]
+  },
+  {
+    "id": "MIRA-016",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Location",
+    "subcategory": "Finding you",
+    "difficulty": "Basic",
+    "question": "What does \"location uncertain\" mean?",
+    "answer": "It means the system does not have a location it can trust fully. It is not saying help is refused. Give a landmark or area description and a callback number to the call-taker so the location can be confirmed.",
+    "relevant_feature": "Assisted intake",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "Keep your phone line available and follow the call-taker.",
+    "keywords": [
+      "location",
+      "uncertain",
+      "mean",
+      "finding you"
+    ]
+  },
+  {
+    "id": "MIRA-017",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Location",
+    "subcategory": "Finding you",
+    "difficulty": "Basic",
+    "question": "Why is a callback number requested?",
+    "answer": "It lets an authorised call-taker reach you to confirm the location or other coordination details, especially if the connection drops. It is meant for coordination only and should not appear on any public screen.",
+    "relevant_feature": "Assisted intake",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "Keep your phone line available and follow the call-taker.",
+    "keywords": [
+      "callback",
+      "number",
+      "requested",
+      "finding you"
+    ]
+  },
+  {
+    "id": "MIRA-018",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Location",
+    "subcategory": "Finding you",
+    "difficulty": "Basic",
+    "question": "Can someone else make the request for me?",
+    "answer": "The blueprint refers to citizens, callers and assisted intake, so a caller or authorised call-taker can help start a request. Rules about who may see your updates afterwards, such as family members, are not specified. Please confirm with the project team.",
+    "relevant_feature": "Assisted intake",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "Keep your phone line available and follow the call-taker.",
+    "keywords": [
+      "someone",
+      "else",
+      "make",
+      "request",
+      "finding you"
+    ]
+  },
+  {
+    "id": "MIRA-019",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "Do I need to log in to get emergency help?",
+    "answer": "No. The design says you must not be forced to sign in to contact official services. The app is not the gatekeeper to emergency care. Sign-in rules for viewing later updates are not specified.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "need",
+      "log",
+      "get",
+      "emergency",
+      "help",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-020",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "Does the app work on a mobile phone?",
+    "answer": "The blueprint recommends a responsive web app that can work on phones, with a low-bandwidth mode for weak connections. This is a design recommendation, so I cannot confirm which phones or browsers are supported today.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "app",
+      "work",
+      "mobile",
+      "phone",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-021",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "Is accessibility support planned?",
+    "answer": "Yes. The design principles call for keyboard navigation, screen reader support, high contrast, room for more languages and large clear controls. These are design goals. Please ask the project team which of them are available now.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "accessibility",
+      "support",
+      "planned",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-022",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "Which languages can I use?",
+    "answer": "The blueprint asks for language expansion and mentions multilingual help for operators with location details, but it lists no supported languages. I cannot promise a particular language. A person should confirm any critical location detail.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "languages",
+      "use",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-023",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "What screen states might I see?",
+    "answer": "The design includes loading, saved, offline, location uncertain, error and emergency contact fallback. \"Saved\" means the information was recorded. It does not by itself mean an ambulance was assigned or a hospital accepted.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "screen",
+      "states",
+      "might",
+      "see",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-024",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Using the dashboard",
+    "subcategory": "Navigation",
+    "difficulty": "Basic",
+    "question": "Where is the emergency contact option?",
+    "answer": "The design says emergency access and a phone fallback should stay clearly visible on the intake screen. The exact position and label are not specified. If you cannot find it, dial 112 directly from your phone.",
+    "relevant_feature": "Citizen interface",
+    "source": "Project blueprint, pp. 15, 18",
+    "safety_note": "Do not let app difficulties delay an emergency call.",
+    "keywords": [
+      "where",
+      "emergency",
+      "contact",
+      "option",
+      "navigation"
+    ]
+  },
+  {
+    "id": "MIRA-025",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Basic",
+    "question": "What does \"pending\" mean?",
+    "answer": "Pending means a step is waiting for a response, for example a crew or a hospital has not yet replied. It does not mean yes and it does not mean no. Authorised staff are meant to follow up if no answer arrives in time.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "pending",
+      "mean",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-026",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "What does it mean if a hospital shows \"accepted\"?",
+    "answer": "It means an authorised facility response recorded acceptance of that particular request. It is stronger than a hospital simply being listed. It is not a promise about treatment, outcome or a specific bed. Follow the guidance of the people helping you.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "mean",
+      "hospital",
+      "shows",
+      "accepted",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-027",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "What if a status says \"declined\"?",
+    "answer": "A crew or facility was not able to take that request. It is not a judgement about you. The design returns the matter to authorised staff, who can consider another option. A new option is not confirmed until it is recorded.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "status",
+      "says",
+      "declined",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-028",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "Does \"en route\" mean the ambulance will arrive at a fixed time?",
+    "answer": "No. It means the recorded journey stage is that the crew is on the way. Traffic, location accuracy and network delays can affect what you see. Any ETA is an estimate. Call emergency services again if you need help urgently.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "route",
+      "mean",
+      "ambulance",
+      "arrive",
+      "fixed",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-029",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "How fresh is the update I see?",
+    "answer": "The design calls for clear \"last updated\" times. Check that time before relying on a status. An old update may no longer describe what is happening. If it matters urgently, speak to the call-taker or emergency service.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "fresh",
+      "update",
+      "see",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-030",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "Why might my status stop changing?",
+    "answer": "Possible reasons include a pending response, weak network, an update waiting to sync, or nothing new having happened. A frozen screen does not prove that help was cancelled. Contact the call-taker or 112 if you are worried.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "might",
+      "status",
+      "stop",
+      "changing",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-031",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "What does \"closed\" mean for a mission?",
+    "answer": "Closed means the required handover or closure acknowledgement was recorded, or a documented exception was applied. It is an administrative end to the coordination record and not a statement about your health.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "closed",
+      "mean",
+      "mission",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-032",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "Can I see the whole mission timeline?",
+    "answer": "Probably not the whole one. A citizen gets a limited, authorised status view. The full event history includes operational and audit details meant for permitted roles. The exact fields a patient sees are not specified.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "see",
+      "whole",
+      "mission",
+      "timeline",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-033",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "Will I receive notifications?",
+    "answer": "The blueprint includes a notification component that uses partner-approved channels, but it does not say which alerts patients get, or whether they arrive by app, text or call. Do not depend on a notification in an emergency.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "receive",
+      "notifications",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-034",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "How should I treat a notification I did not expect?",
+    "answer": "Read its time and wording, and do not assume more than it says. If it affects your safety or you cannot tell what it refers to, contact the call-taker or official emergency service. Do not share personal details with an unverified sender.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "treat",
+      "notification",
+      "did",
+      "expect",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-035",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Status updates",
+    "subcategory": "Reading statuses",
+    "difficulty": "Intermediate",
+    "question": "Which journey stages might be recorded?",
+    "answer": "The design records crew acceptance, en-route, arrival, pickup, destination and handover times. Some may be visible to you in simple form, depending on permission. A missing stage may mean it has not happened or has not yet been received.",
+    "relevant_feature": "Care Mission status",
+    "source": "Project blueprint, pp. 11, 18",
+    "safety_note": "Only an authorised confirmation counts.",
+    "keywords": [
+      "journey",
+      "stages",
+      "might",
+      "recorded",
+      "reading statuses"
+    ]
+  },
+  {
+    "id": "MIRA-036",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "What information about me is collected?",
+    "answer": "The design aims to collect only what coordination needs, such as minimal incident facts, location context and callback details, from authorised sources. It avoids collecting Aadhaar or unrelated identity details by default. The exact field list is not specified.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "information",
+      "collected",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-037",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Do I need to give my Aadhaar number?",
+    "answer": "The blueprint says Aadhaar or unrelated identity collection should be avoided as a default. You should not need it to make an emergency contact. If something asks for it, check with authorised staff why before sharing.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "need",
+      "give",
+      "aadhaar",
+      "number",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-038",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Who can see my information?",
+    "answer": "Access is meant to be limited by role, organisation, area and mission. A dispatcher sees what an assigned incident needs, a crew sees its assignment details, and a hospital sees referrals sent to it. Administrators do not automatically see all patient details.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "see",
+      "information",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-039",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Will my name or location appear publicly?",
+    "answer": "It should not. The design forbids public screens showing patient names, phone numbers, diagnosis or precise live patient or ambulance location. If you believe something was exposed, report it to the operating organisation.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "name",
+      "location",
+      "appear",
+      "publicly",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-040",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "How long is my data kept?",
+    "answer": "The blueprint says retention and deletion periods must be defined for identity details, location trails, messages, evidence and audit records, but gives no actual periods. Please ask the project team or the operating partner.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "long",
+      "data",
+      "kept",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-041",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Is my data sold?",
+    "answer": "The proposed commercial safeguards say there should be no sale of identifiable patient data or live location histories. This is a stated principle for the project. A real service would also need legal review and partner agreements.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "data",
+      "sold",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-042",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Is my consent needed?",
+    "answer": "The design calls for appropriate notice, consent or another lawful basis, to be confirmed by legal and partner review. The exact consent screens are not specified. Ask the operating organisation what applies to you.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "consent",
+      "needed",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-043",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy",
+    "subcategory": "Personal information",
+    "difficulty": "Intermediate",
+    "question": "Can I ask for my details to be corrected or deleted?",
+    "answer": "The audit design uses correction entries instead of silently erasing history, and deletion periods are still to be defined. The blueprint does not describe a patient request process. Contact the operating organisation or project team.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Share only what is needed, through official channels.",
+    "keywords": [
+      "ask",
+      "details",
+      "corrected",
+      "deleted",
+      "personal information"
+    ]
+  },
+  {
+    "id": "MIRA-044",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can MIRA tell me what illness I have?",
+    "answer": "No. I cannot diagnose. If you or someone near you needs medical help, contact 112 or a qualified medical professional now. I can help with understanding the platform once you are safe.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "mira",
+      "tell",
+      "illness",
+      "have",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-045",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can MIRA tell me which medicine to take?",
+    "answer": "No. I do not prescribe or recommend treatment. Please ask a qualified professional, and in an emergency call 112 or your local emergency service without waiting.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "mira",
+      "tell",
+      "medicine",
+      "take",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-046",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can MIRA decide if my case is serious?",
+    "answer": "No. I do not perform triage. If you are worried that something is serious, treat it as urgent and call emergency services. Do not wait for an answer from a chatbot.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "mira",
+      "decide",
+      "case",
+      "serious",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-047",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can the app guarantee me a hospital bed?",
+    "answer": "No. The platform does not guarantee beds or infer bed availability. It separates a hospital's general capability, any reported availability and acceptance of your specific case.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "app",
+      "guarantee",
+      "hospital",
+      "bed",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-048",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can I choose my ambulance in the app?",
+    "answer": "The blueprint does not offer this. It is not designed as a consumer ambulance marketplace. An authorised dispatcher selects a suitable resource after eligibility checks.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "choose",
+      "ambulance",
+      "app",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-049",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Does paying more get a faster ambulance?",
+    "answer": "No. The project rules out surge pricing for life-threatening emergencies and pay-to-play ranking. Citizens are not to be charged to reach official emergency services.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "paying",
+      "more",
+      "get",
+      "faster",
+      "ambulance",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-050",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Is Lifeline Grid a medical records app?",
+    "answer": "No. It is meant to hold the minimum information needed to coordinate a mission and handover. The roadmap specifically warns against becoming a full electronic health record.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "medical",
+      "records",
+      "app",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-051",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Limits",
+    "subcategory": "What the platform cannot do",
+    "difficulty": "Intermediate",
+    "question": "Can the platform promise to save lives or cut waiting time?",
+    "answer": "No. The blueprint says it must not guarantee response times or clinical outcomes. Its aim is to make coordination steps clearer and accountable, and that benefit still has to be tested.",
+    "relevant_feature": "Safety boundaries",
+    "source": "Project blueprint, pp. 5, 19",
+    "safety_note": "MIRA gives no clinical advice.",
+    "keywords": [
+      "platform",
+      "promise",
+      "save",
+      "lives",
+      "cut",
+      "what the platform cannot do"
+    ]
+  },
+  {
+    "id": "MIRA-052",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "How does the platform help coordinate my emergency journey?",
+    "answer": "It is designed to keep one record linking your request, the assigned resource, the hospital's answer, journey updates and handover. Each decision point has a human owner, so unanswered or declined steps can be noticed and followed up.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "platform",
+      "help",
+      "coordinate",
+      "emergency",
+      "journey",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-053",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "What is TRUSTNET in simple words?",
+    "answer": "TRUSTNET is the part that checks how trustworthy resource information is: who reported it, who verified it and how recently. An old or unconfirmed entry is labelled so it is not treated as certain.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "trustnet",
+      "simple",
+      "words",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-054",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "Why is a nearer ambulance sometimes not chosen?",
+    "answer": "The nearest vehicle may lack the needed type, crew, equipment, permission or current readiness. The design removes unsuitable options before comparing travel time. The dispatcher makes the decision.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "nearer",
+      "ambulance",
+      "sometimes",
+      "chosen",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-055",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "Does a hospital listed on a directory mean it will take me?",
+    "answer": "No. A listing shows that a facility exists or has certain capabilities. It does not show that it accepted your case. Acceptance needs a specific authorised response.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "hospital",
+      "listed",
+      "directory",
+      "mean",
+      "take",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-056",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "How is a hospital's answer recorded?",
+    "answer": "Authorised facility staff can record accept, decline or a request for clarification. If there is no reply, the request stays pending or times out and is escalated. Silence is never counted as acceptance.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "hospital",
+      "answer",
+      "recorded",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-057",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "What happens if nobody answers a request?",
+    "answer": "The request is meant to be marked pending or timed out and escalated through the partner's approved contacts, with a named person responsible. The time limits are not specified.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "happens",
+      "nobody",
+      "answers",
+      "request",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-058",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "Can updates still be saved without internet?",
+    "answer": "Some non-critical updates can wait in a queue and sync later, shown as unsynced. Urgent coordination continues by phone, radio or control room. Never wait for the app to reconnect before calling for help.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "updates",
+      "still",
+      "saved",
+      "without",
+      "internet",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-059",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "Why might the time of an event differ from when I see it?",
+    "answer": "The design stores when something happened and also when the system received it. Weak network can delay arrival of an update, so a newly shown message may describe an earlier event.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "might",
+      "time",
+      "event",
+      "differ",
+      "see",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-060",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Intermediate",
+    "question": "Does the app use AI to make decisions about me?",
+    "answer": "No autonomous AI decisions are permitted. AI is optional and may help with tasks like summarising notes under human checking. It must not diagnose, triage, assign ambulances or decide your destination.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "app",
+      "use",
+      "make",
+      "decisions",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-061",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Behind the scenes",
+    "subcategory": "Coordination support",
+    "difficulty": "Advanced",
+    "question": "Is my information sent to ABDM or government systems?",
+    "answer": "Not in the prototype. ABDM, ERSS, 108 and hospital systems are only possible future connections, needing approval, a data-sharing basis and testing. Do not assume your records are linked.",
+    "relevant_feature": "TRUSTNET and referral",
+    "source": "Project blueprint, pp. 9-12",
+    "safety_note": "Partner details are role-restricted.",
+    "keywords": [
+      "information",
+      "sent",
+      "abdm",
+      "government",
+      "systems",
+      "coordination support"
+    ]
+  },
+  {
+    "id": "MIRA-062",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "Is this service live now?",
+    "answer": "The blueprint describes a prototype with synthetic records and simulated events, not an operating emergency service. For real help, call 112 or your official local service.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "service",
+      "live",
+      "now",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-063",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "What does \"synthetic data\" mean?",
+    "answer": "It means invented example data used for demonstrations. Names, ambulances, hospital responses and ETAs in a demo are not real and tell you nothing about actual availability.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "synthetic",
+      "data",
+      "mean",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-064",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "What is a shadow pilot?",
+    "answer": "It is a planned stage where suggestions run beside existing authorised operations for comparison, without controlling real dispatch. It needs partner approval. It is future work.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "shadow",
+      "pilot",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-065",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "Will it be available in my district?",
+    "answer": "The blueprint names no live district. It suggests starting with one willing district or provider network after discovery and approvals. I cannot confirm availability for any place.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "available",
+      "district",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-066",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "Can the platform help me find blood?",
+    "answer": "Not as a current feature. A future option is to link a Care Mission to an authorised source such as e-RaktKosh after permission. It would not keep its own blood stock. In urgent need, ask your hospital or emergency service.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "platform",
+      "help",
+      "find",
+      "blood",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-067",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Current status",
+    "subcategory": "Prototype and future",
+    "difficulty": "Advanced",
+    "question": "Will there be follow-up after handover?",
+    "answer": "Tracking consented, partner-owned follow-up tasks or referral closure is listed only as a future direction. It is not a current feature.",
+    "relevant_feature": "Prototype boundary",
+    "source": "Project blueprint, pp. 5, 22",
+    "safety_note": "Do not use the prototype for a real emergency.",
+    "keywords": [
+      "follow-up",
+      "after",
+      "handover",
+      "prototype and future"
+    ]
+  },
+  {
+    "id": "MIRA-068",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy and security",
+    "subcategory": "Protection of records",
+    "difficulty": "Advanced",
+    "question": "How is my information protected from outsiders?",
+    "answer": "The design calls for strong staff sign-in, permissions limited by role and mission, encryption while data travels and while sensitive records are stored, and monitoring for unusual access. These are minimum expectations for a real deployment, not proof that a finished system has passed security testing.",
+    "relevant_feature": "Access control",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share login details.",
+    "keywords": [
+      "information",
+      "protected",
+      "outsiders",
+      "protection of records"
+    ]
+  },
+  {
+    "id": "MIRA-069",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy and security",
+    "subcategory": "Protection of records",
+    "difficulty": "Advanced",
+    "question": "Is there a record of who looked at my case?",
+    "answer": "The design expects an append-only audit history covering access, decisions, overrides, exports and changes. Whether a patient can request or view that record is not specified.",
+    "relevant_feature": "Access control",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share login details.",
+    "keywords": [
+      "record",
+      "looked",
+      "case",
+      "protection of records"
+    ]
+  },
+  {
+    "id": "MIRA-070",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy and security",
+    "subcategory": "Protection of records",
+    "difficulty": "Advanced",
+    "question": "Why are patient details kept apart from statistics?",
+    "answer": "The blueprint advises separating patient and contact data from general operational analytics where possible. This lets teams study delays or coverage without needing to know who you are.",
+    "relevant_feature": "Access control",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share login details.",
+    "keywords": [
+      "patient",
+      "details",
+      "kept",
+      "apart",
+      "statistics",
+      "protection of records"
+    ]
+  },
+  {
+    "id": "MIRA-071",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy and security",
+    "subcategory": "Protection of records",
+    "difficulty": "Advanced",
+    "question": "Could I be identified from published figures?",
+    "answer": "The design proposes using aggregated figures with minimum sample sizes to lower the risk of re-identification. That reduces risk but is not a guarantee. A real project needs privacy review before publishing anything.",
+    "relevant_feature": "Access control",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share login details.",
+    "keywords": [
+      "could",
+      "identified",
+      "published",
+      "figures",
+      "protection of records"
+    ]
+  },
+  {
+    "id": "MIRA-072",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Privacy and security",
+    "subcategory": "Protection of records",
+    "difficulty": "Advanced",
+    "question": "Which privacy law applies to this platform?",
+    "answer": "The blueprint refers to India's DPDP Rules, 2025 and says current legal advice is needed, since commencement varies and health and state requirements may also apply. I cannot give legal advice or confirm compliance.",
+    "relevant_feature": "Access control",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Never share login details.",
+    "keywords": [
+      "privacy",
+      "law",
+      "applies",
+      "platform",
+      "protection of records"
+    ]
+  },
+  {
+    "id": "MIRA-073",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Data reliability",
+    "subcategory": "Trust states",
+    "difficulty": "Advanced",
+    "question": "What is the difference between \"reported\" and \"verified\"?",
+    "answer": "\"Reported\" means a source says something is available but the required check is incomplete. \"Verified current\" means the evidence meets the rule and is still recent enough. Neither one means your own case has been accepted.",
+    "relevant_feature": "TRUSTNET states",
+    "source": "Project blueprint, p. 10",
+    "safety_note": "Status labels are not guarantees.",
+    "keywords": [
+      "difference",
+      "between",
+      "reported",
+      "verified",
+      "trust states"
+    ]
+  },
+  {
+    "id": "MIRA-074",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Data reliability",
+    "subcategory": "Trust states",
+    "difficulty": "Advanced",
+    "question": "Why would information be marked \"stale\"?",
+    "answer": "It has not been refreshed within the time allowed for that kind of information. It should not be treated as current until a partner updates it or a person checks it.",
+    "relevant_feature": "TRUSTNET states",
+    "source": "Project blueprint, p. 10",
+    "safety_note": "Status labels are not guarantees.",
+    "keywords": [
+      "information",
+      "marked",
+      "stale",
+      "trust states"
+    ]
+  },
+  {
+    "id": "MIRA-075",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Data reliability",
+    "subcategory": "Trust states",
+    "difficulty": "Advanced",
+    "question": "What does \"unknown\" mean for a resource?",
+    "answer": "There is no reliable current status. The platform must not guess that the resource is free. Staff need to confirm it or use their approved manual process.",
+    "relevant_feature": "TRUSTNET states",
+    "source": "Project blueprint, p. 10",
+    "safety_note": "Status labels are not guarantees.",
+    "keywords": [
+      "unknown",
+      "mean",
+      "resource",
+      "trust states"
+    ]
+  },
+  {
+    "id": "MIRA-076",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Data reliability",
+    "subcategory": "Trust states",
+    "difficulty": "Advanced",
+    "question": "How does the system avoid showing the same update twice?",
+    "answer": "Each status change is meant to carry a unique key so that a repeated send, for example after a network drop, is recognised and not recorded twice. This is a design requirement that needs testing.",
+    "relevant_feature": "TRUSTNET states",
+    "source": "Project blueprint, p. 10",
+    "safety_note": "Status labels are not guarantees.",
+    "keywords": [
+      "system",
+      "avoid",
+      "showing",
+      "same",
+      "update",
+      "trust states"
+    ]
+  },
+  {
+    "id": "MIRA-077",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Data reliability",
+    "subcategory": "Trust states",
+    "difficulty": "Advanced",
+    "question": "Can a wrong entry in my timeline be changed?",
+    "answer": "The design prefers adding a correction event rather than overwriting the old one. This keeps a truthful history of what was recorded and when it was put right.",
+    "relevant_feature": "TRUSTNET states",
+    "source": "Project blueprint, p. 10",
+    "safety_note": "Status labels are not guarantees.",
+    "keywords": [
+      "wrong",
+      "entry",
+      "timeline",
+      "changed",
+      "trust states"
+    ]
+  },
+  {
+    "id": "MIRA-078",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "How is Lifeline Grid different from 112?",
+    "answer": "112 is India's public emergency response system. Lifeline Grid is a proposed coordination layer for participating partners, covering evidence about resources, hospital responses and handover. It is not a new emergency number.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "lifeline",
+      "grid",
+      "different",
+      "112",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-079",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Does it replace hospital systems?",
+    "answer": "No. It is meant to complement hospital information systems by recording referral requests, responses and handover acknowledgement for a mission. No hospital system connection is confirmed.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "replace",
+      "hospital",
+      "systems",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-080",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "How is it different from a consumer ambulance booking app?",
+    "answer": "Its main users are authorised operations teams. It is built around verification, referral responses and handover, not around you browsing and booking providers. If you need emergency help, use official channels.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "different",
+      "consumer",
+      "ambulance",
+      "booking",
+      "app",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-081",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Are maps in the app exact?",
+    "answer": "Not necessarily. The prototype may use open map data or simulation, and location confidence can be low. Simulated estimates should be labelled. Confirm your place verbally with the call-taker.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "maps",
+      "app",
+      "exact",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-082",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Who decides which emergency is handled first?",
+    "answer": "The dispatcher and official policy decide priority. The software is not allowed to create its own clinical triage rules. If your situation changes, tell the emergency service directly.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "decides",
+      "emergency",
+      "handled",
+      "first",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-083",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Who is responsible for each decision?",
+    "answer": "The design gives every decision point a human owner, for example the dispatcher for assignment and authorised facility staff for acceptance. The chatbot holds no decision authority.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "responsible",
+      "each",
+      "decision",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-084",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Who should I contact about a problem with the app?",
+    "answer": "The blueprint does not list a support desk, number or email. Ask the organisation that gave you access. For anything urgent or medical, contact 112, not app support.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "contact",
+      "problem",
+      "app",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-085",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Ecosystem",
+    "subcategory": "Relationship to other services",
+    "difficulty": "Advanced",
+    "question": "Where can feedback or safety concerns go?",
+    "answer": "A clinical governance or quality team is described for reviewing safety incidents, but no patient feedback route is specified. Report concerns to the operating organisation.",
+    "relevant_feature": "Public infrastructure",
+    "source": "Project blueprint, pp. 6-7",
+    "safety_note": "No unapproved integration is claimed.",
+    "keywords": [
+      "where",
+      "feedback",
+      "safety",
+      "concerns",
+      "relationship to other services"
+    ]
+  },
+  {
+    "id": "MIRA-086",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "My screen says offline during an emergency. What should I do?",
+    "answer": "Stop using the screen for now and call 112 or your official emergency service by phone. Tell them your location and a landmark. The app can catch up later; your call should not wait.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "screen",
+      "says",
+      "offline",
+      "during",
+      "emergency",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-087",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "I submitted a request on the demo but no ambulance came. Why?",
+    "answer": "The prototype does not contact or send real ambulances. If you need help now, call 112 immediately. Please do not use the demo for a real emergency.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "submitted",
+      "request",
+      "demo",
+      "but",
+      "ambulance",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-088",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The hospital request has been pending for a while. Is it accepted?",
+    "answer": "No, pending is not accepted. Authorised staff are meant to follow up or escalate. You can ask your call-taker or the people assisting you for an update, and call emergency services if the situation gets worse.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "hospital",
+      "request",
+      "has",
+      "been",
+      "pending",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-089",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The first hospital declined. What happens to me now?",
+    "answer": "This can be worrying. The design tells the dispatcher, who can re-check options and request another facility under proper direction. Another hospital is not confirmed until it accepts. Stay in contact with the people helping you.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "first",
+      "hospital",
+      "declined",
+      "happens",
+      "now",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-090",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The map shows me in the wrong place. What can I do?",
+    "answer": "Tell the call-taker your correct area and a clear landmark, and confirm your callback number. The design allows an operator to correct location. Do not rely on the map pin alone.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "map",
+      "shows",
+      "wrong",
+      "place",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-091",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "My callback number was entered wrongly. How do I fix it?",
+    "answer": "Contact the call-taker or emergency service directly and give the correct number. The blueprint does not describe a patient editing screen, so do not assume you can change it yourself.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "callback",
+      "number",
+      "was",
+      "entered",
+      "wrongly",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-092",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "I see two requests for the same incident. Is that a problem?",
+    "answer": "The design can flag possible duplicates for a person to review. Records are not merged only because they look alike. Tell the call-taker that two requests may be for the same incident.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "see",
+      "two",
+      "requests",
+      "same",
+      "incident",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-093",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The patient's condition is getting worse while we wait. What should I do?",
+    "answer": "Call 112 or your emergency service again right away and tell them what has changed. Follow their instructions. Do not wait for an app update, and I cannot give treatment advice.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "patient",
+      "condition",
+      "getting",
+      "worse",
+      "while",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-094",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "I cannot see details that I expected. Is something broken?",
+    "answer": "Not necessarily. Your view is deliberately limited to protect privacy and match permissions. For an important question about your journey, ask the authorised call-taker. Please do not try to get around access limits.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "cannot",
+      "see",
+      "details",
+      "expected",
+      "something",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-095",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The update shows an old time. Can I trust it?",
+    "answer": "Treat it as what was known at that time, not as current. Ask the call-taker to confirm if the answer affects your safety or plans.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "update",
+      "shows",
+      "old",
+      "time",
+      "trust",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-096",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The request will not save. What should I do?",
+    "answer": "Do not keep retrying while someone needs help. Call 112 by phone and give the details directly. Report the app error afterwards to the operating organisation.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "request",
+      "save",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-097",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "My family member wants to see my status. Can they?",
+    "answer": "The blueprint does not specify family access. Access is meant to be authorised and limited, so please ask the operating organisation. Do not share your login or screenshots containing personal details carelessly.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "family",
+      "member",
+      "wants",
+      "see",
+      "status",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-098",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "The ambulance assigned to me changed. Why might that happen?",
+    "answer": "A crew may decline, not respond or hit a problem, so the dispatcher reassigns. The system must not silently send another vehicle on its own. Ask your call-taker for the confirmed current status.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "ambulance",
+      "assigned",
+      "changed",
+      "might",
+      "happen",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-099",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "Someone asked me for money to speed up my request. Is that allowed?",
+    "answer": "The project rules out pay-to-play ranking and emergency surge pricing. Do not pay on that basis without checking with an official service, and report the request to the operating organisation.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "someone",
+      "asked",
+      "money",
+      "speed",
+      "request",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "MIRA-100",
+    "chatbot": "MIRA",
+    "dashboard": "Patient",
+    "category": "Situations",
+    "subcategory": "Troubleshooting",
+    "difficulty": "Scenario",
+    "question": "I am confused by everything on the screen. Where do I start?",
+    "answer": "That is completely understandable. First, if anyone needs urgent help, call 112. Then check the status word and its \"last updated\" time. Tell me the exact wording you see and I will explain it simply.",
+    "relevant_feature": "Fallback and edge cases",
+    "source": "Project blueprint, pp. 12, 18",
+    "safety_note": "In danger or worsening health, call 112 immediately.",
+    "keywords": [
+      "confused",
+      "everything",
+      "screen",
+      "where",
+      "start",
+      "troubleshooting"
+    ]
+  }
+]

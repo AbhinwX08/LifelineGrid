@@ -115,8 +115,8 @@ export function PatientHealthOverviewCard({
                   idx === 4 ? 'col-span-2' : ''
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="flex items-center gap-1 text-[11px] font-semibold text-[#172a40]">
+                <div className="flex min-w-0 items-center justify-between gap-1.5">
+                  <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-[#172a40]">
                     <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
                     <span className="truncate">{card.label}</span>
                   </span>

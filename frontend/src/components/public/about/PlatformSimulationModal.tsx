@@ -278,7 +278,7 @@ function RealSimulationVideoPlayer({
             ref={videoRef}
             src={SIMULATION_VIDEO_SRC}
             playsInline
-            preload="auto"
+            preload="metadata"
             aria-label="Lifeline Grid platform simulation video"
             onClick={togglePlay}
             onLoadedMetadata={(e) => {

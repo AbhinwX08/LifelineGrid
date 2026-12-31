@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
 import { CrewMaintenancePanel } from '../components/crew/CrewMaintenancePanel';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTime } from '../utils/datetime';
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMissionSse } from '../hooks/useMissionSse';
+import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { fetchReadiness } from '../services/health.service';
 import {
   fetchCrewWorkspaceApi,
@@ -97,12 +99,72 @@ export function AmbulanceDashboardPage() {
 
   const missionId = workspace?.activeMission?.id ?? null;
 
+  // Coalesce & deduplicate dual workspace + mission SSE updates so rapid bursts
+  // trigger one authoritative backend refresh instead of duplicate requests.
+  const seenEventIdsRef = useRef<Set<string>>(new Set());
+  const reloadTimerRef = useRef<number | null>(null);
+
+  const scheduleReloadForEvent = useCallback(
+    (eventId?: string) => {
+      if (eventId) {
+        const seen = seenEventIdsRef.current;
+        if (seen.has(eventId)) return;
+        if (seen.size >= 200) {
+          const oldest = seen.values().next().value;
+          if (oldest !== undefined) seen.delete(oldest);
+        }
+        seen.add(eventId);
+      }
+      if (reloadTimerRef.current !== null) return;
+      reloadTimerRef.current = window.setTimeout(() => {
+        reloadTimerRef.current = null;
+        void loadWorkspace();
+      }, 120);
+    },
+    [loadWorkspace]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (reloadTimerRef.current !== null) {
+        window.clearTimeout(reloadTimerRef.current);
+        reloadTimerRef.current = null;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     setLatestVitals(null);
   }, [missionId]);
-  const { state: sseState } = useMissionSse(missionId, () => {
-    void loadWorkspace();
+
+  // Workspace-level SSE ensures idle crews (missionId === null) receive newly assigned
+  // missions, shift updates, and reassignments immediately without polling lag.
+  const { state: workspaceSseState } = useWorkspaceSse(
+    (event) => {
+      scheduleReloadForEvent(event.eventId);
+    },
+    {
+      onResyncRequired: () => {
+        void loadWorkspace();
+      },
+    }
+  );
+
+  // Mission-scoped SSE stays active alongside workspace SSE for active mission updates.
+  const { state: missionSseState } = useMissionSse(missionId, (event) => {
+    const maybeEventId =
+      event && typeof event === 'object' && 'eventId' in event && typeof (event as { eventId?: unknown }).eventId === 'string'
+        ? (event as { eventId: string }).eventId
+        : undefined;
+    scheduleReloadForEvent(maybeEventId);
   });
+
+  const sseState =
+    workspaceSseState === 'LIVE CONNECTION' || missionSseState === 'LIVE CONNECTION'
+      ? 'LIVE CONNECTION'
+      : workspaceSseState === 'RECONNECTING' || missionSseState === 'RECONNECTING'
+        ? 'RECONNECTING'
+        : workspaceSseState;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -246,8 +308,20 @@ export function AmbulanceDashboardPage() {
           ) : null}
 
           {loading || !workspace ? (
-            <div className="lg-crew-panel p-10 text-center text-sm text-[#96b3c4]">
-              Loading Ambulance Crew Dashboard…
+            <div className="space-y-4" role="status" aria-label="Loading Ambulance Crew Dashboard">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="lg-crew-panel min-h-[96px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none"
+                  />
+                ))}
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,0.98fr)_minmax(0,1.22fr)]">
+                <div className="lg-crew-panel min-h-[420px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
+                <div className="lg-crew-panel min-h-[420px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
+              </div>
+              <div className="lg-crew-panel min-h-[168px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
             </div>
           ) : activeSection === 'home' ? (
             /* 1. FIELD HOME — mirrors Screenshot 2 reference hierarchy */
@@ -809,6 +883,7 @@ export function AmbulanceDashboardPage() {
           </form>
         </div>
       ) : null}
+      <DashboardAssistantWidget />
     </div>
   );
 }

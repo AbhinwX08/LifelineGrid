@@ -114,6 +114,84 @@ export function HospitalIncomingWidget({
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {/* Glanceable 3-Tile ER Arrival Strip (real ReferralRecord fields only) */}
+              {incomingReferrals[0] ? (() => {
+                const lead = incomingReferrals[0];
+                const hasEta =
+                  lead.etaMinSeconds !== null && lead.etaMaxSeconds !== null;
+                const etaLabel = hasEta
+                  ? `${Math.max(1, Math.round(lead.etaMinSeconds! / 60))}–${Math.max(1, Math.round(lead.etaMaxSeconds! / 60))} min`
+                  : 'Unavailable';
+                return (
+                  <section
+                    aria-label="Lead incoming ER arrival overview"
+                    className="grid grid-cols-1 gap-2 rounded-xl border border-[#1d546e] bg-[#061f32] p-3 sm:grid-cols-3"
+                  >
+                    <div className="rounded-lg border border-[#17445b] bg-[#041726] p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#8eb0c3]">
+                        1. Ambulance ETA
+                      </p>
+                      <p className="mt-1 font-display text-sm font-extrabold text-[#7eefff]">
+                        {etaLabel}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[9px] text-[#96b3c4]">
+                        {hasEta
+                          ? `${lead.isSimulatedEta ? 'SIMULATED' : 'ESTIMATED'}${lead.etaUpdatedAt ? ` · ${formatIstTime(lead.etaUpdatedAt)}` : ''}`
+                          : 'No ETA reported'}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#17445b] bg-[#041726] p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#8eb0c3]">
+                        2. Crew / Unit
+                      </p>
+                      <p className="mt-1 truncate font-display text-sm font-extrabold text-[#eaf7fc]">
+                        {lead.assignedAmbulanceCode ?? 'Unassigned'}
+                      </p>
+                      <p
+                        className={`mt-0.5 font-mono text-[9px] ${
+                          lead.crewCertification?.status === 'VERIFIED_CURRENT'
+                            ? 'text-[#34d399]'
+                            : lead.crewCertification?.status === 'SUSPENDED' ||
+                                lead.crewCertification?.status === 'EXPIRED'
+                              ? 'text-[#fda4af]'
+                              : lead.crewCertification?.status === 'NO_CREW_ASSIGNED'
+                                ? 'text-[#96b3c4]'
+                                : 'text-[#fbbf24]'
+                        }`}
+                      >
+                        {lead.unitTrustStatus ? `Unit ${lead.unitTrustStatus}` : lead.arrivalStatus || 'UNCONFIRMED'}
+                        {' · '}
+                        {lead.crewCertification?.label ?? 'Crew cert unverified'}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#17445b] bg-[#041726] p-2.5">
+                      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#8eb0c3]">
+                        3. Prep Checklist
+                      </p>
+                      {lead.requiredSetupTags && lead.requiredSetupTags.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {lead.requiredSetupTags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded border border-[#00c99a]/40 bg-[#072622] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#7ef2d4]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs font-semibold text-[#96b3c4]">
+                          Not specified
+                        </p>
+                      )}
+                      <p className="mt-0.5 font-mono text-[9px] text-[#8eb0c3]">
+                        {lead.missionCode}
+                      </p>
+                    </div>
+                  </section>
+                );
+              })() : null}
+
               {count === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#17445b] bg-[#061c2c] p-6 text-center">
                   <Truck className="mx-auto h-7 w-7 text-[#4c7288]" aria-hidden="true" />

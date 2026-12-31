@@ -75,3 +75,60 @@
     transform: none;
   }
 }
+
+/* ============================================================================
+ * Issue 8 — Continuous Landing Page Flow System
+ * Replaces harsh full-width box borders and abrupt solid background cuts with
+ * soft feathered atmospheric bands and luminous fading divider hairlines.
+ * ============================================================================ */
+.lg-flow-seam {
+  position: relative;
+}
+
+.lg-flow-seam::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(92%, 1240px);
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(39, 232, 242, 0.22) 22%,
+    rgba(135, 92, 241, 0.26) 50%,
+    rgba(39, 232, 242, 0.22) 78%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.lg-flow-band-soft {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(8, 27, 44, 0.42) 14%,
+    rgba(8, 27, 44, 0.42) 86%,
+    transparent 100%
+  );
+}
+
+.lg-flow-band-deep {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(4, 14, 26, 0.58) 12%,
+    rgba(4, 14, 26, 0.62) 88%,
+    transparent 100%
+  );
+}
+
+.lg-flow-band-footer-lead {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(5, 20, 35, 0.48) 28%,
+    rgba(3, 14, 25, 0.92) 100%
+  );
+}

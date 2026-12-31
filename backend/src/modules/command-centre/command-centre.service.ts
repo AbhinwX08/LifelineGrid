@@ -372,25 +372,11 @@ export async function getCommandCentreMapData(
          hsz.name AS zone_name,
          h.operating_status,
          tp.verification_status AS passport_status,
-         (SELECT ARRAY_AGG(fc.capability_code ORDER BY fc.capability_code)
-          FROM facility_capabilities fc
-          WHERE fc.hospital_id = h.id AND fc.verification_state = 'VERIFIED_CURRENT') AS verified_caps,
-         (SELECT ARRAY_AGG(fc.capability_code ORDER BY fc.capability_code)
-          FROM facility_capabilities fc
-          WHERE fc.hospital_id = h.id AND fc.verification_state IN ('REPORTED','STALE','UNKNOWN')) AS reported_caps,
-         (SELECT rr.capacity_confirmation_state
-          FROM referral_requests rr
-          WHERE rr.receiving_hospital_id = h.id
-          ORDER BY rr.updated_at DESC
-          LIMIT 1) AS capacity_state,
-         (SELECT COUNT(*)::text
-          FROM referral_requests rr
-          WHERE rr.receiving_hospital_id = h.id
-            AND rr.status IN ('PENDING','NEEDS_CLARIFICATION','CAPACITY_UNCONFIRMED','SUBMITTED')) AS pending_refs,
-         (SELECT COUNT(*)::text
-          FROM referral_requests rr
-          WHERE rr.receiving_hospital_id = h.id
-            AND rr.status IN ('ACCEPTED','HANDOVER_ACKNOWLEDGED')) AS accepted_refs,
+         fc_agg.verified_caps,
+         fc_agg.reported_caps,
+         rr_latest.capacity_confirmation_state AS capacity_state,
+         COALESCE(rr_agg.pending_refs, '0') AS pending_refs,
+         COALESCE(rr_agg.accepted_refs, '0') AS accepted_refs,
          h.latitude,
          h.longitude,
          h.last_updated_at::text
@@ -400,6 +386,35 @@ export async function getCommandCentreMapData(
          ON tp.tenant_id = h.tenant_id
         AND tp.resource_type = 'HOSPITAL'
         AND tp.resource_id = h.id
+       LEFT JOIN (
+         SELECT
+           hospital_id,
+           ARRAY_AGG(capability_code ORDER BY capability_code)
+             FILTER (WHERE verification_state = 'VERIFIED_CURRENT') AS verified_caps,
+           ARRAY_AGG(capability_code ORDER BY capability_code)
+             FILTER (WHERE verification_state IN ('REPORTED','STALE','UNKNOWN')) AS reported_caps
+         FROM facility_capabilities
+         GROUP BY hospital_id
+       ) fc_agg ON fc_agg.hospital_id = h.id
+       LEFT JOIN (
+         SELECT
+           receiving_hospital_id,
+           COUNT(*) FILTER (
+             WHERE status IN ('PENDING','NEEDS_CLARIFICATION','CAPACITY_UNCONFIRMED','SUBMITTED')
+           )::text AS pending_refs,
+           COUNT(*) FILTER (
+             WHERE status IN ('ACCEPTED','HANDOVER_ACKNOWLEDGED')
+           )::text AS accepted_refs
+         FROM referral_requests
+         GROUP BY receiving_hospital_id
+       ) rr_agg ON rr_agg.receiving_hospital_id = h.id
+       LEFT JOIN LATERAL (
+         SELECT rr.capacity_confirmation_state
+         FROM referral_requests rr
+         WHERE rr.receiving_hospital_id = h.id
+         ORDER BY rr.updated_at DESC
+         LIMIT 1
+       ) rr_latest ON TRUE
        WHERE h.tenant_id = $1${hospZoneWhere}
        ORDER BY h.facility_code ASC
        LIMIT 100`,
@@ -443,10 +458,16 @@ export async function getCommandCentreMapData(
          COALESCE(cm.has_active_escalation, FALSE) AS has_active_escalation,
          loc.latitude,
          loc.longitude,
-         (SELECT MAX(me.event_occurred_at)::text FROM mission_events me WHERE me.care_mission_id = cm.id) AS last_event_at
+         me_agg.last_event_at
        FROM care_missions cm
        JOIN ambulance_service_zones asz ON asz.id = cm.service_zone_id
        JOIN incident_location_records loc ON loc.id = cm.location_record_id
+       LEFT JOIN (
+         SELECT care_mission_id, MAX(event_occurred_at)::text AS last_event_at
+         FROM mission_events
+         WHERE tenant_id = $1
+         GROUP BY care_mission_id
+       ) me_agg ON me_agg.care_mission_id = cm.id
        LEFT JOIN LATERAL (
          SELECT a.vehicle_code
          FROM ambulance_assignments aa

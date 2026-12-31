@@ -9,19 +9,98 @@ import {
 import type { BottomNavItem } from '../ui/bottom-nav-bar';
 
 /**
- * Canonical public landing page navigation order — matches the exact
+ * Canonical section identifiers on the public landing page (`LandingPage.tsx`).
+ * Single source of truth shared by navigation, scroll-spy, and footer links.
+ */
+export const PUBLIC_SECTION_IDS = {
+  home: 'home',
+  ecosystem: 'ecosystem',
+  workspaceShowcase: 'workspace-showcase',
+  missionJourney: 'mission-journey',
+  impact: 'impact',
+  emergencyAccess: 'emergency-access',
+  futureScope: 'future-scope',
+  about: 'about',
+  trustnet: 'trustnet',
+  technology: 'technology',
+  contact: 'contact',
+} as const;
+
+/**
+ * Canonical public landing page primary navigation order — matches the exact
  * top-to-bottom vertical section order in `LandingPage.tsx`.
  */
 export const PUBLIC_NAV_LINKS = [
-  { id: 'home', label: 'Home', href: '/#home', icon: Home },
-  { id: 'ecosystem', label: 'Ecosystem', href: '/#ecosystem', icon: LayoutGrid },
-  { id: 'impact', label: 'Impact', href: '/#impact', icon: Activity },
-  { id: 'about', label: 'About', href: '/#about', icon: Info },
-  { id: 'technology', label: 'Technology', href: '/#technology', icon: Cpu },
-  { id: 'contact', label: 'Contact', href: '/#contact', icon: Mail },
+  { id: PUBLIC_SECTION_IDS.home, label: 'Home', href: '/#home', icon: Home },
+  { id: PUBLIC_SECTION_IDS.ecosystem, label: 'Ecosystem', href: '/#ecosystem', icon: LayoutGrid },
+  { id: PUBLIC_SECTION_IDS.impact, label: 'Impact', href: '/#impact', icon: Activity },
+  { id: PUBLIC_SECTION_IDS.about, label: 'About', href: '/#about', icon: Info },
+  { id: PUBLIC_SECTION_IDS.technology, label: 'Technology', href: '/#technology', icon: Cpu },
+  { id: PUBLIC_SECTION_IDS.contact, label: 'Contact', href: '/#contact', icon: Mail },
 ] as const;
 
 export type PublicNavSectionId = (typeof PUBLIC_NAV_LINKS)[number]['id'];
+
+export interface PublicNavDestination {
+  label: string;
+  to: string;
+}
+
+export interface PublicFooterColumn {
+  heading: string;
+  links: ReadonlyArray<PublicNavDestination>;
+}
+
+/**
+ * Secondary public destinations shown inside the mobile navigation drawer
+ * so mobile users can reach every key landing section and public tool.
+ */
+export const PUBLIC_MOBILE_SECONDARY_LINKS: ReadonlyArray<PublicNavDestination> = [
+  { label: 'Future Scope', to: `/#${PUBLIC_SECTION_IDS.futureScope}` },
+  { label: 'TrustNet States', to: `/#${PUBLIC_SECTION_IDS.trustnet}` },
+  { label: 'Public Stats', to: '/public-stats' },
+  { label: 'Trust & FAQ', to: '/trust' },
+];
+
+/**
+ * Centralised, non-duplicated footer information architecture.
+ * Grounded strictly in real existing routes and landing page section IDs.
+ */
+export const PUBLIC_FOOTER_COLUMNS: ReadonlyArray<PublicFooterColumn> = [
+  {
+    heading: 'Platform',
+    links: [
+      { label: 'Home', to: `/#${PUBLIC_SECTION_IDS.home}` },
+      { label: 'Ecosystem', to: `/#${PUBLIC_SECTION_IDS.ecosystem}` },
+      { label: 'Impact & Scale', to: `/#${PUBLIC_SECTION_IDS.impact}` },
+      { label: 'Future Scope', to: `/#${PUBLIC_SECTION_IDS.futureScope}` },
+      { label: 'About Us', to: `/#${PUBLIC_SECTION_IDS.about}` },
+      { label: 'Technology', to: `/#${PUBLIC_SECTION_IDS.technology}` },
+    ],
+  },
+  {
+    heading: 'Workspaces',
+    links: [
+      { label: 'Patient', to: '/login?workspace=PATIENT' },
+      { label: 'Dispatcher', to: '/login?workspace=DISPATCHER' },
+      { label: 'Ambulance Crew', to: '/login?workspace=AMBULANCE' },
+      { label: 'Hospital', to: '/login?workspace=HOSPITAL' },
+      { label: 'Clinician', to: '/login?workspace=CLINICIAN' },
+      { label: 'Admin', to: '/login?workspace=ADMIN' },
+    ],
+  },
+  {
+    heading: 'Public & Resources',
+    links: [
+      { label: 'Family Status', to: '/family-status' },
+      { label: 'Public Stats', to: '/public-stats' },
+      { label: 'Trust & FAQ', to: '/trust' },
+      { label: 'TrustNet States', to: `/#${PUBLIC_SECTION_IDS.trustnet}` },
+      { label: 'Contact', to: `/#${PUBLIC_SECTION_IDS.contact}` },
+      { label: 'Design System', to: '/style-guide' },
+    ],
+  },
+];
 
 export const PUBLIC_BOTTOM_NAV_ITEMS: readonly BottomNavItem[] = PUBLIC_NAV_LINKS.map((l) => ({
   id: l.id,

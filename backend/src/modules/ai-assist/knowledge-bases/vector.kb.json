@@ -1,0 +1,1982 @@
+[
+  {
+    "id": "VECTOR-001",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the Dispatcher Dashboard for?",
+    "answer": "It is the mission workspace where an authorised dispatcher reviews a Care Mission, inspects data freshness, compares candidate resources, records an assignment or override and escalates exceptions. The blueprint describes this as a proposed design with a synthetic-data prototype.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "dispatcher",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-002",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What are the core actions in the mission workspace?",
+    "answer": "Review the mission, check freshness, see candidates, assign or override, and escalate. VECTOR can explain each step, but cannot carry out an assignment for you.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "core",
+      "actions",
+      "mission",
+      "workspace",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-003",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Which mission states should the workspace show?",
+    "answer": "New, active, waiting, no suitable resource, stale data and network failure. These are the required states listed in the design; the full transition rules between them are not specified.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "mission",
+      "states",
+      "workspace",
+      "show",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-004",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Who is allowed to use the dispatcher view?",
+    "answer": "Authorised dispatchers, limited to information needed for assigned incidents and their operational jurisdiction. Access follows role, organisation, jurisdiction and mission scope.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "allowed",
+      "use",
+      "dispatcher",
+      "view",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-005",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is VECTOR's role on this dashboard?",
+    "answer": "To explain information, statuses and workflow. I do not assign or dispatch, set clinical priority or choose a destination. Those remain with authorised people.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "vector",
+      "role",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-006",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Does the dashboard replace the ERSS 112 console?",
+    "answer": "No. ERSS 112 is public emergency infrastructure. Lifeline Grid is a proposed partner-side coordination and audit layer, and any integration needs authority permission and technical approval.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "dashboard",
+      "replace",
+      "erss",
+      "112",
+      "console",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-007",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the single view that links all dashboards?",
+    "answer": "The Care Mission ID and its canonical event history. Each role sees a different default view, but all refer to the same mission record.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "single",
+      "view",
+      "links",
+      "all",
+      "dashboards",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-008",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Is the recommendation list an instruction?",
+    "answer": "No. It is decision support: eligible options with reasons, ETA ranges, freshness and coverage warnings. You choose and record the outcome.",
+    "relevant_feature": "Mission workspace",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Decisions stay with the authorised dispatcher.",
+    "keywords": [
+      "recommendation",
+      "list",
+      "instruction",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "VECTOR-009",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "What does a Care Mission contain?",
+    "answer": "Identity, minimal incident facts, location context, participants, resource decisions, referral chain, journey events and audit. Resource and referral retries stay inside the same mission.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "care",
+      "mission",
+      "contain",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-010",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "Which identity fields start a mission record?",
+    "answer": "A unique mission ID, source channel, created time, jurisdiction and current state.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "identity",
+      "fields",
+      "start",
+      "mission",
+      "record",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-011",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "Who may create a Care Mission?",
+    "answer": "An authorised intake user creates it with minimum structured details and location context. The request can arrive by an existing emergency channel, partner call centre or approved assisted workflow.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "may",
+      "create",
+      "care",
+      "mission",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-012",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "What incident information belongs in the record?",
+    "answer": "Only the minimum structured facts supplied by authorised intake, including a minimal incident category. The system performs no automated diagnosis.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "incident",
+      "information",
+      "belongs",
+      "record",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-013",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "How is location captured?",
+    "answer": "Coordinates if reliable, plus administrative area, landmark, callback or assisted-location details and a note of confidence and source.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "location",
+      "captured",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-014",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Care Mission",
+    "subcategory": "Record structure",
+    "difficulty": "Basic",
+    "question": "When is a Care Mission complete?",
+    "answer": "Only when the required handover or closure acknowledgement is recorded, or a documented exception is applied. Finding a vehicle is not completion.",
+    "relevant_feature": "Care Mission",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Record minimum necessary information only.",
+    "keywords": [
+      "care",
+      "mission",
+      "complete",
+      "record structure"
+    ]
+  },
+  {
+    "id": "VECTOR-015",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What is TRUSTNET?",
+    "answer": "The resource-truth layer. It records source, verification, freshness, capability, status and audit for resources partners choose to share, such as ambulances, facility capabilities and specialist services.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "trustnet",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-016",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What types of resource can the registry hold?",
+    "answer": "Ambulances, facility capabilities, specialist services, blood-service endpoints and other authorised support resources. Each type has its own verification policy.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "types",
+      "resource",
+      "registry",
+      "hold",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-017",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What does \"verified current\" permit?",
+    "answer": "The resource may pass the relevant eligibility gate, still subject to capability and authority checks. It is not an assignment or a case acceptance.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "verified",
+      "current",
+      "permit",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-018",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "How should I read a \"reported\" state?",
+    "answer": "A source claims availability but required verification is incomplete. It is displayed with a warning and not treated as fully verified for sensitive automatic eligibility.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "read",
+      "reported",
+      "state",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-019",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What does a stale state mean?",
+    "answer": "The configured refresh window has passed. Do not present the record as current. Seek partner refresh or human verification.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "stale",
+      "state",
+      "mean",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-020",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "How is \"unknown\" different from \"unavailable\"?",
+    "answer": "Unknown means no reliable current status exists, so availability cannot be inferred. Suspended or out of service means explicitly unavailable or failed a required check, and excluded according to policy.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "unknown",
+      "different",
+      "unavailable",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-021",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What provenance details can I inspect?",
+    "answer": "Source organisation and record reference, claimed status, verification state, verifier, verification time, evidence type, freshness policy, expiry and audit event.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "provenance",
+      "details",
+      "inspect",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-022",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What counts as evidence?",
+    "answer": "Examples are a crew shift confirmation, equipment checklist, facility operator response or an approved system feed.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "counts",
+      "evidence",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-023",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "Why is there no single \"live\" badge?",
+    "answer": "Different data change at different rates. Crew duty, vehicle certificates, facility profiles and case acceptance need separate freshness policies by data type and partner contract.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "single",
+      "live",
+      "badge",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-024",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What should the status badge display?",
+    "answer": "Reported by, verified by, last updated and next review, so you can judge the basis of a status rather than only its colour.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "status",
+      "badge",
+      "display",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-025",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "TRUSTNET",
+    "subcategory": "Resource registry",
+    "difficulty": "Basic",
+    "question": "What is the difference between claimed status and verification state?",
+    "answer": "Claimed status is what the source says, for example reported available. Verification state describes how far that claim is confirmed: verified, pending, stale, unknown or suspended.",
+    "relevant_feature": "TRUSTNET registry",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Never treat unverified data as confirmed.",
+    "keywords": [
+      "difference",
+      "between",
+      "claimed",
+      "status",
+      "verification",
+      "resource registry"
+    ]
+  },
+  {
+    "id": "VECTOR-026",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "What happens before resources are ranked?",
+    "answer": "Hard suitability gates remove unsuitable candidates. Only eligible resources are then compared using capability fit, ETA, freshness, reliability where evidenced and coverage impact.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "happens",
+      "before",
+      "resources",
+      "ranked",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-027",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "Which hard gates are applied?",
+    "answer": "Service authority, vehicle or resource category, required capability, crew, equipment, current duty state and service area. Verification freshness is applied as an eligibility policy.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "hard",
+      "gates",
+      "applied",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-028",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "Why can a closer ambulance rank below a farther one?",
+    "answer": "If the closer one fails a gate it is not eligible at all. Distance cannot compensate for missing capability, crew, equipment or authority.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "closer",
+      "ambulance",
+      "rank",
+      "below",
+      "farther",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-029",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "How is the capability requirement decided?",
+    "answer": "From an approved requirement and a deterministic policy matrix. Clinical protocols behind it must come from qualified clinical governance. VECTOR does not determine what a patient needs.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "capability",
+      "requirement",
+      "decided",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-030",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "What happens when the service area or authority gate fails?",
+    "answer": "The resource is excluded or sent for human verification, according to the rule.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "happens",
+      "service",
+      "area",
+      "authority",
+      "gate",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-031",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "How does a failed equipment gate affect a candidate?",
+    "answer": "If the required checklist is not current and passed, the resource is excluded for incompatible cases. Check the reason code shown.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "failed",
+      "equipment",
+      "gate",
+      "affect",
+      "candidate",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-032",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "How is operational state used?",
+    "answer": "A resource already assigned, out of service or otherwise unavailable is excluded.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "operational",
+      "state",
+      "used",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-033",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "What is a reason code?",
+    "answer": "A short recorded explanation of why a candidate was recommended or excluded. It lets you check the basis instead of trusting an unexplained score.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "reason",
+      "code",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-034",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "How are ETAs presented?",
+    "answer": "As a road-network range with an update time where data exists. If unavailable, show unknown and review manually. The prototype may simulate ETAs and must label them.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "etas",
+      "presented",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-035",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "Does ranking use one combined score?",
+    "answer": "The blueprint says not to collapse uncertainty into one unexplained score. Factors and reasons should be visible. Ranking weights are not specified.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "ranking",
+      "use",
+      "one",
+      "combined",
+      "score",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-036",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Matching",
+    "subcategory": "Eligibility gates",
+    "difficulty": "Intermediate",
+    "question": "Is operational reliability always used in ranking?",
+    "answer": "Only where it is adequately evidenced. How adequacy is measured is not specified.",
+    "relevant_feature": "Eligibility-first recommendation",
+    "source": "Project blueprint, pp. 13-14",
+    "safety_note": "Gates never replace dispatcher judgement.",
+    "keywords": [
+      "operational",
+      "reliability",
+      "always",
+      "used",
+      "ranking",
+      "eligibility gates"
+    ]
+  },
+  {
+    "id": "VECTOR-037",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Assignment",
+    "subcategory": "Human decision",
+    "difficulty": "Intermediate",
+    "question": "Who makes the final assignment?",
+    "answer": "The authorised dispatcher, who chooses and records the assignment or a human override.",
+    "relevant_feature": "Assignment and override",
+    "source": "Project blueprint, pp. 11, 16",
+    "safety_note": "Only authorised dispatchers assign.",
+    "keywords": [
+      "makes",
+      "final",
+      "assignment",
+      "human decision"
+    ]
+  },
+  {
+    "id": "VECTOR-038",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Assignment",
+    "subcategory": "Human decision",
+    "difficulty": "Intermediate",
+    "question": "What should be recorded with an override?",
+    "answer": "The decision and override reason, along with candidates and recommendation reasons. Good reasons support later review without blaming operators.",
+    "relevant_feature": "Assignment and override",
+    "source": "Project blueprint, pp. 11, 16",
+    "safety_note": "Only authorised dispatchers assign.",
+    "keywords": [
+      "recorded",
+      "override",
+      "human decision"
+    ]
+  },
+  {
+    "id": "VECTOR-039",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Assignment",
+    "subcategory": "Human decision",
+    "difficulty": "Intermediate",
+    "question": "What happens after I record an assignment?",
+    "answer": "The crew is expected to accept or decline. A decline, timeout or failure triggers the configured escalation workflow and returns the matter to you.",
+    "relevant_feature": "Assignment and override",
+    "source": "Project blueprint, pp. 11, 16",
+    "safety_note": "Only authorised dispatchers assign.",
+    "keywords": [
+      "happens",
+      "after",
+      "record",
+      "assignment",
+      "human decision"
+    ]
+  },
+  {
+    "id": "VECTOR-040",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Assignment",
+    "subcategory": "Human decision",
+    "difficulty": "Intermediate",
+    "question": "How can I tell whether the crew has acknowledged?",
+    "answer": "Look for the recorded crew response and its timestamp. Until acceptance is recorded, treat the assignment as pending.",
+    "relevant_feature": "Assignment and override",
+    "source": "Project blueprint, pp. 11, 16",
+    "safety_note": "Only authorised dispatchers assign.",
+    "keywords": [
+      "tell",
+      "whether",
+      "crew",
+      "has",
+      "acknowledged",
+      "human decision"
+    ]
+  },
+  {
+    "id": "VECTOR-041",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Assignment",
+    "subcategory": "Human decision",
+    "difficulty": "Intermediate",
+    "question": "Can the system reassign automatically after a decline?",
+    "answer": "No. It records the response and returns to the dispatcher. It must not silently dispatch another vehicle.",
+    "relevant_feature": "Assignment and override",
+    "source": "Project blueprint, pp. 11, 16",
+    "safety_note": "Only authorised dispatchers assign.",
+    "keywords": [
+      "system",
+      "reassign",
+      "automatically",
+      "after",
+      "decline",
+      "human decision"
+    ]
+  },
+  {
+    "id": "VECTOR-042",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "Which referral states exist?",
+    "answer": "Pending, accepted, declined, expired, withdrawn and handover-acknowledged. The API also allows a request for clarification.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "referral",
+      "states",
+      "exist",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-043",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "Who owns a pending referral?",
+    "answer": "Each pending request is meant to have a named owner and an escalation deadline. The specific owner and time limit are set by partner policy and are not given in the blueprint.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "owns",
+      "pending",
+      "referral",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-044",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "How is a referral created?",
+    "answer": "A request is made to a selected facility, recording the mission, facility, requester and time. Capability is checked first and case-specific acceptance sought where required.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "referral",
+      "created",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-045",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "What does \"accepted\" confirm?",
+    "answer": "That an authorised facility response accepted that specific request, possibly with stated conditions. It does not guarantee a bed or outcome.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "accepted",
+      "confirm",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-046",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "What should I check when a facility asks for clarification?",
+    "answer": "Read the question and supply only authorised, relevant information. The referral is not accepted until an acceptance is recorded.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "check",
+      "facility",
+      "asks",
+      "clarification",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-047",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "How is an expired referral different from a declined one?",
+    "answer": "Declined is an explicit refusal. Expired means the request lapsed without the required response. Both need human follow-up and neither is acceptance.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "expired",
+      "referral",
+      "different",
+      "declined",
+      "one",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-048",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Referral",
+    "subcategory": "Facility handshake",
+    "difficulty": "Intermediate",
+    "question": "What is the difference between capability and acceptance?",
+    "answer": "Capability describes what a facility can generally offer. Acceptance is its answer about this case. A directory entry never proves the second.",
+    "relevant_feature": "Closed-loop referral",
+    "source": "Project blueprint, pp. 12, 16",
+    "safety_note": "No confirmation means no acceptance.",
+    "keywords": [
+      "difference",
+      "between",
+      "capability",
+      "acceptance",
+      "facility handshake"
+    ]
+  },
+  {
+    "id": "VECTOR-049",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Coverage Guard",
+    "subcategory": "Coverage impact",
+    "difficulty": "Intermediate",
+    "question": "What is Coverage Guard?",
+    "answer": "A decision-support view that warns when assigning a scarce resource could leave a partner-defined zone without adequate coverage.",
+    "relevant_feature": "Coverage Guard",
+    "source": "Project blueprint, pp. 12-14",
+    "safety_note": "The warning is advisory, for human review.",
+    "keywords": [
+      "coverage",
+      "guard",
+      "coverage impact"
+    ]
+  },
+  {
+    "id": "VECTOR-050",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Coverage Guard",
+    "subcategory": "Coverage impact",
+    "difficulty": "Intermediate",
+    "question": "Which inputs does a coverage warning use?",
+    "answer": "Geographic zones such as district or block polygons, resource counts, service-zone rules, demand context and partner-defined coverage floors.",
+    "relevant_feature": "Coverage Guard",
+    "source": "Project blueprint, pp. 12-14",
+    "safety_note": "The warning is advisory, for human review.",
+    "keywords": [
+      "inputs",
+      "coverage",
+      "warning",
+      "use",
+      "coverage impact"
+    ]
+  },
+  {
+    "id": "VECTOR-051",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Coverage Guard",
+    "subcategory": "Coverage impact",
+    "difficulty": "Intermediate",
+    "question": "Does a coverage warning block assignment?",
+    "answer": "No. It presents a trade-off for the dispatcher. It must not silently reject a mission or create a clinical priority score.",
+    "relevant_feature": "Coverage Guard",
+    "source": "Project blueprint, pp. 12-14",
+    "safety_note": "The warning is advisory, for human review.",
+    "keywords": [
+      "coverage",
+      "warning",
+      "block",
+      "assignment",
+      "coverage impact"
+    ]
+  },
+  {
+    "id": "VECTOR-052",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Coverage Guard",
+    "subcategory": "Coverage impact",
+    "difficulty": "Intermediate",
+    "question": "How should I weigh a warning against ETA?",
+    "answer": "Review both under your organisation's policy and record your reason. The blueprint sets no formula, and VECTOR cannot decide priority.",
+    "relevant_feature": "Coverage Guard",
+    "source": "Project blueprint, pp. 12-14",
+    "safety_note": "The warning is advisory, for human review.",
+    "keywords": [
+      "weigh",
+      "warning",
+      "against",
+      "eta",
+      "coverage impact"
+    ]
+  },
+  {
+    "id": "VECTOR-053",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "What appears in the mission timeline?",
+    "answer": "Events with event time, received time, actor, source and reason, covering assignment, crew response, referrals, journey and handover.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "appears",
+      "mission",
+      "timeline",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-054",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "Why are event time and received time both kept?",
+    "answer": "A delayed connection can deliver an old event late. Keeping both prevents an earlier action from looking like a new one and preserves correct order.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "event",
+      "time",
+      "received",
+      "time",
+      "both",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-055",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "Can I edit a wrong event?",
+    "answer": "The design uses correction events instead of destructive edits. Submit a correction through permitted functions so the original stays traceable.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "edit",
+      "wrong",
+      "event",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-056",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "What is an idempotency key?",
+    "answer": "A unique identifier on a write. If the same event is resent after a failure, the system recognises it and avoids recording it twice.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "idempotency",
+      "key",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-057",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "How does version checking protect my update?",
+    "answer": "Optimistic concurrency or version numbers stop one user's change silently overwriting another's. On a conflict, refresh, review the current record and then act.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "version",
+      "checking",
+      "protect",
+      "update",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-058",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "What does the audit record for a decision?",
+    "answer": "Actor, role, action, object, timestamp, reason and a before and after reference.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "audit",
+      "record",
+      "decision",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-059",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "Which API reads a mission and its timeline?",
+    "answer": "The design lists GET /missions/{id} for authorised mission detail and timeline, and POST /missions/{id}/events to append status events.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "api",
+      "reads",
+      "mission",
+      "its",
+      "timeline",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-060",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Intermediate",
+    "question": "Which API evaluates candidates?",
+    "answer": "POST /recommendations/evaluate returns eligible candidates, exclusion reasons, ETA ranges and coverage warnings. POST /assignments separately records your decision.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "api",
+      "evaluates",
+      "candidates",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-061",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Advanced",
+    "question": "How should write errors be handled?",
+    "answer": "The design returns structured errors showing whether retry is safe. Do not blindly repeat a non-idempotent action; first check the timeline.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "write",
+      "errors",
+      "handled",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-062",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Events and audit",
+    "subcategory": "Timeline integrity",
+    "difficulty": "Advanced",
+    "question": "How are live updates delivered?",
+    "answer": "The recommended stack uses WebSocket or Server-Sent Events with polling as fallback. So a screen may lag; check timestamps.",
+    "relevant_feature": "Mission timeline",
+    "source": "Project blueprint, pp. 12, 16-17",
+    "safety_note": "Audit records are role-scoped.",
+    "keywords": [
+      "live",
+      "updates",
+      "delivered",
+      "timeline integrity"
+    ]
+  },
+  {
+    "id": "VECTOR-063",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "What happens to dispatch during a network drop?",
+    "answer": "Use existing phone, radio or manual control-room procedures. Non-critical updates can queue and reconcile later.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "happens",
+      "dispatch",
+      "during",
+      "network",
+      "drop",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-064",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "What does an unsynced label mean?",
+    "answer": "The update is stored locally but not yet confirmed on the shared record. Others may not see it, so relay urgent information by voice.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "unsynced",
+      "label",
+      "mean",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-065",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "How are conflicting queued updates resolved?",
+    "answer": "The design mentions conflict rules and deduplication but does not define them. Review both entries and confirm with the source.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "conflicting",
+      "queued",
+      "updates",
+      "resolved",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-066",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "How does the platform treat possible duplicate incidents?",
+    "answer": "It flags them for authorised human review. Separate people or cases are never merged on similarity alone.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "platform",
+      "treat",
+      "possible",
+      "duplicate",
+      "incidents",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-067",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "How can AI help a dispatcher?",
+    "answer": "Possible uses are flagging likely duplicates, summarising notes, forecasting demand, detecting anomalies and translating non-clinical location details, each with human checks. AI is optional and these are not confirmed features.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "help",
+      "dispatcher",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-068",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "What checks apply to an AI note summary?",
+    "answer": "Preserve the source text, cite the original note and have a human check before sharing.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "checks",
+      "apply",
+      "note",
+      "summary",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-069",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Resilience",
+    "subcategory": "Connectivity and safety",
+    "difficulty": "Advanced",
+    "question": "Can demand forecasts direct dispatch?",
+    "answer": "No. Forecasts are for planning, must show uncertainty and carry no dispatch authority.",
+    "relevant_feature": "Fallback operations",
+    "source": "Project blueprint, pp. 12-13",
+    "safety_note": "Urgent dispatch never waits for sync.",
+    "keywords": [
+      "demand",
+      "forecasts",
+      "direct",
+      "dispatch",
+      "connectivity and safety"
+    ]
+  },
+  {
+    "id": "VECTOR-070",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Analytics",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "Which operational durations can be analysed?",
+    "answer": "Call-to-dispatch, assignment acknowledgement, dispatch-to-arrival, call-to-pickup, call-to-facility, facility response and handover.",
+    "relevant_feature": "Bottleneck analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Synthetic metrics are not real performance.",
+    "keywords": [
+      "operational",
+      "durations",
+      "analysed",
+      "measurement"
+    ]
+  },
+  {
+    "id": "VECTOR-071",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Analytics",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "Why report median and p90?",
+    "answer": "The median shows the typical case and p90 shows the slower tail, which a mean can hide.",
+    "relevant_feature": "Bottleneck analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Synthetic metrics are not real performance.",
+    "keywords": [
+      "report",
+      "median",
+      "p90",
+      "measurement"
+    ]
+  },
+  {
+    "id": "VECTOR-072",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Analytics",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "What does the override rate tell us?",
+    "answer": "Overrides divided by recommendations, with grouped reasons. It can show gaps in data or rules and must not be used to blame operators.",
+    "relevant_feature": "Bottleneck analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Synthetic metrics are not real performance.",
+    "keywords": [
+      "override",
+      "rate",
+      "tell",
+      "measurement"
+    ]
+  },
+  {
+    "id": "VECTOR-073",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Analytics",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "How is recommendation eligibility measured?",
+    "answer": "Recommended candidates meeting every required hard gate divided by all recommended candidates, tested on labelled synthetic scenarios.",
+    "relevant_feature": "Bottleneck analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Synthetic metrics are not real performance.",
+    "keywords": [
+      "recommendation",
+      "eligibility",
+      "measured",
+      "measurement"
+    ]
+  },
+  {
+    "id": "VECTOR-074",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Analytics",
+    "subcategory": "Measurement",
+    "difficulty": "Advanced",
+    "question": "Can reports claim that lives were saved?",
+    "answer": "No. Small observational samples do not support causation, lives saved or guaranteed response times.",
+    "relevant_feature": "Bottleneck analytics",
+    "source": "Project blueprint, pp. 13, 20",
+    "safety_note": "Synthetic metrics are not real performance.",
+    "keywords": [
+      "reports",
+      "claim",
+      "lives",
+      "were",
+      "saved",
+      "measurement"
+    ]
+  },
+  {
+    "id": "VECTOR-075",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "What permissions apply when I write to a mission?",
+    "answer": "Every write should be authenticated and limited by your organisation and mission permissions. It should also carry actor, source, event time and a unique key, so the change can be traced and safely resent.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "permissions",
+      "apply",
+      "write",
+      "mission",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-076",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "Is the dispatcher console connected to 108 or ERSS today?",
+    "answer": "No connection is confirmed. ERSS and 108 are potential future touchpoints needing written approval and a supervised technical test. Treat prototype events as simulated and keep using your existing official systems for live work.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "dispatcher",
+      "console",
+      "connected",
+      "108",
+      "erss",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-077",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "How would a partner connector behave if it failed?",
+    "answer": "Each connector is meant to have a defined failure mode, retry behaviour, rate limits, owner and audit. The specific failure screens are not specified, so fall back to the approved manual process and confirm statuses directly.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "partner",
+      "connector",
+      "behave",
+      "failed",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-078",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "What is shadow mode for dispatch?",
+    "answer": "A planned pilot stage where recommendations run beside authorised operations without controlling live dispatch, so suggestions can be compared with human decisions. It requires partner sign-off and is not the current prototype.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "shadow",
+      "mode",
+      "dispatch",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-079",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "Which recommended database supports zone queries?",
+    "answer": "The blueprint recommends PostgreSQL, adding PostGIS if geospatial queries are needed. This is a hackathon recommendation and does not confirm what has been built.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "recommended",
+      "database",
+      "supports",
+      "zone",
+      "queries",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-080",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "How is mission data protected in transit and storage?",
+    "answer": "Minimum expectations are TLS in transit and encryption at rest for sensitive records, with append-only audit of access, decisions, overrides and exports.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "mission",
+      "data",
+      "protected",
+      "transit",
+      "storage",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-081",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "May precise ambulance locations be shared publicly?",
+    "answer": "No. Public views must not show precise live ambulance or patient location, names, phone numbers or diagnosis. Share operational detail only with authorised, scoped users.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "may",
+      "precise",
+      "ambulance",
+      "locations",
+      "shared",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-082",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "Can a blood-bank enquiry be attached to a mission?",
+    "answer": "This is a proposed connector: a reference and response workflow linked to an authoritative service such as e-RaktKosh, only after permission and technical approval. It must not duplicate inventory.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "blood-bank",
+      "enquiry",
+      "attached",
+      "mission",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-083",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "How is referral closure rate calculated?",
+    "answer": "Referrals with an authorised final outcome and required handover record, divided by referrals initiated. Interrupted workflows should be tested too, so unresolved requests remain visible.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "referral",
+      "closure",
+      "rate",
+      "calculated",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-084",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "How is stale-data exclusion correctness evaluated?",
+    "answer": "Known stale records that were correctly flagged or excluded under policy are divided by all known stale records, using labelled test timestamps.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "stale-data",
+      "exclusion",
+      "correctness",
+      "evaluated",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-085",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Governance and integration",
+    "subcategory": "Permissions and connectors",
+    "difficulty": "Advanced",
+    "question": "What filters help read response analytics fairly?",
+    "answer": "The blueprint suggests stratifying by geography, provider and workflow stage, separating metro, peri-urban, Tier 3 and rural results, and disclosing sample size, time window and missing data.",
+    "relevant_feature": "Access and connector rules",
+    "source": "Project blueprint, pp. 16-19",
+    "safety_note": "No integration is assumed to exist.",
+    "keywords": [
+      "filters",
+      "help",
+      "read",
+      "response",
+      "analytics",
+      "permissions and connectors"
+    ]
+  },
+  {
+    "id": "VECTOR-086",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "No ambulance passes the gates. What now?",
+    "answer": "Do not treat any excluded unit as a match. Escalate to the authorised control room or a neighbouring partner under policy, using phone or radio fallback.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "ambulance",
+      "passes",
+      "gates",
+      "now",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-087",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The nearest unit shows stale crew status. Can I use it?",
+    "answer": "Not as current. Request confirmation from the partner. Policy may remove it from automated recommendation until then.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "nearest",
+      "unit",
+      "shows",
+      "stale",
+      "crew",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-088",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "A verification record expired this morning. What should I check?",
+    "answer": "Check the expiry, verifier and evidence type, and ask the partner to renew. Do not treat the earlier verification as still valid.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "verification",
+      "record",
+      "expired",
+      "morning",
+      "check",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-089",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "My assigned crew has not responded. What do I do?",
+    "answer": "Keep it marked unacknowledged, contact the crew by approved means and follow the timeout escalation. Reassignment is your recorded decision.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "assigned",
+      "crew",
+      "has",
+      "responded",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-090",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The crew declined after accepting a few minutes earlier. What happens?",
+    "answer": "Record the change with time and reason, then re-evaluate candidates with current data. The system does not redispatch by itself.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "crew",
+      "declined",
+      "after",
+      "accepting",
+      "few",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-091",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The hospital has not replied to a referral. How do I proceed?",
+    "answer": "It remains pending or times out. Use the partner's approved contact tree and named owner. Do not label it accepted.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "hospital",
+      "has",
+      "replied",
+      "referral",
+      "proceed",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-092",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The facility declined the referral. What next?",
+    "answer": "Record the reason if given, re-evaluate under dispatcher or clinician direction and send an alternate referral. Do not auto-lock a destination.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "facility",
+      "declined",
+      "referral",
+      "next",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-093",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "An event arrives late and seems to contradict the current state. What should I do?",
+    "answer": "Compare event time with received time and source. Confirm with the sender before acting, and use a correction event if needed.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "event",
+      "arrives",
+      "late",
+      "seems",
+      "contradict",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-094",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The same status appears to have been submitted twice. Is it two actions?",
+    "answer": "Check event IDs and idempotency keys. A retry should be deduplicated; flag a repeat that was not for technical review.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "same",
+      "status",
+      "appears",
+      "have",
+      "been",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-095",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The GPS pin is clearly wrong. How do I handle it?",
+    "answer": "Mark location as low confidence, verify by callback and landmark, and apply an operator correction.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "gps",
+      "pin",
+      "clearly",
+      "wrong",
+      "handle",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-096",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "Several incidents arrive and resources are short. Who is served first?",
+    "answer": "You and official policy decide priority. The dashboard shows queue and scarcity but must not invent triage rules.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "several",
+      "incidents",
+      "arrive",
+      "resources",
+      "short",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-097",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "Coverage Guard warns on the only eligible unit. What should I do?",
+    "answer": "Review the trade-off under policy, seek neighbouring cover if appropriate and record your decision. The warning does not forbid assignment.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "coverage",
+      "guard",
+      "warns",
+      "only",
+      "eligible",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-098",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "The dashboard shows a network failure during an active mission. What is my fallback?",
+    "answer": "Continue by phone, radio or manual process, note actual times and reconcile the records when connectivity returns.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "dashboard",
+      "shows",
+      "network",
+      "failure",
+      "during",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-099",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "I cannot open a mission from another district. Is this a fault?",
+    "answer": "It may be jurisdiction scoping working as intended. Request access through authorised channels; do not use another person's account.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "cannot",
+      "open",
+      "mission",
+      "another",
+      "district",
+      "operational scenarios"
+    ]
+  },
+  {
+    "id": "VECTOR-100",
+    "chatbot": "VECTOR",
+    "dashboard": "Dispatcher",
+    "category": "Situations",
+    "subcategory": "Operational scenarios",
+    "difficulty": "Scenario",
+    "question": "A caller's request looks like an existing mission. Should I close one?",
+    "answer": "Not on similarity alone. Verify with authorised details whether it is the same person and incident before any permitted duplicate handling.",
+    "relevant_feature": "Edge-case handling",
+    "source": "Project blueprint, pp. 11-13",
+    "safety_note": "Follow approved procedures and do not bypass controls.",
+    "keywords": [
+      "caller",
+      "request",
+      "looks",
+      "like",
+      "existing",
+      "operational scenarios"
+    ]
+  }
+]

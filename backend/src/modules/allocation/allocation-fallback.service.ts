@@ -393,12 +393,22 @@ async function attemptBoundedFallbackTx(
     outboxEvents.push(tr.outboxEvent);
   }
 
+  const fallbackOpOrgRes = await tx.query<{ organization_id: string }>(
+    `SELECT ao.organization_id
+     FROM ambulances a
+     JOIN ambulance_operators ao ON ao.id = a.operator_id
+     WHERE a.id = $1 AND a.tenant_id = $2`,
+    [topCandidate.candidate.ambulance_id, params.principal.tenantId]
+  );
+  const fallbackOperatorOrgId = fallbackOpOrgRes.rows[0]?.organization_id ?? null;
+
   await enqueueDomainEvent(tx, {
     tenantId: params.principal.tenantId,
     eventType: 'mission.assigned',
     channelScope: 'MISSION',
     visibilityScope: 'PATIENT_VISIBLE',
     careMissionId: params.missionId,
+    targetOrgId: fallbackOperatorOrgId,
     payload: {
       missionId: params.missionId,
       assignmentId: newAssignmentId,

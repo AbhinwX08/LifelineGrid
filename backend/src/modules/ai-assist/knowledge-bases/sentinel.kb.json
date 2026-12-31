@@ -1,0 +1,1955 @@
+[
+  {
+    "id": "SENTINEL-001",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the Admin Dashboard for?",
+    "answer": "It groups administrative work described for partner admins, quality teams and technical administrators: the TRUSTNET registry, analytics and coverage, and integration settings. It is a proposed design.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "admin",
+      "dashboard",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-002",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Which modules does an administrator work with?",
+    "answer": "TRUSTNET registry, analytics and coverage, and integration settings.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "modules",
+      "administrator",
+      "work",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-003",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What can SENTINEL help me with?",
+    "answer": "Explaining administrative concepts, statuses and safeguards. I cannot grant access, change permissions or reveal restricted data.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "sentinel",
+      "help",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-004",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Do administrators see all patient information?",
+    "answer": "No. They manage partner records but do not automatically receive patient details.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "administrators",
+      "see",
+      "all",
+      "patient",
+      "information",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-005",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What can a partner admin do in the registry?",
+    "answer": "Register resources, submit evidence, renew verification, suspend or correct records.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "partner",
+      "admin",
+      "registry",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-006",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is the analytics module used for?",
+    "answer": "Viewing response-stage metrics, stale-data patterns and geographic coverage.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "analytics",
+      "module",
+      "used",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-007",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "What is integration settings for?",
+    "answer": "Managing connectors, keys, webhook status and mapping by a technical administrator.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "integration",
+      "settings",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-008",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Is the admin console connected to live partners?",
+    "answer": "No. The prototype uses synthetic data and mock partner APIs.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "admin",
+      "console",
+      "connected",
+      "live",
+      "partners",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-009",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Dashboard basics",
+    "subcategory": "Purpose and navigation",
+    "difficulty": "Basic",
+    "question": "Are admin features all built already?",
+    "answer": "The blueprint is a concept and implementation plan. It does not confirm which features are complete.",
+    "relevant_feature": "Admin modules",
+    "source": "Project blueprint, p. 18",
+    "safety_note": "Admin rights do not include all patient data.",
+    "keywords": [
+      "admin",
+      "features",
+      "all",
+      "built",
+      "already",
+      "purpose and navigation"
+    ]
+  },
+  {
+    "id": "SENTINEL-010",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "What is a source organisation?",
+    "answer": "The partner or authorised connector that supplied a record, such as an ambulance service or district hospital.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "source",
+      "organisation",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-011",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "What essential fields does a resource record have?",
+    "answer": "Resource ID, type, operator ID, capability set, service area and operational state.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "essential",
+      "fields",
+      "resource",
+      "record",
+      "have",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-012",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "What essential fields does a facility record have?",
+    "answer": "Facility ID, type, contact route, location, services and operating hours.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "essential",
+      "fields",
+      "facility",
+      "record",
+      "have",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-013",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "Which resource types can be registered?",
+    "answer": "Ambulances, facility capabilities, specialist services, blood-service endpoints and other authorised support resources.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "resource",
+      "types",
+      "registered",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-014",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "What is a source record reference?",
+    "answer": "The partner's own ID for the vehicle or capability, used to trace the record to its origin.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "source",
+      "record",
+      "reference",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-015",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "Is there an organisation management screen?",
+    "answer": "The blueprint mentions managing partner records and onboarding but does not specify an organisation screen or fields.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "organisation",
+      "management",
+      "screen",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-016",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "Why record a service area?",
+    "answer": "It is used in the authority and service-area eligibility gate.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "record",
+      "service",
+      "area",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-017",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Partner and registry records",
+    "subcategory": "Organisation and resources",
+    "difficulty": "Basic",
+    "question": "What is a data-owner matrix?",
+    "answer": "A discovery-stage deliverable showing who owns which data.",
+    "relevant_feature": "Resource registry",
+    "source": "Project blueprint, pp. 9, 16",
+    "safety_note": "Register only authorised, shared resources.",
+    "keywords": [
+      "data-owner",
+      "matrix",
+      "organisation and resources"
+    ]
+  },
+  {
+    "id": "SENTINEL-018",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "What must evidence submission include?",
+    "answer": "Resource ID, evidence type, source, verifier, verification time, expiry, status and reference.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "must",
+      "evidence",
+      "submission",
+      "include",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-019",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "Which verification states are listed?",
+    "answer": "Verified, pending, stale, unknown and suspended. The page design also shows reported and expired.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "verification",
+      "states",
+      "listed",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-020",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "How should a new, unconfirmed record be shown?",
+    "answer": "As pending verification or reported with a warning, not verified current.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "new",
+      "unconfirmed",
+      "record",
+      "shown",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-021",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "What does renewal of verification involve?",
+    "answer": "Submitting fresh evidence that satisfies the policy, with new verifier, time and expiry. The approval steps are not specified.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "renewal",
+      "verification",
+      "involve",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-022",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "What is the effect of expiry?",
+    "answer": "The evidence must be refreshed and should not be presented as current.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "effect",
+      "expiry",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-023",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "When should a record be suspended?",
+    "answer": "When it is explicitly unavailable or has failed a required check, following partner policy.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "record",
+      "suspended",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-024",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "How does correction differ from deletion?",
+    "answer": "A correction preserves the earlier entry and records the change in the audit.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "correction",
+      "differ",
+      "deletion",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-025",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Basic",
+    "question": "Who is a verifier?",
+    "answer": "A role or partner identity that confirmed the status.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "verifier",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-026",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Intermediate",
+    "question": "Is one verification policy enough for all resources?",
+    "answer": "No. Each type has its own policy and freshness rule.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "one",
+      "verification",
+      "policy",
+      "enough",
+      "all",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-027",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Verification",
+    "subcategory": "Evidence and states",
+    "difficulty": "Intermediate",
+    "question": "How is a freshness policy defined?",
+    "answer": "As the configured maximum age for a data class, set by data type and partner contract. No values are provided.",
+    "relevant_feature": "TRUSTNET verification",
+    "source": "Project blueprint, pp. 9-10",
+    "safety_note": "Verify only with real evidence.",
+    "keywords": [
+      "freshness",
+      "policy",
+      "defined",
+      "evidence and states"
+    ]
+  },
+  {
+    "id": "SENTINEL-028",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "What is least-privilege access?",
+    "answer": "Each user gets only what their job needs.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "least-privilege",
+      "access",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-029",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "Which scopes limit permissions?",
+    "answer": "Role, organisation, jurisdiction and mission.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "scopes",
+      "limit",
+      "permissions",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-030",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "What may each role see?",
+    "answer": "Citizens a limited status; dispatchers incidents in their jurisdiction; crews their assignments; hospitals their referrals; auditors a restricted history.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "may",
+      "each",
+      "role",
+      "see",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-031",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "What authentication is expected?",
+    "answer": "Strong staff authentication with no shared production accounts. The specific method, such as multi-factor, is not named.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "authentication",
+      "expected",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-032",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "Which demo roles does the prototype suggest?",
+    "answer": "Caller, dispatcher, operator, facility and admin accounts.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "demo",
+      "roles",
+      "prototype",
+      "suggest",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-033",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "Is there a documented screen to create users?",
+    "answer": "No. User provisioning and removal are not specified.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "documented",
+      "screen",
+      "create",
+      "users",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-034",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "How should a permission test be approached?",
+    "answer": "Controlled product prototype work includes permission tests, using synthetic or consented data.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "permission",
+      "test",
+      "approached",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-035",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Access control",
+    "subcategory": "Roles and scope",
+    "difficulty": "Intermediate",
+    "question": "Can SENTINEL override a blocked record?",
+    "answer": "No. Request access through the authorised process.",
+    "relevant_feature": "Authorisation",
+    "source": "Project blueprint, pp. 6, 19",
+    "safety_note": "Never share accounts or widen access without authority.",
+    "keywords": [
+      "sentinel",
+      "override",
+      "blocked",
+      "record",
+      "roles and scope"
+    ]
+  },
+  {
+    "id": "SENTINEL-036",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "How should secrets be stored?",
+    "answer": "In environment variables or a secret manager, never in source code or demo slides.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "secrets",
+      "stored",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-037",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "What encryption is expected?",
+    "answer": "TLS in transit and encryption at rest for sensitive records.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "encryption",
+      "expected",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-038",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "What should security monitoring cover?",
+    "answer": "Access anomalies, failed logins, integration errors, backups and incident response.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "security",
+      "monitoring",
+      "cover",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-039",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "What testing is needed before a pilot?",
+    "answer": "Threat modelling, dependency checks, security tests and partner review.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "testing",
+      "needed",
+      "before",
+      "pilot",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-040",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "Which actions must be audited?",
+    "answer": "Access, decisions, overrides, exports and changes, in append-only history.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "actions",
+      "must",
+      "audited",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-041",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "What must public views exclude?",
+    "answer": "Patient names, phone numbers, diagnosis and precise live ambulance or patient location.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "must",
+      "public",
+      "views",
+      "exclude",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-042",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "How should connector keys be handled?",
+    "answer": "Manage them in integration settings, keep them secret and revoke when no longer authorised. Rotation periods are not specified.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "connector",
+      "keys",
+      "handled",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-043",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "What does incident response include here?",
+    "answer": "It is listed as a required control, but procedures, contacts and timelines are not documented.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "incident",
+      "response",
+      "include",
+      "here",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-044",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Security",
+    "subcategory": "Controls",
+    "difficulty": "Intermediate",
+    "question": "Are security controls already certified?",
+    "answer": "No certification or completed audit is claimed.",
+    "relevant_feature": "Security controls",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Protect secrets and logs.",
+    "keywords": [
+      "security",
+      "controls",
+      "already",
+      "certified",
+      "controls"
+    ]
+  },
+  {
+    "id": "SENTINEL-045",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What is a connector?",
+    "answer": "An adapter that links a partner system through a documented contract.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "connector",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-046",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What must each connector have?",
+    "answer": "Owner, data-sharing basis, authentication, contract, retry behaviour, rate limits, audit, data minimisation and failure mode.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "must",
+      "each",
+      "connector",
+      "have",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-047",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "Which connector states are listed?",
+    "answer": "Not configured, awaiting approval, active, degraded and revoked.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "connector",
+      "states",
+      "listed",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-048",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What does \"awaiting approval\" mean?",
+    "answer": "The connector is not yet authorised for use. Do not treat its data as flowing.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "awaiting",
+      "approval",
+      "mean",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-049",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What does \"degraded\" tell me?",
+    "answer": "It is not working normally. Check errors and use fallbacks. Exact thresholds are not specified.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "degraded",
+      "tell",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-050",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "Which future touchpoints are named?",
+    "answer": "ERSS and 108, ABDM, e-RaktKosh, hospital systems and mapping providers.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "future",
+      "touchpoints",
+      "named",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-051",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What is a webhook status?",
+    "answer": "The health of automated messages between systems. The blueprint lists it in integration settings without defining events or retries.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "webhook",
+      "status",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-052",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "Which realtime technologies are recommended?",
+    "answer": "WebSocket or Server-Sent Events with polling fallback.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "realtime",
+      "technologies",
+      "recommended",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-053",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What API families exist in the plan?",
+    "answer": "Missions, events, resources, evidence, recommendations, assignments, referrals, handover, sync and audit.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "api",
+      "families",
+      "exist",
+      "plan",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-054",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "How are audit records retrieved?",
+    "answer": "GET /audit returns role-scoped records.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "audit",
+      "records",
+      "retrieved",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-055",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "How is evidence submitted through the API?",
+    "answer": "POST /resources/{id}/evidence submits an attestation or verification event.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "evidence",
+      "submitted",
+      "through",
+      "api",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-056",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "Why require idempotency keys from partners?",
+    "answer": "So a resent status change is not recorded twice.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "require",
+      "idempotency",
+      "keys",
+      "partners",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-057",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Integrations",
+    "subcategory": "Connectors and APIs",
+    "difficulty": "Intermediate",
+    "question": "What rules apply to public endpoints?",
+    "answer": "No patient identifiers or precise live vehicle locations for unauthorised callers.",
+    "relevant_feature": "Connector adapter layer",
+    "source": "Project blueprint, pp. 16-17",
+    "safety_note": "No connector may be presented as live without approval and testing.",
+    "keywords": [
+      "rules",
+      "apply",
+      "public",
+      "endpoints",
+      "connectors and apis"
+    ]
+  },
+  {
+    "id": "SENTINEL-058",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Intermediate",
+    "question": "What is provenance completeness?",
+    "answer": "The share of resources used in recommendations that have source, verifier, timestamp and policy metadata.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "provenance",
+      "completeness",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-059",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Intermediate",
+    "question": "What is freshness compliance?",
+    "answer": "Records within their freshness window divided by records that require freshness.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "freshness",
+      "compliance",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-060",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Intermediate",
+    "question": "Which analytics states should the module handle?",
+    "answer": "No data, low sample, incomplete data, filtered view and export restricted.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "analytics",
+      "states",
+      "module",
+      "handle",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-061",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "Why apply minimum sample sizes?",
+    "answer": "To reduce the risk of identifying individuals.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "apply",
+      "minimum",
+      "sample",
+      "sizes",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-062",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "Who can export reports?",
+    "answer": "The blueprint says exports are audited and can be restricted but does not list which roles may export.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "export",
+      "reports",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-063",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "Which export formats are supported?",
+    "answer": "Not specified. Audit exports appear as a controlled-prototype deliverable.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "export",
+      "formats",
+      "supported",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-064",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "What coverage analysis is available?",
+    "answer": "Geographic zones, resource counts and demand context to show gaps and warnings, proposed rather than live.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "coverage",
+      "analysis",
+      "available",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-065",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "How is event integrity measured?",
+    "answer": "By counting duplicate, missing or misordered events after sync.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "event",
+      "integrity",
+      "measured",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-066",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Data quality and analytics",
+    "subcategory": "Statistics and reporting",
+    "difficulty": "Advanced",
+    "question": "What does low sample mean on a report?",
+    "answer": "There are too few records to draw a reliable comparison. Do not over-interpret.",
+    "relevant_feature": "Analytics and coverage",
+    "source": "Project blueprint, pp. 13, 18, 20",
+    "safety_note": "Use aggregates and disclose limits.",
+    "keywords": [
+      "low",
+      "sample",
+      "mean",
+      "report",
+      "statistics and reporting"
+    ]
+  },
+  {
+    "id": "SENTINEL-067",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Privacy",
+    "subcategory": "Data governance",
+    "difficulty": "Advanced",
+    "question": "What is data minimisation?",
+    "answer": "Collecting only what coordination needs, from authorised sources.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Collect and keep only what is justified.",
+    "keywords": [
+      "data",
+      "minimisation",
+      "data governance"
+    ]
+  },
+  {
+    "id": "SENTINEL-068",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Privacy",
+    "subcategory": "Data governance",
+    "difficulty": "Advanced",
+    "question": "What retention rules must be defined?",
+    "answer": "Periods for identity details, location trails, messages, evidence and audit records. None are given.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Collect and keep only what is justified.",
+    "keywords": [
+      "retention",
+      "rules",
+      "must",
+      "defined",
+      "data governance"
+    ]
+  },
+  {
+    "id": "SENTINEL-069",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Privacy",
+    "subcategory": "Data governance",
+    "difficulty": "Advanced",
+    "question": "How should patient data and analytics be separated?",
+    "answer": "Keep patient and contact data apart from operational analytics where possible.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Collect and keep only what is justified.",
+    "keywords": [
+      "patient",
+      "data",
+      "analytics",
+      "separated",
+      "data governance"
+    ]
+  },
+  {
+    "id": "SENTINEL-070",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Privacy",
+    "subcategory": "Data governance",
+    "difficulty": "Advanced",
+    "question": "Who is controller or processor?",
+    "answer": "To be defined with each partner before a real pilot.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Collect and keep only what is justified.",
+    "keywords": [
+      "controller",
+      "processor",
+      "data governance"
+    ]
+  },
+  {
+    "id": "SENTINEL-071",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Privacy",
+    "subcategory": "Data governance",
+    "difficulty": "Advanced",
+    "question": "Is legal compliance established?",
+    "answer": "No. Current legal advice is required.",
+    "relevant_feature": "Data minimisation",
+    "source": "Project blueprint, p. 19",
+    "safety_note": "Collect and keep only what is justified.",
+    "keywords": [
+      "legal",
+      "compliance",
+      "established",
+      "data governance"
+    ]
+  },
+  {
+    "id": "SENTINEL-072",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Governance and roadmap",
+    "subcategory": "Platform oversight",
+    "difficulty": "Advanced",
+    "question": "What are the roadmap stages?",
+    "answer": "Discovery, hackathon prototype, controlled prototype, shadow pilot, limited operational pilot, regional expansion and broader care network.",
+    "relevant_feature": "Roadmap stages",
+    "source": "Project blueprint, pp. 22-24",
+    "safety_note": "Do not describe future stages as current.",
+    "keywords": [
+      "roadmap",
+      "stages",
+      "platform oversight"
+    ]
+  },
+  {
+    "id": "SENTINEL-073",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Governance and roadmap",
+    "subcategory": "Platform oversight",
+    "difficulty": "Advanced",
+    "question": "What permits a limited operational pilot?",
+    "answer": "Written approvals and governance, restricted geography, trained operators, clinical oversight, privacy and security review, incident response and fallback.",
+    "relevant_feature": "Roadmap stages",
+    "source": "Project blueprint, pp. 22-24",
+    "safety_note": "Do not describe future stages as current.",
+    "keywords": [
+      "permits",
+      "limited",
+      "operational",
+      "pilot",
+      "platform oversight"
+    ]
+  },
+  {
+    "id": "SENTINEL-074",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Governance and roadmap",
+    "subcategory": "Platform oversight",
+    "difficulty": "Advanced",
+    "question": "Which commercial safeguards should administrators uphold?",
+    "answer": "No surge pricing, pay-to-play ranking, biased referral commissions or sale of identifiable data.",
+    "relevant_feature": "Roadmap stages",
+    "source": "Project blueprint, pp. 22-24",
+    "safety_note": "Do not describe future stages as current.",
+    "keywords": [
+      "commercial",
+      "safeguards",
+      "administrators",
+      "uphold",
+      "platform oversight"
+    ]
+  },
+  {
+    "id": "SENTINEL-075",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Governance and roadmap",
+    "subcategory": "Platform oversight",
+    "difficulty": "Advanced",
+    "question": "How is scope explosion controlled?",
+    "answer": "One vertical slice, a strict MVP, mock connectors and a feature freeze.",
+    "relevant_feature": "Roadmap stages",
+    "source": "Project blueprint, pp. 22-24",
+    "safety_note": "Do not describe future stages as current.",
+    "keywords": [
+      "scope",
+      "explosion",
+      "controlled",
+      "platform oversight"
+    ]
+  },
+  {
+    "id": "SENTINEL-076",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Governance and roadmap",
+    "subcategory": "Platform oversight",
+    "difficulty": "Advanced",
+    "question": "What risk arises without partner data access?",
+    "answer": "Trust claims become cosmetic. The mitigation is written agreements and approved manual updates.",
+    "relevant_feature": "Roadmap stages",
+    "source": "Project blueprint, pp. 22-24",
+    "safety_note": "Do not describe future stages as current.",
+    "keywords": [
+      "risk",
+      "arises",
+      "without",
+      "partner",
+      "data",
+      "platform oversight"
+    ]
+  },
+  {
+    "id": "SENTINEL-077",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Platform operations",
+    "subcategory": "Deployment and reliability",
+    "difficulty": "Advanced",
+    "question": "What backend architecture is recommended?",
+    "answer": "A Python FastAPI modular monolith with one relational database, keeping clear internal modules and splitting services only when justified.",
+    "relevant_feature": "Recommended architecture",
+    "source": "Project blueprint, pp. 15-16",
+    "safety_note": "Recommendations are not confirmation of what is built.",
+    "keywords": [
+      "backend",
+      "architecture",
+      "recommended",
+      "deployment and reliability"
+    ]
+  },
+  {
+    "id": "SENTINEL-078",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Platform operations",
+    "subcategory": "Deployment and reliability",
+    "difficulty": "Advanced",
+    "question": "What logging and deployment approach is suggested?",
+    "answer": "One simple cloud host with environment variables and logs, chosen to reduce integration risk for a small team.",
+    "relevant_feature": "Recommended architecture",
+    "source": "Project blueprint, pp. 15-16",
+    "safety_note": "Recommendations are not confirmation of what is built.",
+    "keywords": [
+      "logging",
+      "deployment",
+      "approach",
+      "suggested",
+      "deployment and reliability"
+    ]
+  },
+  {
+    "id": "SENTINEL-079",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Platform operations",
+    "subcategory": "Deployment and reliability",
+    "difficulty": "Advanced",
+    "question": "How are silent overwrites of admin changes prevented?",
+    "answer": "The API rules call for optimistic concurrency or version numbers. Review the current record when a conflict is returned.",
+    "relevant_feature": "Recommended architecture",
+    "source": "Project blueprint, pp. 15-16",
+    "safety_note": "Recommendations are not confirmation of what is built.",
+    "keywords": [
+      "silent",
+      "overwrites",
+      "admin",
+      "changes",
+      "prevented",
+      "deployment and reliability"
+    ]
+  },
+  {
+    "id": "SENTINEL-080",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Platform operations",
+    "subcategory": "Deployment and reliability",
+    "difficulty": "Advanced",
+    "question": "What should an integration error response tell us?",
+    "answer": "A structured error including whether a retry is safe. Non-idempotent operations should not be retried blindly.",
+    "relevant_feature": "Recommended architecture",
+    "source": "Project blueprint, pp. 15-16",
+    "safety_note": "Recommendations are not confirmation of what is built.",
+    "keywords": [
+      "integration",
+      "error",
+      "response",
+      "tell",
+      "deployment and reliability"
+    ]
+  },
+  {
+    "id": "SENTINEL-081",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Oversight",
+    "subcategory": "District and quality review",
+    "difficulty": "Advanced",
+    "question": "What insight could a district health authority receive?",
+    "answer": "Aggregated operational information, referral bottleneck and coverage analysis, subject to authorised data access.",
+    "relevant_feature": "Operational oversight",
+    "source": "Project blueprint, pp. 6, 13, 20",
+    "safety_note": "Oversight access still follows authorisation.",
+    "keywords": [
+      "insight",
+      "could",
+      "district",
+      "health",
+      "authority",
+      "district and quality review"
+    ]
+  },
+  {
+    "id": "SENTINEL-082",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Oversight",
+    "subcategory": "District and quality review",
+    "difficulty": "Advanced",
+    "question": "How can administrators review override patterns?",
+    "answer": "Group structured override reasons and compare them with recommendations, without blaming individual operators.",
+    "relevant_feature": "Operational oversight",
+    "source": "Project blueprint, pp. 6, 13, 20",
+    "safety_note": "Oversight access still follows authorisation.",
+    "keywords": [
+      "administrators",
+      "review",
+      "override",
+      "patterns",
+      "district and quality review"
+    ]
+  },
+  {
+    "id": "SENTINEL-083",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Oversight",
+    "subcategory": "District and quality review",
+    "difficulty": "Advanced",
+    "question": "What baseline is needed before claiming improvement?",
+    "answer": "Partner-approved baseline and later data, with sample size, geography, time window and missing data disclosed.",
+    "relevant_feature": "Operational oversight",
+    "source": "Project blueprint, pp. 6, 13, 20",
+    "safety_note": "Oversight access still follows authorisation.",
+    "keywords": [
+      "baseline",
+      "needed",
+      "before",
+      "claiming",
+      "improvement",
+      "district and quality review"
+    ]
+  },
+  {
+    "id": "SENTINEL-084",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Oversight",
+    "subcategory": "District and quality review",
+    "difficulty": "Advanced",
+    "question": "What should be measured besides successful cases?",
+    "answer": "Incorrect recommendations, false availability, introduced delays and unresolved referrals.",
+    "relevant_feature": "Operational oversight",
+    "source": "Project blueprint, pp. 6, 13, 20",
+    "safety_note": "Oversight access still follows authorisation.",
+    "keywords": [
+      "measured",
+      "besides",
+      "successful",
+      "cases",
+      "district and quality review"
+    ]
+  },
+  {
+    "id": "SENTINEL-085",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Oversight",
+    "subcategory": "District and quality review",
+    "difficulty": "Advanced",
+    "question": "Which blood-service data may be registered?",
+    "answer": "A blood-service endpoint or pointer may be a registry resource. Inventory stays with the authoritative service, and linking needs permission.",
+    "relevant_feature": "Operational oversight",
+    "source": "Project blueprint, pp. 6, 13, 20",
+    "safety_note": "Oversight access still follows authorisation.",
+    "keywords": [
+      "blood-service",
+      "data",
+      "may",
+      "registered",
+      "district and quality review"
+    ]
+  },
+  {
+    "id": "SENTINEL-086",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A batch of verifications has expired overnight. What should I do?",
+    "answer": "Identify affected records, request fresh evidence from partners and keep them from appearing current. Do not extend dates without evidence.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "batch",
+      "verifications",
+      "has",
+      "expired",
+      "overnight",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-087",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A partner asks me to mark a unit verified without evidence. Should I?",
+    "answer": "No. Keep it pending or reported until the policy is satisfied.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "partner",
+      "asks",
+      "mark",
+      "unit",
+      "verified",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-088",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A connector shows degraded. How do I respond?",
+    "answer": "Check errors with its owner, warn operational users that data may be delayed and use approved fallbacks. Verify freshness before relying on records.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "connector",
+      "shows",
+      "degraded",
+      "respond",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-089",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A connector key may be exposed. What is the right step?",
+    "answer": "Revoke it through authorised functions, start incident response and review audit logs before issuing a new one.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "connector",
+      "key",
+      "may",
+      "exposed",
+      "right",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-090",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A user says they cannot open a record. Should I widen their role?",
+    "answer": "Check whether the restriction is intended for their scope. Change access only with proper authorisation.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "user",
+      "says",
+      "they",
+      "cannot",
+      "open",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-091",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A departing staff member still has access. What should happen?",
+    "answer": "Remove it promptly through your authorised process and review recent activity. The platform procedure itself is not specified.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "departing",
+      "staff",
+      "member",
+      "still",
+      "has",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-092",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "Duplicate events appear after an outage. How should I investigate?",
+    "answer": "Compare event IDs and idempotency keys, check partner resend behaviour and use corrections, not deletions.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "duplicate",
+      "events",
+      "appear",
+      "after",
+      "outage",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-093",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A record shows an impossible sequence of times. What do I check?",
+    "answer": "Event time, received time, source and device or connector behaviour. Record a correction if confirmed.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "record",
+      "shows",
+      "impossible",
+      "sequence",
+      "times",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-094",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "An analyst wants raw patient data for a study. Can I export it?",
+    "answer": "Not without authorisation and a lawful basis. Prefer aggregated, minimised data.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "analyst",
+      "wants",
+      "raw",
+      "patient",
+      "data",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-095",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A report shows a district with very few cases. Can I publish it?",
+    "answer": "Apply minimum sample rules and privacy review. It may need suppression or aggregation.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "report",
+      "shows",
+      "district",
+      "very",
+      "few",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-096",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "A hospital disputes its listed capability. What should I do?",
+    "answer": "Mark or update it according to evidence, request verification from the facility and keep the change audited.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "hospital",
+      "disputes",
+      "its",
+      "listed",
+      "capability",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-097",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "Coverage warnings spike in one zone. How do I interpret it?",
+    "answer": "Check for stale or missing resources, configured floors and actual scarcity before drawing conclusions.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "coverage",
+      "warnings",
+      "spike",
+      "one",
+      "zone",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-098",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "An integration request mentions live 112 data. Can I enable it?",
+    "answer": "Only with authority permission, technical approval and supervised testing. None is documented.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "integration",
+      "request",
+      "mentions",
+      "live",
+      "112",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-099",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "Audit history seems to have a gap. What should happen?",
+    "answer": "Treat it as a possible integrity or security issue, preserve logs and escalate. Do not fill entries by hand.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "audit",
+      "history",
+      "seems",
+      "have",
+      "gap",
+      "administrative scenarios"
+    ]
+  },
+  {
+    "id": "SENTINEL-100",
+    "chatbot": "SENTINEL",
+    "dashboard": "Admin",
+    "category": "Situations",
+    "subcategory": "Administrative scenarios",
+    "difficulty": "Scenario",
+    "question": "Someone asks SENTINEL to show a patient's details for troubleshooting. What happens?",
+    "answer": "I will not reveal restricted data. Use synthetic test records or an authorised access process.",
+    "relevant_feature": "Troubleshooting",
+    "source": "Project blueprint, pp. 11-13, 18-19, 24",
+    "safety_note": "Use authorised procedures; never bypass controls.",
+    "keywords": [
+      "someone",
+      "asks",
+      "sentinel",
+      "show",
+      "patient",
+      "administrative scenarios"
+    ]
+  }
+]

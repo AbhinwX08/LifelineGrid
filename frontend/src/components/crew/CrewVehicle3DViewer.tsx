@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
 import { loadGltfCached } from './gltfLoader';
+import { attachWebglLifecycleGuards } from '../shared/webglLifecycle';
 
 interface CrewVehicle3DViewerProps {
   vehicleCode: string | null;
@@ -240,18 +241,24 @@ export function CrewVehicle3DViewer({ vehicleCode, status, crewCount }: CrewVehi
 
     let rafId = 0;
     let prev = performance.now();
+    const lifecycle = attachWebglLifecycleGuards(canvas, {
+      onContextLost: () => setWebglFailed(true),
+      onContextRestored: () => setWebglFailed(false),
+    });
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
-      if (!dragging && !reducedMotion) yawRef.current += dt * 0.08;
-      const d = distRef.current;
-      camera.position.set(
-        Math.sin(yawRef.current) * d,
-        1.52,
-        Math.cos(yawRef.current) * d
-      );
-      camera.lookAt(0.08, 0.78, 0);
-      renderer.render(scene, camera);
+      if (!lifecycle.isPaused()) {
+        if (!dragging && !reducedMotion) yawRef.current += dt * 0.08;
+        const d = distRef.current;
+        camera.position.set(
+          Math.sin(yawRef.current) * d,
+          1.52,
+          Math.cos(yawRef.current) * d
+        );
+        camera.lookAt(0.08, 0.78, 0);
+        renderer.render(scene, camera);
+      }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
@@ -259,6 +266,7 @@ export function CrewVehicle3DViewer({ vehicleCode, status, crewCount }: CrewVehi
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      lifecycle.dispose();
       ro.disconnect();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('wheel', onWheel);

@@ -131,7 +131,7 @@ export function TrustnetVerificationFloatingButton({
       type="button"
       onClick={onClick}
       aria-label={`Open TRUSTNET Verification drawer${issueCount > 0 ? `, ${issueCount} items need review` : ''}`}
-      className={`fixed right-4 bottom-4 z-30 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#041421] ${
+      className={`fixed left-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] backdrop-blur-md transition-colors sm:left-auto sm:right-[252px] lg:bottom-[26px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#041421] ${
         hasSuspended
           ? 'border-[#ff4d61]/60 bg-[#0b1f30]/95 text-[#eaf7fc] hover:border-[#ff4d61]'
           : issueCount > 0

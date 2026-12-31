@@ -233,7 +233,7 @@ export function LifelineScrollStory() {
     <section
       id="ecosystem"
       aria-labelledby="lg-story-heading"
-      className="lg-story-section border-y border-[#263b52]/70 py-14 sm:py-16"
+      className="lg-story-section lg-flow-seam py-14 sm:py-16"
     >
       {/* Anchor alias so legacy /#coordination-story links resolve to this unified section */}
       <div id="coordination-story" className="sr-only" aria-hidden="true" />
@@ -262,7 +262,7 @@ export function LifelineScrollStory() {
               </span>
               <span className="lg-story-mask lg-story-headline-accent">
                 <HyperText
-                  text="Every Critical Connection."
+                  text="Every Critical Connection"
                   preserveCase
                   animateOnLoad={false}
                   triggerOnView
