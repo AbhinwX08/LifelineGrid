@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AnimatedFolder, type AnimatedFolderTheme, type FolderPreviewItem } from '../ui/3d-folder';
-import { HyperText } from '../ui/hyper-text';
+import { AnimatedText } from '../ui/animated-text';
 import { Mark, MarkerText } from '../ui/kokonut-marker-text';
 import '../../styles/lifeline-scroll-story.css';
 
@@ -120,7 +120,7 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
     items: [
       { id: 'crew-1', title: 'Vitals Stable & Share Report', subtitle: 'On-scene stabilization with live report sharing.', image: '/assets/crew/crew-vitals-share-report.jpg' },
       { id: 'crew-2', title: 'FieldOps On-Site Coordination', subtitle: 'Digital triage & ambulance loading coordination.', image: '/assets/crew/crew-fieldops-onsite.jpg' },
-      { id: 'crew-3', title: 'FieldOps Neon Crew Handover', subtitle: 'Patient info, route status & handover readiness.', image: '/assets/crew/crew-fieldops-neon-team.jpg' },
+      { id: 'crew-3', title: 'FieldOps Neon Crew Handover', subtitle: 'Patient info, route status & handover readiness.', image: '/assets/crew/crew-fieldops-neon-team.webp' },
     ],
   },
   {
@@ -151,8 +151,8 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
     },
     items: [
       { id: 'hosp-1', title: 'Regional Hospital Readiness', subtitle: 'Emergency, ICU, Radiology, Ward & Pharmacy routing.', image: '/assets/hospital/hospital-regional-corridor.jpg' },
-      { id: 'hosp-2', title: 'Patient Arrival Received', subtitle: 'Ambulance LG-AMB-042 arrival confirmation & intake.', image: '/assets/hospital/hospital-patient-arrival.jpg' },
-      { id: 'hosp-3', title: 'Emergency Bay Access', subtitle: '24/7 ambulance entrance & department navigation.', image: '/assets/hospital/hospital-exterior-entrance.jpg' },
+      { id: 'hosp-2', title: 'Patient Arrival Received', subtitle: 'Ambulance LG-AMB-042 arrival confirmation & intake.', image: '/assets/hospital/hospital-patient-arrival.webp' },
+      { id: 'hosp-3', title: 'Emergency Bay Access', subtitle: '24/7 ambulance entrance & department navigation.', image: '/assets/hospital/hospital-exterior-entrance.webp' },
     ],
   },
   {
@@ -183,8 +183,8 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
     },
     items: [
       { id: 'clin-1', title: 'Clinical Specialist Review', subtitle: 'Role-scoped pediatrician & clinician workflow.', image: '/assets/clinician/clinician-pediatrician-work.avif', accentGradient: 'linear-gradient(135deg, #6244b8, #292044)' },
-      { id: 'clin-2', title: 'Vitalis Case Review', subtitle: 'Multi-patient clinical packet metrics & team review.', image: '/assets/clinician/clinician-vitalis-team-review.jpg', accentGradient: 'linear-gradient(135deg, #42316e, #192d43)' },
-      { id: 'clin-3', title: 'Bedside Handover Assessment', subtitle: 'Direct patient examination & live vitals monitoring.', image: '/assets/clinician/clinician-bedside-assessment.jpg', accentGradient: 'linear-gradient(135deg, #7455b7, #292044)' },
+      { id: 'clin-2', title: 'Vitalis Case Review', subtitle: 'Multi-patient clinical packet metrics & team review.', image: '/assets/clinician/clinician-vitalis-team-review.webp', accentGradient: 'linear-gradient(135deg, #42316e, #192d43)' },
+      { id: 'clin-3', title: 'Bedside Handover Assessment', subtitle: 'Direct patient examination & live vitals monitoring.', image: '/assets/clinician/clinician-bedside-assessment.webp', accentGradient: 'linear-gradient(135deg, #7455b7, #292044)' },
     ],
   },
   {
@@ -252,22 +252,10 @@ export function LifelineScrollStory() {
             </span>
             <h2 id="lg-story-heading" className="lg-story-headline mt-4">
               <span className="lg-story-mask">
-                <HyperText
-                  text="One Emergency."
-                  preserveCase
-                  animateOnLoad={false}
-                  triggerOnView
-                  duration={650}
-                />
+                <AnimatedText text="One Emergency." minWeight={560} maxWeight={800} animationDuration={1.8} delayMultiplier={0.09} />
               </span>
               <span className="lg-story-mask lg-story-headline-accent">
-                <HyperText
-                  text="Every Critical Connection"
-                  preserveCase
-                  animateOnLoad={false}
-                  triggerOnView
-                  duration={850}
-                />
+                <AnimatedText text="Every Critical Connection" minWeight={560} maxWeight={800} animationDuration={1.8} delayMultiplier={0.09} />
               </span>
             </h2>
             <MarkerText as="p" className="lg-story-sub" gap={180}>

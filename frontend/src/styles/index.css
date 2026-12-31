@@ -415,4 +415,35 @@ select.font-mono {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .lg-breath-char {
+    animation: none !important;
+    font-variation-settings: "wght" var(--lg-breath-max, 800);
+    opacity: 1;
+  }
+}
+
+/* --- Breathing Variable-Weight Heading Animation (@designali-in) --- */
+@keyframes lg-breath {
+  0% {
+    font-variation-settings: "wght" var(--lg-breath-min, 520);
+    opacity: 0.86;
+  }
+  100% {
+    font-variation-settings: "wght" var(--lg-breath-max, 800);
+    opacity: 1;
+  }
+}
+
+.lg-breath-root {
+  font-feature-settings: "kern" 1;
+}
+
+.lg-breath-char {
+  animation-name: lg-breath;
+  animation-duration: var(--lg-breath-duration, 1.8s);
+  animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+  font-variation-settings: "wght" var(--lg-breath-min, 520);
 }

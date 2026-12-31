@@ -88,7 +88,7 @@ export function BottomNavBar({
             key={item.id}
             whileTap={reducedMotion ? undefined : { scale: 0.96 }}
             className={cn(
-              'group relative flex cursor-pointer items-center rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]/70',
+              'group relative flex cursor-pointer items-center rounded-full transition-[background-color,border-color,color,box-shadow] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]/70',
               compact ? 'h-9 min-w-[36px] px-2.5' : 'h-10 min-w-[40px] px-2.5',
               isActive
                 ? 'border border-[#277e7a] bg-[linear-gradient(135deg,#123e47_0%,#145b61_100%)] text-[#a4f5e9] shadow-[0_0_16px_-6px_rgba(53,214,195,0.45)]'

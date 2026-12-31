@@ -52,10 +52,10 @@ export function HospitalIncomingWidget({
             ) : null}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-xs font-bold text-[#eaf7fc]">
+            <p className="font-display text-xs leading-tight font-bold text-[#eaf7fc]">
               Incoming Ambulances
             </p>
-            <p className="truncate font-mono text-[10px] text-[#96b3c4]">
+            <p className="mt-0.5 font-mono text-[10px] leading-tight text-[#96b3c4]">
               {count === 0
                 ? '0 active incoming referrals'
                 : `${awaitingCount} awaiting · ${acceptedCount} accepted`}
@@ -63,12 +63,7 @@ export function HospitalIncomingWidget({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {lastUpdatedAt ? (
-            <span className="hidden font-mono text-[9px] text-[#7c99aa] sm:inline">
-              {formatIstTime(lastUpdatedAt)}
-            </span>
-          ) : null}
+        <div className="flex shrink-0 items-center">
           <ChevronRight
             className="h-4 w-4 text-[#7c99aa] transition-transform group-hover:translate-x-0.5 group-hover:text-[#27e8f2]"
             aria-hidden="true"
@@ -100,7 +95,8 @@ export function HospitalIncomingWidget({
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-[#96b3c4]">
-                  Active incoming referrals addressed to this hospital (excludes completed/cancelled).
+                  Active incoming referrals addressed to this hospital (excludes completed/cancelled)
+                  {lastUpdatedAt ? ` · Updated ${formatIstTime(lastUpdatedAt)}` : ''}.
                 </p>
               </div>
               <button

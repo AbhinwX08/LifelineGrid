@@ -6,6 +6,10 @@ export interface RoleVisualConfig {
   headline: string;
   description: string;
   mascotSrc: string;
+  /** Optional transparent 3D render produced directly from `modelSrc`. Falls back to `mascotSrc`. */
+  mascot3dSrc?: string;
+  /** Optional GLB 3D model path for on-demand Three.js viewing. */
+  modelSrc?: string;
   mascotAlt: string;
   cardBg: string;
   borderActive: string;
@@ -81,6 +85,8 @@ export const ROLE_VISUAL_MAP: Record<string, RoleVisualConfig> = {
     headline: 'Deliver Better Care',
     description: 'Review incoming referrals, confirm capacity, and coordinate arrivals.',
     mascotSrc: '/images/mascots/hospital.webp',
+    mascot3dSrc: '/images/mascots/3d/hospital.webp',
+    modelSrc: '/models/mascots/hospital.glb',
     mascotAlt: '3D stylized isometric architectural illustration of a modern white and powder-blue hospital',
     cardBg: 'linear-gradient(140deg, #eef5fd 0%, #d8e9fb 100%)',
     borderActive: '#1d4ed8',
@@ -109,8 +115,7 @@ export const ROLE_VISUAL_MAP: Record<string, RoleVisualConfig> = {
     checkBg: '#cbece0',
     checkText: '#0c5c50',
     capabilities: ['Clinical Review', 'Assessment Packets', 'Handover Sign-Off'],
-    spanClass: 'sm:col-span-2',
-    compact: true,
+    spanClass: 'sm:col-span-3',
   },
   'admin@demo.lifeline.test': {
     key: 'admin',
@@ -128,8 +133,7 @@ export const ROLE_VISUAL_MAP: Record<string, RoleVisualConfig> = {
     checkBg: '#ded4fb',
     checkText: '#4b2f96',
     capabilities: ['User & RBAC Control', 'Audit Log Export', 'Verification Oversight'],
-    spanClass: 'sm:col-span-2',
-    compact: true,
+    spanClass: 'sm:col-span-3',
   },
   'multi.role@demo.lifeline.test': {
     key: 'multi-role',

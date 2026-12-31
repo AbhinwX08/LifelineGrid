@@ -128,6 +128,7 @@ const REFRESH_EXCLUDED_PREFIXES = [
   '/auth/password-reset',
   '/auth/invitations/accept',
   '/auth/me',
+  '/public',
 ] as const;
 
 type RefreshOutcome = 'refreshed' | 'unauthorized' | 'transient_error';
@@ -368,7 +369,21 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   }, 1000);
 }
 
+const inFlightGets = new Map<string, Promise<ApiSuccessEnvelope<unknown>>>();
+
 export function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccessEnvelope<T>> {
+  const key = resolveApiUrl(path);
+  if (!signal) {
+    const existing = inFlightGets.get(key);
+    if (existing) {
+      return existing as Promise<ApiSuccessEnvelope<T>>;
+    }
+    const promise = requestJson<T>('GET', path).finally(() => {
+      inFlightGets.delete(key);
+    });
+    inFlightGets.set(key, promise as Promise<ApiSuccessEnvelope<unknown>>);
+    return promise;
+  }
   return requestJson<T>('GET', path, { signal });
 }
 

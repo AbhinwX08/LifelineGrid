@@ -375,7 +375,7 @@ export function HospitalCampus3D({ compact = false, className = '' }: HospitalCa
     return (
       <div className={`relative overflow-hidden ${className}`}>
         <img
-          src="/assets/patient/hero-hospital.jpg"
+          src="/assets/patient/hero-hospital.webp"
           alt="Connected hospital campus and emergency ambulance preview"
           className="h-full w-full object-cover object-center opacity-95"
         />

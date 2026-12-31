@@ -192,7 +192,7 @@ export const FUTURE_SCOPE_ITEMS: ReadonlyArray<FutureScopeItem> = [
     id: 'six-ai-assistants',
     domain: 'AI Information Retrieval',
     title: 'Six Role-Aware RAG Assistants',
-    status: 'IN_PROGRESS',
+    status: 'CURRENTLY_IMPLEMENTED',
     horizon: 'PRESENT',
     priority: 'High',
     iconKey: 'bot',
@@ -207,7 +207,7 @@ export const FUTURE_SCOPE_ITEMS: ReadonlyArray<FutureScopeItem> = [
     dependencies: 'Local KB datasets, PostgreSQL conversation store (0028), and Web Speech browser APIs.',
     requiredApprovals: 'Optional owner approval required before enabling any external paid LLM or cloud TTS provider.',
     limitations:
-      'Currently uses grounded_local retrieval (no paid cloud LLM configured). HAVEN portrait upload (haven-avatar.png) and physical mic/speaker testing remain pending.',
+      'Currently uses grounded_local retrieval (no paid cloud LLM configured). All six assistant portraits (MIRA, VECTOR, RELAY, HAVEN, CLARITY, SENTINEL) are integrated and live inside the synthetic pilot environment only (not live clinical or dispatch authority).',
   },
 
   // --- PHASE A: NEAR-TERM OPERATIONAL RESILIENCE ---

@@ -237,7 +237,7 @@ export function ClinicianDashboardPage() {
           onSignOut={() => void handleSignOut()}
         />
 
-        <main className="min-w-0 flex-1 space-y-4 p-4 pb-16 lg:p-5 lg:pb-16">
+        <main className="min-w-0 flex-1 space-y-4 p-4 pb-24 lg:p-5 lg:pb-24">
           {toast ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[#00c99a]/45 bg-[#00c99a]/15 px-4 py-2.5 text-xs text-[#99f6e4]">
               <span className="flex items-center gap-2">

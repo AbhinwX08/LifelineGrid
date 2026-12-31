@@ -35,7 +35,7 @@ export function KpiCard({
   icon: Icon,
   onClick,
 }: KpiCardProps) {
-  const classes = `group flex h-full w-full flex-col justify-between rounded-[var(--radius-md)] border border-l-[3px] border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-left shadow-[var(--shadow-xs)] transition-all ${ACCENT_BORDER[tone]} ${
+  const classes = `group flex h-full w-full flex-col justify-between rounded-[var(--radius-md)] border border-l-[3px] border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-left shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,background-color] duration-150 ${ACCENT_BORDER[tone]} ${
     onClick ? 'cursor-pointer hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]' : ''
   }`;
 

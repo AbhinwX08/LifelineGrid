@@ -21,9 +21,6 @@ const EmergencyIntakePage = lazy(() =>
 const FamilyStatusPage = lazy(() =>
   import('../pages/FamilyStatusPage').then((m) => ({ default: m.FamilyStatusPage }))
 );
-const StyleGuidePage = lazy(() =>
-  import('../pages/StyleGuidePage').then((m) => ({ default: m.StyleGuidePage }))
-);
 const PublicStatsPage = lazy(() =>
   import('../pages/PublicStatsPage').then((m) => ({ default: m.PublicStatsPage }))
 );
@@ -71,7 +68,6 @@ export function AppRouter() {
             <Route path="/family-status" element={<FamilyStatusPage />} />
             <Route path="/public-stats" element={<PublicStatsPage />} />
             <Route path="/trust" element={<TrustPortalPage />} />
-            <Route path="/style-guide" element={<StyleGuidePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/access-denied" element={<AccessDeniedPage />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />

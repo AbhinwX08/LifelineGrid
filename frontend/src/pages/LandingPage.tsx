@@ -11,7 +11,6 @@ import {
   Headset,
   LayoutGrid,
   Lock,
-  Mail,
   PhoneCall,
   Play,
   ShieldCheck,
@@ -20,11 +19,12 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ContactSection } from '../components/public/ContactSection';
 import { FutureScopeSection } from '../components/public/FutureScopeSection';
 import { AboutLifelineSection } from '../components/public/about/AboutLifelineSection';
 import { HeroNetworkPanel } from '../components/public/HeroNetworkPanel';
 import { LifelineScrollStory } from '../components/public/LifelineScrollStory';
-import { HyperText } from '../components/ui/hyper-text';
+import { AnimatedText } from '../components/ui/animated-text';
 import { DisplayHeading } from '../components/ui/Typography';
 import { Mark, MarkerText } from '../components/ui/kokonut-marker-text';
 import { ProcessTimeline } from '../components/ui/mg-hire-process';
@@ -103,12 +103,6 @@ export function LandingPage() {
   const [selectedTrustState, setSelectedTrustState] = useState<string>('verified');
   const [stats, setStats] = useState<PublicStatsPayload | null>(null);
 
-  const [contactName, setContactName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactTopic, setContactTopic] = useState('Hospital Partnership');
-  const [contactMessage, setContactMessage] = useState('');
-  const [contactNotice, setContactNotice] = useState<string | null>(null);
-
   useEffect(() => {
     const controller = new AbortController();
     apiGet<PublicStatsPayload>('/public/stats', controller.signal)
@@ -120,13 +114,6 @@ export function LandingPage() {
       });
     return () => controller.abort();
   }, []);
-
-  function handleContactSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setContactNotice(
-      'External email/SMTP contact submission is not configured in this prototype environment. No message was transmitted. Configure a mail provider or contact the project owner directly.'
-    );
-  }
 
   return (
     <div id="home" className="w-full overflow-x-clip">
@@ -144,13 +131,13 @@ export function LandingPage() {
 
             <h1 className="type-display-signature mt-5 text-4xl leading-[1.06] font-extrabold tracking-tight text-[#eef7fc] sm:text-5xl xl:text-[54px]">
               <span className="block">
-                <HyperText text="EVERY SECOND" duration={600} />
+                <AnimatedText text="EVERY SECOND" minWeight={560} maxWeight={800} animationDuration={1.8} delayMultiplier={0.09} />
               </span>
               <span className="block">
-                <HyperText text="CONNECTS A LIFE" duration={750} />
+                <AnimatedText text="CONNECTS A LIFE" minWeight={560} maxWeight={800} animationDuration={1.8} delayMultiplier={0.09} />
               </span>
               <span className="block text-[#23c7b7]">
-                <HyperText text="TO CARE." duration={650} />
+                <AnimatedText text="TO CARE." minWeight={560} maxWeight={800} animationDuration={1.8} delayMultiplier={0.09} />
               </span>
             </h1>
 
@@ -501,94 +488,9 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-       * 8. CONTACT & PARTNERSHIP (Dedicated Section — Honest Validation)
+       * 8. CONTACT & ENQUIRIES (Modular Section — Honest Prototype Validation)
        * ===================================================================== */}
-      <section
-        id="contact"
-        aria-labelledby="contact-heading"
-        className="lg-flow-seam lg-flow-band-footer-lead w-full py-14 pb-24 sm:py-16 lg:pb-18"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="lg-pub-card lg-form-surface grid gap-6 p-6 lg:grid-cols-2 sm:p-8">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#27e8f2]/35 bg-[#09273e]/80 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#7ef2ff] uppercase">
-                Contact &amp; Partnerships
-              </p>
-              <h2
-                id="contact-heading"
-                className="mt-3 font-display text-2xl font-extrabold text-[#eef7fc]"
-              >
-                Collaborate With Lifeline Grid
-              </h2>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#17445b] bg-[#061c2c] px-3 py-2 font-mono text-xs text-[#a9c2d0]">
-              <Mail className="h-4 w-4 text-[#27e8f2]" aria-hidden="true" />
-              <span>contact-placeholder@configure-domain.example</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleContactSubmit} className="space-y-3 text-xs">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-[#c6dce8]">
-                Name
-                <input
-                  type="text"
-                  required
-                  value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eef7fc]"
-                />
-              </label>
-              <label className="block text-[#c6dce8]">
-                Email
-                <input
-                  type="email"
-                  required
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eef7fc]"
-                />
-              </label>
-            </div>
-            <label className="block text-[#c6dce8]">
-              Topic
-              <select
-                value={contactTopic}
-                onChange={(e) => setContactTopic(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eef7fc]"
-              >
-                <option>Hospital Partnership</option>
-                <option>Platform Demonstration</option>
-                <option>Technical &amp; Integration Enquiry</option>
-                <option>General Enquiry</option>
-              </select>
-            </label>
-            <label className="block text-[#c6dce8]">
-              Message
-              <textarea
-                rows={3}
-                required
-                minLength={10}
-                value={contactMessage}
-                onChange={(e) => setContactMessage(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#17445b] bg-[#061c2c] px-3 py-2 text-xs text-[#eef7fc]"
-              />
-            </label>
-            <button
-              type="submit"
-              className="lg-pub-cta-violet inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold"
-            >
-              <span>Validate Enquiry</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            {contactNotice ? (
-              <p role="status" className="rounded-xl border border-[#ffb547]/45 bg-[#2a2114]/60 p-3 text-[11px] text-[#fde68a]">
-                {contactNotice}
-              </p>
-            ) : null}
-          </form>
-          </div>
-        </div>
-      </section>
+      <ContactSection />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Compass,
   Cpu,
   Home,
   Info,
@@ -34,6 +35,7 @@ export const PUBLIC_NAV_LINKS = [
   { id: PUBLIC_SECTION_IDS.home, label: 'Home', href: '/#home', icon: Home },
   { id: PUBLIC_SECTION_IDS.ecosystem, label: 'Ecosystem', href: '/#ecosystem', icon: LayoutGrid },
   { id: PUBLIC_SECTION_IDS.impact, label: 'Impact', href: '/#impact', icon: Activity },
+  { id: PUBLIC_SECTION_IDS.futureScope, label: 'Future Scope', href: '/#future-scope', icon: Compass },
   { id: PUBLIC_SECTION_IDS.about, label: 'About', href: '/#about', icon: Info },
   { id: PUBLIC_SECTION_IDS.technology, label: 'Technology', href: '/#technology', icon: Cpu },
   { id: PUBLIC_SECTION_IDS.contact, label: 'Contact', href: '/#contact', icon: Mail },
@@ -56,7 +58,6 @@ export interface PublicFooterColumn {
  * so mobile users can reach every key landing section and public tool.
  */
 export const PUBLIC_MOBILE_SECONDARY_LINKS: ReadonlyArray<PublicNavDestination> = [
-  { label: 'Future Scope', to: `/#${PUBLIC_SECTION_IDS.futureScope}` },
   { label: 'TrustNet States', to: `/#${PUBLIC_SECTION_IDS.trustnet}` },
   { label: 'Public Stats', to: '/public-stats' },
   { label: 'Trust & FAQ', to: '/trust' },
@@ -97,7 +98,6 @@ export const PUBLIC_FOOTER_COLUMNS: ReadonlyArray<PublicFooterColumn> = [
       { label: 'Trust & FAQ', to: '/trust' },
       { label: 'TrustNet States', to: `/#${PUBLIC_SECTION_IDS.trustnet}` },
       { label: 'Contact', to: `/#${PUBLIC_SECTION_IDS.contact}` },
-      { label: 'Design System', to: '/style-guide' },
     ],
   },
 ];

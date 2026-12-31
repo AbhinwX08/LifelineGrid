@@ -12,7 +12,6 @@ const PATH_LABELS: Readonly<Record<string, string>> = {
   '/public-stats': 'Back to Public Stats',
   '/family-status': 'Back to Family Status',
   '/intake': 'Back to Emergency Intake',
-  '/style-guide': 'Back to Design System',
   '/login': 'Back to Sign In',
 };
 

@@ -626,7 +626,7 @@ export function AdminNetworkOverview({ summary, onNavigate }: AdminNetworkOvervi
         </div>
       </div>
 
-      <div className="grid min-w-0 flex-1 xl:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="grid min-w-0 flex-1 xl:grid-cols-[minmax(0,1fr)_248px]">
         {viewMode === 'list' ? (
           <div className="max-h-[400px] space-y-2 overflow-y-auto p-4 text-xs">
             {filteredList.length === 0 ? (

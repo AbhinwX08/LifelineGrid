@@ -355,7 +355,7 @@ export function PatientDashboardPage() {
                   onAddContact={() => setActiveSection('contacts')}
                   onManage={() => setActiveSection('contacts')}
                 />
-                <div className="md:col-span-2 xl:col-span-1">
+                <div className="h-full md:col-span-2 xl:col-span-1">
                   <PatientStayPreparedCard
                     onUpdateInfo={() => setActiveSection('settings')}
                   />

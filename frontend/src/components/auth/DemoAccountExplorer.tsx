@@ -28,18 +28,19 @@ export function DemoAccountExplorer({
   const [showTestingAccounts, setShowTestingAccounts] = useState(false);
 
   const primaryAccounts = useMemo<ReadonlyArray<DemoAccountEntry>>(
-    () =>
-      DEMO_ACCOUNTS_CATALOG.filter(
-        (acct) => acct.isPrimary || acct.route === '/select-workspace'
-      ),
+    () => DEMO_ACCOUNTS_CATALOG.filter((acct) => acct.isPrimary),
     []
   );
 
   const testingAccounts = useMemo<ReadonlyArray<DemoAccountEntry>>(
-    () =>
-      DEMO_ACCOUNTS_CATALOG.filter(
+    () => [
+      ...DEMO_ACCOUNTS_CATALOG.filter(
+        (acct) => !acct.isPrimary && acct.route === '/select-workspace'
+      ),
+      ...DEMO_ACCOUNTS_CATALOG.filter(
         (acct) => !acct.isPrimary && acct.route !== '/select-workspace'
       ),
+    ],
     []
   );
 
@@ -76,11 +77,11 @@ export function DemoAccountExplorer({
           </p>
         </div>
         <span className="rounded-full border border-[#e2dcf0] bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#50359a]">
-          7 Primary Demo Workspaces
+          {primaryAccounts.length} Primary Demo Workspaces
         </span>
       </div>
 
-      {/* Unified Right-Panel Bento Grid (6-col: 3+3 top, 3+3 middle, 2+2+2 bottom) */}
+      {/* Unified Right-Panel Bento Grid (6-col symmetrical 3×2 for all 6 primary dashboards) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
         {primaryAccounts.map((account) => {
           const visual = getRoleVisual(account);
@@ -188,10 +189,19 @@ export function DemoAccountExplorer({
                   </div>
                   <div className="flex items-end justify-end">
                     <img
-                      src={visual.mascotSrc}
+                      src={visual.mascot3dSrc ?? visual.mascotSrc}
                       alt={visual.mascotAlt}
                       loading="lazy"
-                      className="h-[104px] w-[104px] rounded-2xl object-cover shadow-xs transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none xl:h-[116px] xl:w-[116px]"
+                      onError={(e) => {
+                        if (e.currentTarget.src.endsWith(visual.mascotSrc)) return;
+                        e.currentTarget.src = visual.mascotSrc;
+                      }}
+                      className={cn(
+                        'h-[104px] w-[104px] transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none xl:h-[116px] xl:w-[116px]',
+                        visual.mascot3dSrc
+                          ? 'object-contain drop-shadow-[0_10px_14px_rgba(28,77,156,0.18)]'
+                          : 'rounded-2xl object-cover shadow-xs'
+                      )}
                     />
                   </div>
                 </div>
@@ -250,24 +260,37 @@ export function DemoAccountExplorer({
         {showTestingAccounts ? (
           <ul
             aria-label="Testing and secondary accounts"
-            className="mt-2 max-h-[260px] divide-y divide-[#e8e4f0] overflow-y-auto rounded-lg border border-[#d6d2e2] bg-white"
+            className="mt-2 max-h-[300px] divide-y divide-[#e8e4f0] overflow-y-auto rounded-lg border border-[#d6d2e2] bg-white"
           >
             {testingAccounts.map((acct) => {
               const isReady = normalizedActive === acct.email.toLowerCase();
+              const isMultiRole = acct.route === '/select-workspace';
               return (
                 <li key={acct.email}>
                   <button
                     type="button"
                     onClick={() => onUseAccount(acct)}
                     className={cn(
-                      'flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-left text-xs hover:bg-[#f6f4fc]',
-                      isReady ? 'bg-[#f6f4fc] font-semibold' : ''
+                      'flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-[#f6f4fc]',
+                      isReady ? 'bg-[#f6f4fc] font-semibold' : '',
+                      isMultiRole ? 'bg-[#f5f3fe]' : ''
                     )}
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-[#20243a]">{acct.roleLabel}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate font-medium text-[#20243a]">
+                          {isMultiRole ? 'Switch Workspaces' : acct.roleLabel}
+                        </p>
+                        {isMultiRole ? (
+                          <span className="rounded-full bg-[#dad9f9] px-2 py-0.5 text-[10px] font-bold text-[#3b327f]">
+                            Multi-Role
+                          </span>
+                        ) : null}
+                      </div>
                       <p className="truncate text-[11px] text-[#697083]">
-                        {acct.organizationHint}
+                        {isMultiRole
+                          ? 'Coordinate across Dispatcher & Clinician roles.'
+                          : acct.organizationHint}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">

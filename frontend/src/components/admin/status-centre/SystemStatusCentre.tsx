@@ -134,7 +134,7 @@ export function SystemStatusCentre({
             aria-expanded={openPanel === 'health'}
             aria-controls="lg-platform-health-popover"
             onClick={() => togglePanel('health')}
-            className={`inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
+            className={`inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
               hasUnavailable ? 'lg-admin-critical-pulse' : ''
             } ${
               openPanel === 'health'
@@ -194,7 +194,7 @@ export function SystemStatusCentre({
             aria-expanded={openPanel === 'security'}
             aria-controls="lg-security-trust-popover"
             onClick={() => togglePanel('security')}
-            className={`inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
+            className={`inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
               totalCritical > 0 ? 'lg-admin-critical-pulse' : ''
             } ${
               openPanel === 'security'

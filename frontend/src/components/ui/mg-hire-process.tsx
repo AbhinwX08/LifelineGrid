@@ -129,7 +129,7 @@ export function ProcessTimeline({
                     }
                   }}
                   className={cn(
-                    'flex h-full flex-col rounded-xl border p-3 transition-all duration-200',
+                    'flex h-full flex-col rounded-xl border p-3 transition-[border-color,background-color,box-shadow] duration-200',
                     onSelect && 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]',
                     isSelected && 'shadow-[0_0_20px_-8px_rgba(53,214,195,0.45)] -translate-y-0.5',
                     st.toneClassName

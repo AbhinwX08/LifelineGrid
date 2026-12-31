@@ -661,7 +661,7 @@ export function ClinicianReviewPanel({
                 <button
                   type="submit"
                   disabled={!canReview || submitting || reviewNote.trim().length < 3}
-                  className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#077d73] px-3 py-2 text-xs font-bold text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#077d73] px-3 py-2 text-xs font-bold text-white transition-[filter,opacity] duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Submit Review</span>
@@ -691,7 +691,7 @@ export function ClinicianReviewPanel({
                   <button
                     type="submit"
                     disabled={submitting || noteBody.trim().length < 3}
-                    className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#077d73] px-3 py-2 text-xs font-bold text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#077d73] px-3 py-2 text-xs font-bold text-white transition-[filter,opacity] duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Save Note</span>

@@ -6,13 +6,16 @@ const ROOT = resolve(__dirname, '../..');
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 
 describe('Typography governance & regression safeguards (Issue 6 / Prompt 6.4)', () => {
-  it('prevents HyperText from reintroducing absolute overflow-hidden clipping wrapper or hover scramble lag', () => {
-    const src = read('frontend/src/components/ui/hyper-text.tsx');
-    expect(src).not.toContain('absolute inset-0 overflow-hidden');
-    expect(src).not.toContain('invisible select-none');
-    expect(src).toContain('overflow-visible');
-    expect(src).toContain('triggerOnHover = false');
-    expect(src).toContain('onMouseEnter={triggerOnHover ? triggerAnimation : undefined}');
+  it('uses AnimatedText breathing animation and removes HyperText reload scramble from hero headings', () => {
+    const landing = read('frontend/src/pages/LandingPage.tsx');
+    const story = read('frontend/src/components/public/LifelineScrollStory.tsx');
+    const anim = read('frontend/src/components/ui/animated-text.tsx');
+    expect(landing).not.toContain('HyperText');
+    expect(story).not.toContain('HyperText');
+    expect(landing).toContain('<AnimatedText');
+    expect(story).toContain('<AnimatedText');
+    expect(anim).not.toContain('onMouseEnter');
+    expect(anim).not.toContain('setInterval');
   });
 
   it('preserves exact approved hero and section headings in source', () => {

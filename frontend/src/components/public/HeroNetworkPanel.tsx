@@ -53,13 +53,20 @@ export function HeroNetworkPanel({ hospitalCount, ambulanceCount }: HeroNetworkP
 
       {/* Primary Map Canvas */}
       <div className="relative h-[292px] overflow-hidden rounded-[14px] border border-[#17445b]/80 bg-[#03101d] sm:h-[318px]">
-        {/* Subtle base texture */}
-        <img
-          src="/assets/dispatcher/dark-city-map.jpg"
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full object-cover object-center opacity-20 mix-blend-luminosity"
-        />
+        {/* Subtle base texture (WebP 44 KB vs 617 KB JPG) */}
+        <picture>
+          <source srcSet="/assets/dispatcher/dark-city-map.webp" type="image/webp" />
+          <img
+            src="/assets/dispatcher/dark-city-map.jpg"
+            alt=""
+            aria-hidden="true"
+            width={1200}
+            height={700}
+            decoding="async"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-center opacity-20 mix-blend-luminosity"
+          />
+        </picture>
 
         {/* Restrained atmospheric glow */}
         <div
@@ -334,12 +341,18 @@ export function HeroNetworkPanel({ hospitalCount, ambulanceCount }: HeroNetworkP
 
       {/* Preserved & Integrated FIELD RESPONSE + HOSPITAL CARE Cards (zero overlap with map) */}
       <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#27e8f2]/35 bg-[#051828]/90 p-2.5 transition-colors hover:border-[#27e8f2]/65">
-          <img
-            src="/assets/dispatcher/ambulance-3d.jpg"
-            alt="Emergency ambulance unit illustration"
-            className="h-12 w-14 shrink-0 rounded-lg border border-[#17445b] object-cover"
-          />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#27e8f2]/35 bg-[#051828]/90 p-2.5">
+          <picture className="h-12 w-14 shrink-0">
+            <source srcSet="/assets/dispatcher/ambulance-3d.webp" type="image/webp" />
+            <img
+              src="/assets/dispatcher/ambulance-3d.jpg"
+              alt="Emergency ambulance unit illustration"
+              width={56}
+              height={48}
+              decoding="async"
+              className="h-12 w-14 rounded-lg border border-[#17445b] object-cover"
+            />
+          </picture>
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#27e8f2]" aria-hidden="true" />
@@ -358,12 +371,18 @@ export function HeroNetworkPanel({ hospitalCount, ambulanceCount }: HeroNetworkP
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#00c99a]/35 bg-[#051828]/90 p-2.5 transition-colors hover:border-[#00c99a]/65">
-          <img
-            src="/assets/patient/hero-hospital.jpg"
-            alt="Hospital emergency coordination facility illustration"
-            className="h-12 w-14 shrink-0 rounded-lg border border-[#17445b] object-cover"
-          />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#00c99a]/35 bg-[#051828]/90 p-2.5">
+          <picture className="h-12 w-14 shrink-0">
+            <source srcSet="/assets/patient/hero-hospital.webp" type="image/webp" />
+            <img
+              src="/assets/patient/hero-hospital.jpg"
+              alt="Hospital emergency coordination facility illustration"
+              width={56}
+              height={48}
+              decoding="async"
+              className="h-12 w-14 rounded-lg border border-[#17445b] object-cover"
+            />
+          </picture>
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="h-2.5 w-2.5 text-[#7ef2d4]" aria-hidden="true" />

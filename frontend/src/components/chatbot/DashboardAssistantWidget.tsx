@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   AudioLines,
@@ -17,6 +18,7 @@ import {
   ChevronUp,
   Clock,
   Globe,
+  GripVertical,
   History,
   MessageSquareText,
   Mic,
@@ -62,6 +64,8 @@ import { AssistantAvatar } from './AssistantAvatar';
 import { ChatbotHeroStage } from './ChatbotHeroStage';
 import { ChatbotSuggestedGrid } from './ChatbotSuggestedGrid';
 import { SafeMarkdownMessage } from './SafeMarkdownMessage';
+import { resolveChatbotRoleKey } from './chatbot-position-utils';
+import { useDraggableChatbot } from './useDraggableChatbot';
 import './chatbot-widget.css';
 
 interface ChatMessage {
@@ -166,8 +170,25 @@ export function DashboardAssistantWidget() {
   > | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
   const headingId = useId();
   const categorySelectId = useId();
+
+  const roleKey = resolveChatbotRoleKey(payload?.assistant.assistantId);
+  const {
+    launcherPos,
+    panelPos,
+    isDragging,
+    repositionMode,
+    launcherDragProps,
+    headerDragProps,
+  } = useDraggableChatbot({
+    roleKey,
+    open,
+    launcherRef,
+    panelRef,
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -625,17 +646,11 @@ export function DashboardAssistantWidget() {
 
   const showWelcomeScreen = messages.length === 0 && !historyOpen;
 
-  return (
-    <div
-      style={themeVars}
-      className={
-        open
-          ? 'fixed inset-x-2 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end sm:inset-x-auto sm:right-5 lg:bottom-5 lg:right-5'
-          : 'fixed right-4 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-40 sm:right-5 lg:bottom-5 lg:right-5'
-      }
-    >
+  const widgetContent = (
+    <div style={themeVars}>
       {open ? (
         <section
+          ref={panelRef}
           role="dialog"
           aria-modal="false"
           aria-labelledby={headingId}
@@ -643,14 +658,30 @@ export function DashboardAssistantWidget() {
           data-voice-mode={voiceMode ? 'on' : 'off'}
           data-audio-state={audioState}
           data-conversation-id={conversationId ?? ''}
-          className="lg-chat-panel lg-chat-animate-open relative mb-2.5 flex h-[min(calc(100dvh-166px),748px)] w-full max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[28px] text-[#eaf7fc] backdrop-blur-2xl sm:h-[min(calc(100vh-112px),748px)] sm:w-[532px] sm:max-w-none"
+          data-dragging={isDragging ? 'true' : 'false'}
+          style={
+            panelPos
+              ? { transform: `translate3d(${panelPos.x}px, ${panelPos.y}px, 0)` }
+              : undefined
+          }
+          className={`lg-chat-panel lg-chat-animate-open fixed top-0 left-0 flex h-[min(calc(100dvh-166px),748px)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[28px] text-[#eaf7fc] backdrop-blur-2xl sm:h-[min(calc(100dvh-100px),748px)] sm:w-[532px] sm:max-w-none ${
+            isDragging ? 'z-[90] select-none shadow-[0_28px_70px_-16px_rgba(0,0,0,0.85)]' : 'z-40'
+          }`}
         >
-          {/* Header — luminous avatar with overlapping online dot, verified check, 4 circular controls */}
+          {/* Draggable Header — drag empty header surface to move expanded window; controls unaffected */}
           <header
-            className="relative z-10 flex shrink-0 items-center justify-between gap-2.5 border-b border-cyan-300/18 px-3.5 py-2.5 sm:px-5 sm:py-3"
+            {...headerDragProps}
+            title="Drag header to reposition assistant"
+            className={`relative z-10 flex shrink-0 touch-none items-center justify-between gap-2.5 border-b border-cyan-300/18 px-3.5 py-2.5 sm:px-5 sm:py-3 ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
             style={{ background: visual.headerGradient }}
           >
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+              <GripVertical
+                className="h-4 w-4 shrink-0 text-cyan-200/60"
+                aria-hidden="true"
+              />
               <div className="relative shrink-0">
                 <AssistantAvatar
                   src={avatarSrc}
@@ -1330,14 +1361,36 @@ export function DashboardAssistantWidget() {
         </section>
       ) : null}
 
-      {/* Luminous Bottom-Right Floating Launcher Pill (compact <= 218px to prevent Verification overlap) */}
+      {/* Freely Draggable Floating Launcher Pill (persisted independently per dashboard role) */}
       <button
+        ref={launcherRef}
         type="button"
+        {...launcherDragProps}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-label={open ? `Close ${assistant.name} assistant` : `Open ${assistant.name}, ${cleanRoleLabel}`}
+        aria-label={
+          repositionMode
+            ? `${assistant.name} reposition mode active. Use arrow keys to move, Enter to save, Escape to cancel.`
+            : open
+              ? `Close ${assistant.name} assistant. Drag or press Alt+M to reposition.`
+              : `Open ${assistant.name}, ${cleanRoleLabel}. Drag or press Alt+M to reposition.`
+        }
+        title="Click to open · Drag or press Alt+M to move (Alt+R to reset)"
         data-assistant-trigger={assistant.assistantId}
-        className="lg-chat-launcher group inline-flex h-[58px] cursor-pointer items-center gap-2.5 rounded-full py-1.5 pr-4 pl-2 text-left text-[#eaf7fc] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 motion-reduce:transform-none motion-reduce:transition-none"
+        data-reposition-mode={repositionMode ? 'true' : 'false'}
+        data-dragging={isDragging ? 'true' : 'false'}
+        style={
+          launcherPos
+            ? { transform: `translate3d(${launcherPos.x}px, ${launcherPos.y}px, 0)` }
+            : { transform: 'translate3d(-9999px, -9999px, 0)' }
+        }
+        className={`lg-chat-launcher group fixed top-0 left-0 inline-flex h-[58px] touch-none items-center gap-2.5 rounded-full py-1.5 pr-4 pl-2 text-left text-[#eaf7fc] backdrop-blur-xl select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 motion-reduce:transition-none ${
+          isDragging
+            ? 'z-[90] cursor-grabbing shadow-[0_20px_44px_-12px_rgba(0,0,0,0.85)]'
+            : repositionMode
+              ? 'z-[90] cursor-move ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#051828]'
+              : 'z-40 cursor-grab transition-[box-shadow] duration-150 hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.72)]'
+        }`}
       >
         <span className="relative shrink-0">
           <AssistantAvatar
@@ -1363,7 +1416,7 @@ export function DashboardAssistantWidget() {
             <BadgeCheck className="h-3.5 w-3.5 fill-[#38bdf8] text-[#051a2e]" aria-hidden="true" />
           </span>
           <span className="text-[11px] font-medium text-[#b2cedd]">
-            {voiceMode ? 'Voice Mode On' : cleanRoleLabel}
+            {repositionMode ? 'Arrows to move · Enter' : voiceMode ? 'Voice Mode On' : cleanRoleLabel}
           </span>
         </span>
         {open ? (
@@ -1372,4 +1425,8 @@ export function DashboardAssistantWidget() {
       </button>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(widgetContent, document.body)
+    : widgetContent;
 }

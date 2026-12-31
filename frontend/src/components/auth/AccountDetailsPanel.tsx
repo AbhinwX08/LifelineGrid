@@ -25,18 +25,24 @@ export function AccountDetailsPanel({
   return (
     <div
       aria-live="polite"
-      className="rounded-2xl border border-[#e2dcf0] bg-white/90 p-3.5 shadow-[0_10px_24px_-18px_rgba(32,36,58,0.22)] transition-all duration-200 sm:p-4"
+      className="rounded-2xl border border-[#e2dcf0] bg-white/90 p-3.5 shadow-[0_10px_24px_-18px_rgba(32,36,58,0.22)] transition-[border-color,box-shadow] duration-200 sm:p-4"
     >
       <div className="flex flex-col gap-3">
         {/* Top Row — Visual Identity + Action CTA */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <img
-              src={visual.mascotSrc}
+              src={visual.mascot3dSrc ?? visual.mascotSrc}
               alt={visual.mascotAlt}
               width={54}
               height={54}
-              className="h-[54px] w-[54px] shrink-0 rounded-full border-2 border-white object-cover shadow-sm"
+              onError={(e) => {
+                if (e.currentTarget.src.endsWith(visual.mascotSrc)) return;
+                e.currentTarget.src = visual.mascotSrc;
+              }}
+              className={`h-[54px] w-[54px] shrink-0 rounded-full border-2 border-white shadow-sm ${
+                visual.mascot3dSrc ? 'bg-[#eef5fd] object-contain p-0.5' : 'object-cover'
+              }`}
             />
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#dff5ed] px-2 py-0.5 text-[10px] font-bold text-[#0e6b54]">
@@ -53,7 +59,7 @@ export function AccountDetailsPanel({
           <button
             type="button"
             onClick={() => onUseAccount(account)}
-            className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition-all duration-150 hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7652c8] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition-[filter,transform] duration-150 hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7652c8] focus-visible:ring-offset-2"
             style={{ backgroundColor: visual.ctaBg }}
           >
             {isPopulatedInForm ? (

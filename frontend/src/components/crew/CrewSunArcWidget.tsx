@@ -12,6 +12,7 @@ interface CrewSunArcWidgetProps {
   istTime: string;
   istZone: string;
   istDate: string;
+  variant?: 'dark' | 'light';
 }
 
 const MINI_W = 84;
@@ -35,7 +36,9 @@ export function CrewSunArcWidget({
   istTime,
   istZone,
   istDate,
+  variant = 'dark',
 }: CrewSunArcWidgetProps) {
+  const isLight = variant === 'light';
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, '');
@@ -110,12 +113,20 @@ export function CrewSunArcWidget({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Open interactive Sun Arc daylight timeline for ${resolvedPlace}`}
-        className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#17445b] bg-[#0a2133] py-1 pr-2.5 pl-1.5 text-left transition-colors hover:border-[#38bfc4]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bfc4]"
+        className={
+          isLight
+            ? 'flex cursor-pointer items-center gap-2.5 rounded-full border border-[#cce6e0] bg-white/80 py-1 pr-3 pl-1.5 text-left shadow-xs transition-colors hover:border-[#077d73]/60 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#077d73]'
+            : 'flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#17445b] bg-[#0a2133] py-1 pr-2.5 pl-1.5 text-left transition-colors hover:border-[#38bfc4]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bfc4]'
+        }
       >
         {/* Compact live sky & sun-arc preview */}
         <svg
           viewBox={`0 0 ${MINI_W} ${MINI_H}`}
-          className="h-[36px] w-[80px] shrink-0 overflow-hidden rounded-lg border border-white/10"
+          className={`h-[34px] w-[74px] shrink-0 overflow-hidden ${
+            isLight
+              ? 'rounded-full border border-[#cce6e0]'
+              : 'rounded-lg border border-white/10'
+          }`}
           aria-hidden="true"
         >
           <defs>
@@ -150,18 +161,43 @@ export function CrewSunArcWidget({
         </svg>
 
         <div className="min-w-0 leading-tight">
-          <p className="font-mono text-xs leading-none font-bold text-[#eaf7fc] tabular-nums">
-            {istTime} <span className="text-[10px] font-semibold text-[#38bfc4]">{istZone}</span>
+          <p
+            className={`font-mono text-xs leading-none font-bold tabular-nums ${
+              isLight ? 'text-[#0e2a35]' : 'text-[#eaf7fc]'
+            }`}
+          >
+            {istTime}{' '}
+            <span
+              className={`text-[10px] font-semibold ${
+                isLight ? 'text-[#077d73]' : 'text-[#38bfc4]'
+              }`}
+            >
+              {istZone}
+            </span>
           </p>
-          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#91a7b6] tabular-nums">
-            <span className="font-semibold text-[#b8dbe9]">{phase}</span>
+          <p
+            className={`mt-1 flex items-center gap-1.5 text-[10px] tabular-nums ${
+              isLight ? 'text-[#52707a]' : 'text-[#91a7b6]'
+            }`}
+          >
+            <span className={`font-semibold ${isLight ? 'text-[#1c4b56]' : 'text-[#b8dbe9]'}`}>
+              {phase}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="hidden xl:inline">{istDate}</span>
             <span className="xl:hidden">{formatMinutes12h(solar.sunsetMinutes)}</span>
           </p>
         </div>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-[#91a7b6] transition-transform duration-200 ${open ? 'rotate-180 text-[#38bfc4]' : ''}`}
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+            isLight
+              ? open
+                ? 'rotate-180 text-[#077d73]'
+                : 'text-[#52707a]'
+              : open
+                ? 'rotate-180 text-[#38bfc4]'
+                : 'text-[#91a7b6]'
+          }`}
           aria-hidden="true"
         />
       </button>

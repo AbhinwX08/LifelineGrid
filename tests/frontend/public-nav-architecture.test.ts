@@ -38,7 +38,7 @@ describe('Public landing page navigation architecture (Prompt 4.1)', () => {
 
   it('exposes secondary public destinations in mobile drawer', () => {
     const mobileTargets = new Set(PUBLIC_MOBILE_SECONDARY_LINKS.map((l) => l.to));
-    expect(mobileTargets.has('/#future-scope')).toBe(true);
+    expect(PUBLIC_NAV_LINKS.some((l) => l.href === '/#future-scope')).toBe(true);
     expect(mobileTargets.has('/#trustnet')).toBe(true);
     expect(mobileTargets.has('/public-stats')).toBe(true);
     expect(mobileTargets.has('/trust')).toBe(true);

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Clock, Settings, Siren } from 'lucide-react';
-import { formatIstTime, formatIstWeekdayDate, getIstHour } from '../../utils/datetime';
+import { Bell, Settings, Siren } from 'lucide-react';
+import { APP_TIMEZONE, formatIstClockParts, getIstHour } from '../../utils/datetime';
 import type { PatientNotificationRecord } from '../../services/patient.service';
+import { CrewSunArcWidget } from '../crew/CrewSunArcWidget';
 import { PatientNotificationPopover } from './PatientNotificationPopover';
 
 export type ConnectionState = 'connected' | 'degraded' | 'offline';
@@ -65,8 +66,7 @@ export function PatientTopBar({
       .trim()
       .split(/\s+/)[0] || 'Patient';
 
-  const dateText = formatIstWeekdayDate(now);
-  const timeText = formatIstTime(now);
+  const { time: istTime, zone: istZone, date: istDate } = formatIstClockParts(now);
 
   const connStyles =
     connectionState === 'connected'
@@ -108,12 +108,18 @@ export function PatientTopBar({
 
       {/* Center / Right: Live Clock + Honest Connection Status + Actions */}
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <div className="hidden items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 sm:flex">
-          <Clock className="h-4 w-4 text-[#077d73]" aria-hidden="true" />
-          <div className="leading-tight">
-            <p className="text-[11px] font-medium text-[#526273]">{dateText}</p>
-            <p className="font-mono text-xs font-semibold text-[#102533] tabular-nums">{timeText}</p>
-          </div>
+        <div className="hidden sm:block">
+          <CrewSunArcWidget
+            variant="light"
+            place="Chandigarh"
+            latitude={30.7333}
+            longitude={76.7794}
+            timeZone={APP_TIMEZONE}
+            now={now}
+            istTime={istTime}
+            istZone={istZone}
+            istDate={istDate}
+          />
         </div>
 
         <span

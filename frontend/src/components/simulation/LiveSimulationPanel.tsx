@@ -71,7 +71,7 @@ function matchesFilters(scenario: VitalScenarioSpec, filters: FacetFilter[]): bo
 }
 
 const ACTION_BTN_BASE =
-  'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 text-xs font-bold tracking-wide text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061c2c] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none';
+  'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 text-xs font-bold tracking-wide text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.22)] transition-[transform,opacity,background-color,border-color,box-shadow] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061c2c] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none';
 
 export function LiveSimulationPanel() {
   const [scenarios, setScenarios] = useState<VitalScenarioSpec[]>([]);

@@ -1,10 +1,9 @@
-import { ArrowLeft, CheckCircle2, FileText, Info, Lock, Route, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, Lock, Route, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LIFELINE_FAQ_ENTRIES } from '../data/faq.data';
 import {
   FUTURE_ROADMAP,
-  PLATFORM_LIMITATIONS,
   STAKEHOLDER_GUIDES,
   TRUST_PORTAL_META,
   VERIFICATION_CONCEPTS,
@@ -75,7 +74,6 @@ export function TrustPortalPage() {
             ['#stakeholders', 'Stakeholders'],
             ['#verification', 'Verification Framework'],
             ['#faq', 'Verified FAQ'],
-            ['#limitations', 'Limitations'],
             ['#roadmap', 'Future Roadmap'],
           ].map(([href, label]) => (
             <a
@@ -224,19 +222,6 @@ export function TrustPortalPage() {
             </details>
           ))}
         </div>
-      </section>
-
-      {/* Honest Limitations */}
-      <section id="limitations" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-5">
-        <div className="flex items-center gap-2">
-          <Info className="h-5 w-5 text-amber-800" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-amber-950">Current Platform Limitations</h2>
-        </div>
-        <ul className="list-disc space-y-1.5 pl-5 text-xs text-amber-950">
-          {PLATFORM_LIMITATIONS.map((lim) => (
-            <li key={lim}>{lim}</li>
-          ))}
-        </ul>
       </section>
 
       {/* Future Roadmap */}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, LogOut, RefreshCw, Search, Settings, X } from 'lucide-react';
-import { formatIstClockParts, formatIstTime } from '../../utils/datetime';
+import { APP_TIMEZONE, formatIstClockParts, formatIstTime } from '../../utils/datetime';
+import { CrewSunArcWidget } from '../crew/CrewSunArcWidget';
 
 export type DispatchSystemStatus = 'online' | 'degraded' | 'offline';
 
@@ -87,20 +88,18 @@ export function DispatcherTopBar({
         </p>
       </div>
 
-      {/* Center: Live IST Clock */}
-      <div className="hidden items-center gap-4 border-l border-[#17445b] pl-4 xl:flex">
-        <div>
-          <p className="font-mono text-lg leading-none font-bold tracking-wider text-[#eaf7fc] tabular-nums">
-            {istTime} <span className="text-xs font-semibold text-[#27e8f2]">{istZone}</span>
-          </p>
-          <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[#a9c2d0]">
-            <span>{istDate}</span>
-            <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
-            <span className="font-semibold text-[#eaf7fc]">
-              {systemStatus === 'offline' ? 'Disconnected' : connectionModeLabel}
-            </span>
-          </p>
-        </div>
+      {/* Center: Interactive Live SunArc IST Clock */}
+      <div className="hidden items-center border-l border-[#17445b] pl-4 xl:flex">
+        <CrewSunArcWidget
+          place="Chandigarh"
+          latitude={30.7333}
+          longitude={76.7794}
+          timeZone={APP_TIMEZONE}
+          now={now}
+          istTime={istTime}
+          istZone={istZone}
+          istDate={istDate}
+        />
       </div>
 
       {/* Right: System Status + Search + Actions + Profile */}
@@ -112,10 +111,9 @@ export function DispatcherTopBar({
           <span className={`h-2 w-2 rounded-full ${dotColor}`} aria-hidden="true" />
           <div className="leading-tight">
             <p>{statusLabel}</p>
-            <p className="text-[11px] font-medium opacity-85">
-              {lastUpdatedAt
-                ? `Updated ${formatIstTime(lastUpdatedAt)}`
-                : systemDetail}
+            <p className="text-[10.5px] font-medium opacity-85">
+              {systemStatus === 'offline' ? 'Disconnected' : connectionModeLabel}
+              {lastUpdatedAt ? ` · ${formatIstTime(lastUpdatedAt)}` : ''}
             </p>
           </div>
         </div>

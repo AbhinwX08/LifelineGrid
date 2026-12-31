@@ -6,7 +6,7 @@ interface PatientStayPreparedCardProps {
 
 export function PatientStayPreparedCard({ onUpdateInfo }: PatientStayPreparedCardProps) {
   return (
-    <section className="lg-patient-prepared-card relative flex items-center gap-4 overflow-hidden p-5">
+    <section className="lg-patient-prepared-card relative flex h-full items-center gap-4 overflow-hidden p-6">
       {/* Subtle watermark shield echo */}
       <ShieldCheck
         aria-hidden="true"

@@ -71,7 +71,7 @@ export function DataBarChart({
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-subtle)]">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${BAR_FILL[item.tone]}`}
+                    className={`h-full rounded-full transition-[width,background-color] duration-300 ${BAR_FILL[item.tone]}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>

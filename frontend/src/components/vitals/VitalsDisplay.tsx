@@ -593,9 +593,9 @@ export function MissionPatientVitalsStrip({
                     : 'border-[#d8e8e7] bg-[#f4fbfa]'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[11px] opacity-80">
+                <div className="flex items-center gap-1.5 text-[11px] leading-tight opacity-85">
                   <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: iconColor }} aria-hidden="true" />
-                  <span className="truncate">{card.label}</span>
+                  <span className="leading-tight">{card.label}</span>
                 </div>
                 <p className="mt-1 font-mono text-sm font-bold tabular-nums">
                   {formatMetricValue(card)}{' '}

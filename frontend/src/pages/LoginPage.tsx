@@ -5,7 +5,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -178,13 +177,12 @@ export function LoginPage() {
         className="lg-form-surface flex min-w-0 flex-col items-center justify-center bg-white px-5 py-10 sm:px-10 lg:justify-start lg:border-r lg:border-[#e6e1f2] lg:px-12 lg:py-0 xl:px-16"
       >
         <div className="w-full max-w-[440px] lg:sticky lg:top-[69px] lg:flex lg:min-h-[calc(100svh-69px)] lg:flex-col lg:justify-center lg:py-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="neutral" label="HttpOnly Cookie + CSRF" />
-            {selectedWorkspace ? (
+          {selectedWorkspace ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <StatusBadge tone="healthy" label={selectedWorkspace.label} />
-            ) : null}
-          </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--color-navy)] sm:text-[1.9rem]">
+            </div>
+          ) : null}
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-navy)] sm:text-[1.9rem]">
             {selectedWorkspace ? `Sign in to your ${selectedWorkspace.label}` : 'Sign in to Lifeline Grid'}
           </h1>
           {selectedWorkspace ? (
@@ -261,7 +259,10 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-bold text-[var(--color-navy)]">
+              <label
+                htmlFor="email"
+                className="inline-block text-[15px] font-extrabold tracking-tight text-[#101c2c] underline decoration-[#5b3dad]/80 decoration-2 underline-offset-4"
+              >
                 Work or account email
               </label>
               <input
@@ -278,7 +279,10 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-bold text-[var(--color-navy)]">
+              <label
+                htmlFor="password"
+                className="inline-block text-[15px] font-extrabold tracking-tight text-[#101c2c] underline decoration-[#5b3dad]/80 decoration-2 underline-offset-4"
+              >
                 Password
               </label>
               <div className="relative mt-1.5">
@@ -316,19 +320,12 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-navy)] px-4 py-3 text-base font-bold text-white transition-colors hover:bg-[var(--color-slate)] disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] bg-gradient-to-r from-[#5b3dad] to-[#44338c] px-4 py-3 text-base font-bold text-white shadow-[0_12px_24px_-12px_rgba(91,61,173,0.75)] transition-[filter,transform,box-shadow,opacity] duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7652c8] focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{submitting ? 'Authenticating...' : 'Sign In'}</span>
             </button>
           </form>
-
-          <div className="mt-5 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-amber)]/40 bg-[var(--color-amber-soft)] p-3.5 text-xs leading-relaxed text-[var(--color-amber-ink)]">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Prototype demonstration system only. Not a replacement for contacting official emergency services.
-            </span>
-          </div>
         </div>
       </section>
 

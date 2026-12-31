@@ -509,7 +509,7 @@ export function Ambulance3DViewer({
       {webglFailed ? (
         <div className="flex h-[176px] w-full items-center justify-center p-3">
           <img
-            src="/assets/dispatcher/ambulance-3d.jpg"
+            src="/assets/dispatcher/ambulance-3d.webp"
             alt="Ambulance unit preview fallback"
             className="h-full w-full scale-x-[-1] object-contain opacity-90"
           />

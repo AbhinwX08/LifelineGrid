@@ -1383,7 +1383,7 @@ function DetailModal({
             }}
           >
             <div className="absolute inset-0 [backface-visibility:hidden]">
-              <img src={item.image} alt={item.name} className="h-full w-full object-contain" />
+              <img src={item.image} alt={item.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
             </div>
             <div
               className="absolute inset-0 flex flex-col items-center justify-center rounded-[28px] border border-[#23c7b7]/45 bg-[#0c1a29] p-4 text-center [backface-visibility:hidden]"

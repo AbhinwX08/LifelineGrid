@@ -199,7 +199,7 @@ export function AdminConnectionsHub({
                     left: `${(node.x / HUB_VIEWBOX.width) * 100}%`,
                     top: `${(node.y / HUB_VIEWBOX.height) * 100}%`,
                   }}
-                  className={`group absolute z-10 flex w-[124px] -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-2.5 py-2.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
+                  className={`group absolute z-10 flex w-[148px] -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-3 py-2.5 transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
                     isSelected
                       ? 'border-[#27e8f2] bg-[#0b314b] shadow-[0_0_24px_-6px_rgba(39,232,242,0.5)]'
                       : 'border-[#1d4c66]/90 bg-[#082033]/95 shadow-lg shadow-black/40 hover:border-[#27e8f2]/70 hover:bg-[#0b2b42]'

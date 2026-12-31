@@ -293,7 +293,7 @@ export function CrewVehicle3DViewer({ vehicleCode, status, crewCount }: CrewVehi
       {webglFailed ? (
         <div className="flex h-[196px] items-center justify-center p-2">
           <img
-            src="/assets/dispatcher/ambulance-3d.jpg"
+            src="/assets/dispatcher/ambulance-3d.webp"
             alt="Ambulance unit fallback"
             className="h-full w-full object-contain"
           />

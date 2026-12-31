@@ -74,7 +74,7 @@ export const COMPACT_TIMELINE_PHASES: ReadonlyArray<CompactPhase> = [
     items: [
       { id: 'care-mission-core', label: 'Traceable Care Mission Core', status: 'CURRENTLY_IMPLEMENTED', shortStatus: 'Live Demo', iconKey: 'activity', note: 'Synthetic six-workspace coordination core.' },
       { id: 'trustnet-coverage-present', label: '5-State Resource Verification', status: 'CURRENTLY_IMPLEMENTED', shortStatus: 'Live Demo', iconKey: 'shield', note: 'TRUSTNET freshness & reserve warnings.' },
-      { id: 'six-ai-assistants', label: 'Six Role-Aware AI Assistants', status: 'IN_PROGRESS', shortStatus: 'In Progress', iconKey: 'bot', note: 'Local RAG active; HAVEN photo pending.' },
+      { id: 'six-ai-assistants', label: 'Six Role-Aware AI Assistants', status: 'CURRENTLY_IMPLEMENTED', shortStatus: 'Live', iconKey: 'bot', note: 'MIRA, VECTOR, RELAY, HAVEN, CLARITY & SENTINEL live in synthetic pilot (local RAG).' },
     ],
   },
   {

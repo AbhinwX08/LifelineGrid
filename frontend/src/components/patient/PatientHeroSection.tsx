@@ -27,7 +27,7 @@ class CampusErrorBoundary extends Component<
 function StaticCampusFallback({ className }: { className?: string }) {
   return (
     <img
-      src="/assets/patient/hero-hospital.jpg"
+      src="/assets/patient/hero-hospital.webp"
       alt="Connected hospital campus and emergency ambulance illustration"
       className={className}
     />
