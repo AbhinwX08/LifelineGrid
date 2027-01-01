@@ -8,6 +8,8 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    dockerCommand: /bin/sh -c "node backend/dist/db/cli.js migrate && node backend/dist/server.js"
+    region: singapore
     healthCheckPath: /api/v1/health/live
     envVars:
       - key: NODE_ENV
@@ -34,6 +36,9 @@ services:
     runtime: static
     plan: free
     buildCommand: npm ci && npm run build:frontend
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
     staticPublishPath: ./frontend/dist
     envVars:
       - key: VITE_API_BASE_URL
@@ -46,6 +51,7 @@ services:
 databases:
   - name: lifeline-grid-db
     plan: free
+    region: singapore
     databaseName: lifeline_grid
     user: lifeline_grid
     postgresMajorVersion: "16"
