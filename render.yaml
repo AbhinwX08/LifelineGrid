@@ -59,7 +59,7 @@ services:
       - key: ALLOW_DEMO_LOGIN
         value: "true"
       - key: PUBLIC_DEMO_AUTO_LOGIN
-        value: "true"
+        value: "false"
       - key: DEMO_DATASET_PROFILE
         value: demo-capacity
       - key: DEMO_SEED_PASSWORD
