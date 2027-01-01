@@ -1,6 +1,6 @@
 import { Errors } from '../../common/errors/app-error.js';
 import type { DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { isDemoModeEnabled } from '../../config/env.js';
 
 export interface HospitalDirectoryItemDto {
   id: string;
@@ -81,8 +81,8 @@ export async function listHospitalDirectory(
     currentRole: string | null;
   }
 ): Promise<HospitalDirectoryItemDto[]> {
-  const isProd = env.NODE_ENV === 'production';
-  if (isProd && !opts.tenantId) {
+  const demoMode = isDemoModeEnabled();
+  if (!demoMode && !opts.tenantId) {
     throw Errors.unauthorized('Authentication is required to view the hospital directory.');
   }
 
@@ -308,8 +308,8 @@ export async function listHospitalDirectory(
         total,
       },
       hasActiveDemoAccount: Boolean(primaryAcct && primaryAcct.isDemo),
-      demoEmail: !isProd && primaryAcct?.isDemo ? primaryAcct.email : null,
-      demoCoordinatorName: !isProd && primaryAcct?.isDemo ? primaryAcct.displayName : null,
+      demoEmail: demoMode && primaryAcct?.isDemo ? primaryAcct.email : null,
+      demoCoordinatorName: demoMode && primaryAcct?.isDemo ? primaryAcct.displayName : null,
       isAuthorizedForCurrentUser:
         opts.currentRole === 'HOSPITAL' && opts.currentOrganizationId === h.organization_id,
     };

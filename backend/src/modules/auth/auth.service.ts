@@ -1,5 +1,5 @@
 import type { DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { env, isDemoModeEnabled } from '../../config/env.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import { assertCrewAuthorizedForAmbulance } from '../fleet/relay-fleet.service.js';
 import { hashPassword, verifyPassword } from '../../common/security/password.js';
@@ -400,7 +400,7 @@ export async function loginDemoAccount(
     userAgent?: string;
   }
 ) {
-  if (env.NODE_ENV === 'production') {
+  if (!isDemoModeEnabled()) {
     throw new AppError({
       statusCode: 403,
       code: 'DEMO_MODE_DISABLED',
@@ -1350,4 +1350,196 @@ export async function getWorkspaceOverviewData(
     }
   );
   return { ...data, syncCursor };
+}
+
+export interface PublicDemoAccountDto {
+  email: string;
+  displayName: string;
+  primaryRole: UserRole;
+  workspaceType: WorkspaceType;
+  allWorkspaces: WorkspaceType[];
+  subRole: string | null;
+  organizationName: string | null;
+  organizationCode: string | null;
+  hospitalFacilityCode: string | null;
+  hospitalName: string | null;
+  ambulanceId: string | null;
+  ambulanceCode: string | null;
+  ambulanceType: string | null;
+  ambulanceStatus: string | null;
+  route: string;
+  isPrimary: boolean;
+  demoPassword: string | null;
+}
+
+const PRIMARY_DEMO_EMAIL_SET = new Set<string>([
+  'patient.kiran@demo.lifeline.test',
+  'dispatch.maya@demo.lifeline.test',
+  'crew.c3@demo.lifeline.test',
+  'ed.northgate@demo.lifeline.test',
+  'clinician.sanjay@demo.lifeline.test',
+  'admin@demo.lifeline.test',
+]);
+
+/**
+ * Returns the live PostgreSQL-backed inventory of active synthetic demo accounts
+ * inside `is_demo = TRUE` tenants.
+ *
+ * Security invariants:
+ * - Hard-disabled whenever `NODE_ENV === 'production' && ALLOW_DEMO_LOGIN !== true`.
+ * - Never returns non-demo users, pending/suspended users, DB credentials, JWT secrets,
+ *   API keys, or password hashes.
+ * - Returns the configured `DEMO_SEED_PASSWORD` strictly when demo login is explicitly
+ *   enabled for the synthetic demonstration environment.
+ */
+export async function listPublicDemoAccounts(db: DatabaseClient): Promise<{
+  totalAccounts: number;
+  totalHospitals: number;
+  totalAmbulances: number;
+  totalWorkspaces: number;
+  demoPasswordConfigured: boolean;
+  accounts: PublicDemoAccountDto[];
+}> {
+  if (!isDemoModeEnabled()) {
+    throw new AppError({
+      statusCode: 403,
+      code: 'DEMO_MODE_DISABLED',
+      message: 'Synthetic demo account directory is disabled in production.',
+    });
+  }
+
+  const configuredDemoPassword = process.env['DEMO_SEED_PASSWORD']?.trim() || null;
+
+  const userRes = await db.query<{
+    id: string;
+    email: string;
+    display_name: string;
+    role_code: UserRole;
+    sub_role: string | null;
+    organization_name: string | null;
+    organization_code: string | null;
+    hospital_facility_code: string | null;
+    hospital_name: string | null;
+    ambulance_id: string | null;
+    ambulance_code: string | null;
+    ambulance_type: string | null;
+    ambulance_status: string | null;
+  }>(
+    `SELECT
+       u.id,
+       u.email,
+       u.display_name,
+       r.code AS role_code,
+       om.sub_role,
+       o.name AS organization_name,
+       o.org_code AS organization_code,
+       h.facility_code AS hospital_facility_code,
+       h.name AS hospital_name,
+       amb.id AS ambulance_id,
+       amb.vehicle_code AS ambulance_code,
+       amb.vehicle_type AS ambulance_type,
+       amb.operational_status AS ambulance_status
+     FROM users u
+     JOIN tenants t ON t.id = u.tenant_id AND t.is_demo = TRUE
+     JOIN user_roles ur ON ur.user_id = u.id
+     JOIN roles r ON r.id = ur.role_id
+     LEFT JOIN organizations o ON o.id = ur.organization_id
+     LEFT JOIN organization_memberships om
+       ON om.user_id = u.id
+      AND om.organization_id = ur.organization_id
+      AND om.membership_status = 'ACTIVE'
+     LEFT JOIN hospitals h ON h.organization_id = o.id
+     LEFT JOIN LATERAL (
+       SELECT a.id, a.vehicle_code, at.code AS vehicle_type, a.operational_status
+       FROM crew_members cm
+       JOIN ambulance_crews ac ON ac.id = cm.crew_id AND ac.is_active = TRUE
+       JOIN ambulances a ON a.id = ac.ambulance_id
+       LEFT JOIN ambulance_types at ON at.id = a.ambulance_type_id
+       WHERE cm.user_id = u.id
+       ORDER BY a.vehicle_code ASC
+       LIMIT 1
+     ) amb ON TRUE
+     WHERE u.status = 'ACTIVE'
+       AND u.is_demo = TRUE
+       AND lower(u.email) LIKE '%@demo.lifeline.test'
+     ORDER BY r.code ASC, h.facility_code ASC NULLS LAST, amb.vehicle_code ASC NULLS LAST, u.email ASC`
+  );
+
+  // Deduplicate multi-role / multi-hospital accounts while keeping every workspace membership.
+  const byEmail = new Map<string, PublicDemoAccountDto>();
+  for (const row of userRes.rows) {
+    const email = row.email.toLowerCase();
+    const ws = ROLE_TO_WORKSPACE[row.role_code];
+    const existing = byEmail.get(email);
+    if (existing) {
+      if (!existing.allWorkspaces.includes(ws)) {
+        existing.allWorkspaces.push(ws);
+      }
+      if (!existing.hospitalFacilityCode && row.hospital_facility_code) {
+        existing.hospitalFacilityCode = row.hospital_facility_code;
+        existing.hospitalName = row.hospital_name;
+      }
+      if (!existing.ambulanceCode && row.ambulance_code) {
+        existing.ambulanceId = row.ambulance_id;
+        existing.ambulanceCode = row.ambulance_code;
+        existing.ambulanceType = row.ambulance_type;
+        existing.ambulanceStatus = row.ambulance_status;
+      }
+      continue;
+    }
+
+    let route = WORKSPACE_ROUTES[ws];
+    if (ws === 'HOSPITAL' && row.hospital_facility_code) {
+      route = `/hospital/${row.hospital_facility_code}`;
+    } else if (ws === 'AMBULANCE' && row.ambulance_code) {
+      route = `/relay/ambulance/${row.ambulance_code}`;
+    }
+
+    byEmail.set(email, {
+      email: row.email,
+      displayName: row.display_name,
+      primaryRole: row.role_code,
+      workspaceType: ws,
+      allWorkspaces: [ws],
+      subRole: row.sub_role,
+      organizationName: row.organization_name,
+      organizationCode: row.organization_code,
+      hospitalFacilityCode: row.hospital_facility_code,
+      hospitalName: row.hospital_name,
+      ambulanceId: row.ambulance_id,
+      ambulanceCode: row.ambulance_code,
+      ambulanceType: row.ambulance_type,
+      ambulanceStatus: row.ambulance_status,
+      route,
+      isPrimary: PRIMARY_DEMO_EMAIL_SET.has(email),
+      demoPassword: configuredDemoPassword,
+    });
+  }
+
+  const accounts = Array.from(byEmail.values()).map((acct) => ({
+    ...acct,
+    route: acct.allWorkspaces.length > 1 ? '/select-workspace' : acct.route,
+  }));
+
+  const hospitalSet = new Set<string>();
+  const ambulanceSet = new Set<string>();
+  const workspaceSet = new Set<string>();
+  for (const a of accounts) {
+    for (const w of a.allWorkspaces) workspaceSet.add(w);
+    if (a.hospitalFacilityCode && a.workspaceType === 'HOSPITAL') {
+      hospitalSet.add(a.hospitalFacilityCode);
+    }
+    if (a.ambulanceCode) {
+      ambulanceSet.add(a.ambulanceCode);
+    }
+  }
+
+  return {
+    totalAccounts: accounts.length,
+    totalHospitals: hospitalSet.size,
+    totalAmbulances: ambulanceSet.size,
+    totalWorkspaces: workspaceSet.size,
+    demoPasswordConfigured: Boolean(configuredDemoPassword),
+    accounts,
+  };
 }

@@ -19,6 +19,7 @@ import {
 } from '../services/auth.service';
 import { ApiClientError, registerSessionExpiredHandler } from '../services/http-client';
 import type { AuthUser, LoginResponse, WorkspaceType } from '../types/auth';
+import { clearCsrfTokens } from '../utils/active-workspace-scope';
 import { clearDraftsForUser } from '../utils/offline-drafts';
 
 interface AuthContextValue {
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (activeUserIdRef.current) {
         clearDraftsForUser(activeUserIdRef.current);
       }
+      clearCsrfTokens();
       setSessionExpired(true);
       setUser(null);
     });
@@ -95,6 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<LoginResponse> => {
+    try {
+      window.sessionStorage.removeItem('lg_skip_auto_demo_once');
+    } catch {
+      // Ignore storage restrictions
+    }
     closeAllMissionSseStreams();
     closeAllWorkspaceSseStreams();
     const response = await loginApi(email, password);
@@ -113,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       expectedCrewMemberId?: string;
       expectedFacilityCode?: string;
     }): Promise<LoginResponse> => {
+      try {
+        window.sessionStorage.removeItem('lg_skip_auto_demo_once');
+      } catch {
+        // Ignore storage restrictions
+      }
       closeAllMissionSseStreams();
       closeAllWorkspaceSseStreams();
       const response = await demoLoginApi(params);
@@ -136,6 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       closeAllWorkspaceSseStreams();
       if (outgoingUserId) {
         clearDraftsForUser(outgoingUserId);
+      }
+      try {
+        window.sessionStorage.setItem('lg_skip_auto_demo_once', '1');
+      } catch {
+        // Ignore storage restrictions
       }
       setSessionExpired(false);
       setUser(null);

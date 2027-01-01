@@ -1036,11 +1036,19 @@ export async function getVitalsOversightSummary(
 }
 
 /**
- * Idempotent 24-hour deterministic SIMULATED_DEMO vitals seed for the flagship
- * demo patient (`patient.kiran@demo.lifeline.test`), linked to `CM-TRI-2026-0105`.
+ * Idempotent 24-hour deterministic SIMULATED_DEMO vitals seed for a single synthetic demo
+ * patient inside an `is_demo = TRUE` tenant. Never modifies non-demo users or duplicates readings.
  */
-export async function seedDemoPatientVitals24h(
-  db: DatabaseClient
+async function seedSingleDemoPatientVitals24h(
+  db: DatabaseClient,
+  spec: {
+    email: string;
+    deviceId: string;
+    sourceName: string;
+    seed: number;
+    preferredMissionCodes: ReadonlyArray<string>;
+    scenarioCode?: string;
+  }
 ): Promise<{ seeded: boolean; count: number; patientProfileId: string | null; careMissionId: string | null }> {
   const target = await db.query<{
     tenant_id: string;
@@ -1048,10 +1056,13 @@ export async function seedDemoPatientVitals24h(
   }>(
     `SELECT pp.tenant_id, pp.id AS patient_profile_id
      FROM users u
+     JOIN tenants t ON t.id = u.tenant_id AND t.is_demo = TRUE
      JOIN patient_profiles pp ON pp.user_id = u.id
-     WHERE u.email = $1
+     WHERE lower(u.email) = lower($1)
+       AND u.is_demo = TRUE
+       AND lower(u.email) LIKE '%@demo.lifeline.test'
      LIMIT 1`,
-    [DEMO_KIRAN_EMAIL]
+    [spec.email]
   );
   const t = target.rows[0];
   if (!t) return { seeded: false, count: 0, patientProfileId: null, careMissionId: null };
@@ -1061,20 +1072,27 @@ export async function seedDemoPatientVitals24h(
      WHERE tenant_id = $1 AND patient_profile_id = $2
      ORDER BY (CASE
        WHEN mission_code = $3 THEN 0
-       WHEN mission_code = 'MSN-DEMO-001' THEN 1
-       ELSE 2
+       WHEN mission_code = $4 THEN 1
+       WHEN mission_code = $5 THEN 2
+       ELSE 3
      END), created_at DESC
      LIMIT 1`,
-    [t.tenant_id, t.patient_profile_id, DEMO_KIRAN_MISSION_CODE]
+    [
+      t.tenant_id,
+      t.patient_profile_id,
+      spec.preferredMissionCodes[0] ?? '',
+      spec.preferredMissionCodes[1] ?? '',
+      spec.preferredMissionCodes[2] ?? '',
+    ]
   );
   const careMissionId = missionRes.rows[0]?.id ?? null;
 
-  // Idempotency guard: if readings already exist for DEMO_VITALS_DEVICE_ID, never duplicate.
+  // Idempotency guard: if readings already exist for this device_id, never duplicate or overwrite.
   const existing = await db.query<{ cnt: number }>(
     `SELECT COUNT(*)::int AS cnt
      FROM patient_vitals_observations
      WHERE tenant_id = $1 AND patient_profile_id = $2 AND device_id = $3`,
-    [t.tenant_id, t.patient_profile_id, DEMO_VITALS_DEVICE_ID]
+    [t.tenant_id, t.patient_profile_id, spec.deviceId]
   );
   if ((existing.rows[0]?.cnt ?? 0) > 0) {
     return {
@@ -1087,16 +1105,17 @@ export async function seedDemoPatientVitals24h(
 
   const totalPoints = 25; // One reading every hour across last 24h (ends at "now")
   const nowMs = Date.now();
+  const scenarioCode = spec.scenarioCode ?? 'stable';
   await db.withTransaction(async (tx) => {
     for (let i = 0; i < totalPoints; i++) {
       const hoursAgo = totalPoints - 1 - i;
       const recordedAt = new Date(nowMs - hoursAgo * 3_600_000).toISOString();
       const sample = generateVitalSample({
-        scenarioCode: 'stable',
-        seed: 20261228,
+        scenarioCode,
+        seed: spec.seed,
         tickNumber: i + 1,
         maxTicks: totalPoints,
-        deviceId: DEMO_VITALS_DEVICE_ID,
+        deviceId: spec.deviceId,
       });
       await tx.query(
         `INSERT INTO patient_vitals_observations (
@@ -1105,12 +1124,13 @@ export async function seedDemoPatientVitals24h(
            respiratory_rate, temperature_c, blood_glucose_mgdl, quality_status,
            alert_flag, alert_summary, is_simulated, source_type, source_reference,
            recorded_at, received_at
-         ) VALUES ($1,$2,$3,$4,'stable',$5,$6,$7,$8,$9,$10,$11,$12,'VALID',FALSE,NULL,TRUE,'SIMULATED_DEMO',$13,$14,$14)`,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'VALID',FALSE,NULL,TRUE,'SIMULATED_DEMO',$14,$15,$15)`,
         [
           t.tenant_id,
           t.patient_profile_id,
           careMissionId,
-          DEMO_VITALS_DEVICE_ID,
+          spec.deviceId,
+          scenarioCode,
           i + 1,
           sample.heartRateBpm,
           sample.spo2Pct,
@@ -1119,7 +1139,7 @@ export async function seedDemoPatientVitals24h(
           sample.respiratoryRate,
           sample.temperatureC,
           sample.bloodGlucoseMgdl,
-          DEMO_VITALS_DEVICE_ID,
+          spec.deviceId,
           recordedAt,
         ]
       );
@@ -1135,8 +1155,8 @@ export async function seedDemoPatientVitals24h(
       [
         t.tenant_id,
         t.patient_profile_id,
-        DEMO_VITALS_SOURCE_NAME,
-        DEMO_VITALS_DEVICE_ID,
+        spec.sourceName,
+        spec.deviceId,
         getVitalsSimulatorStatus().enabled ? 'SIMULATOR_ACTIVE' : 'SIMULATOR_PAUSED',
       ]
     );
@@ -1147,5 +1167,54 @@ export async function seedDemoPatientVitals24h(
     count: totalPoints,
     patientProfileId: t.patient_profile_id,
     careMissionId,
+  };
+}
+
+/**
+ * Idempotent 24-hour deterministic SIMULATED_DEMO vitals seed for the flagship
+ * demo patient (`patient.kiran@demo.lifeline.test`), linked to `CM-TRI-2026-0105`
+ * (or `MSN-DEMO-002` / `MSN-DEMO-001` in core/demo-capacity profiles so clinician
+ * referrals display matching synthetic vitals).
+ */
+export async function seedDemoPatientVitals24h(
+  db: DatabaseClient
+): Promise<{ seeded: boolean; count: number; patientProfileId: string | null; careMissionId: string | null }> {
+  return seedSingleDemoPatientVitals24h(db, {
+    email: DEMO_KIRAN_EMAIL,
+    deviceId: DEMO_VITALS_DEVICE_ID,
+    sourceName: DEMO_VITALS_SOURCE_NAME,
+    seed: 20261228,
+    preferredMissionCodes: [DEMO_KIRAN_MISSION_CODE, 'MSN-DEMO-002', 'MSN-DEMO-001'],
+  });
+}
+
+/**
+ * Seeds deterministic, idempotent 24-hour SIMULATED_DEMO vitals for all synthetic
+ * core demo patients (`kiran` and `meera`). Strictly demo-tenant scoped; safe to call
+ * on both fresh databases and partially initialized demo databases without altering
+ * existing records, user passwords, or non-demo data.
+ */
+export async function seedAllDemoPatientVitals(db: DatabaseClient): Promise<{
+  results: Array<{
+    email: string;
+    seeded: boolean;
+    count: number;
+    patientProfileId: string | null;
+    careMissionId: string | null;
+  }>;
+}> {
+  const kiran = await seedDemoPatientVitals24h(db);
+  const meera = await seedSingleDemoPatientVitals24h(db, {
+    email: 'patient.meera@demo.lifeline.test',
+    deviceId: 'SIM-DEMO-MEERA-24H',
+    sourceName: DEMO_VITALS_SOURCE_NAME,
+    seed: 20261229,
+    preferredMissionCodes: ['MSN-DEMO-003', 'MSN-DEMO-004'],
+  });
+  return {
+    results: [
+      { email: DEMO_KIRAN_EMAIL, ...kiran },
+      { email: 'patient.meera@demo.lifeline.test', ...meera },
+    ],
   };
 }

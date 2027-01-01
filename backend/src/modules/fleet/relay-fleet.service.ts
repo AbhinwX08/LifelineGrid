@@ -1,6 +1,6 @@
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import type { DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { isDemoModeEnabled } from '../../config/env.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -135,7 +135,7 @@ function mapCrewOption(
   row: RawCrewOptionRow,
   currentUserId?: string | null
 ): RelayCrewOptionDto {
-  const demoModeEnabled = env.NODE_ENV !== 'production';
+  const demoModeEnabled = isDemoModeEnabled();
   const isDemoEmail = row.email.toLowerCase().endsWith('@demo.lifeline.test');
   let blockedReason: string | null = null;
   if (row.member_status !== 'ACTIVE') {
@@ -379,7 +379,7 @@ export async function listRelayFleetVehicles(
   db: DatabaseClient,
   options: { tenantId?: string | null; currentUserId?: string | null } = {}
 ): Promise<RelayFleetVehicleDto[]> {
-  if (env.NODE_ENV === 'production' && !options.tenantId) {
+  if (!isDemoModeEnabled() && !options.tenantId) {
     throw Errors.unauthorized('Authentication is required to list fleet vehicles.');
   }
 
@@ -437,7 +437,7 @@ export async function getRelayVehicleCrewIdentity(
   if (options.tenantId) {
     params.push(options.tenantId);
     scopeClause = `a.tenant_id = $2`;
-  } else if (env.NODE_ENV === 'production') {
+  } else if (!isDemoModeEnabled()) {
     throw Errors.unauthorized('Authentication is required to inspect vehicle crew identity.');
   }
 
@@ -518,7 +518,7 @@ export async function getRelayVehicleCrewIdentity(
     crewAccountStatus: selectedCrew?.accountStatus ?? null,
     crewDisplayEmail: selectedCrew?.email ?? null,
     blockedReason,
-    demoModeEnabled: env.NODE_ENV !== 'production',
+    demoModeEnabled: isDemoModeEnabled(),
     isAuthorizedForCurrentUser: Boolean(selectedCrew?.isAuthorizedForCurrentUser),
   };
 }

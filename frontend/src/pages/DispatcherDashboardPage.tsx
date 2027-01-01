@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssistantWidget';
+import { SyntheticDemoNotice } from '../components/ui/SyntheticDemoNotice';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
@@ -394,6 +395,7 @@ export function DispatcherDashboardPage() {
         />
 
         <main className="min-w-0 flex-1 space-y-3.5 overflow-x-clip p-3.5 pb-20 lg:p-4 lg:pb-20">
+          <SyntheticDemoNotice variant="dispatcher" />
           {loadError ? (
             <div
               role="alert"

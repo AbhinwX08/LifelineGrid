@@ -1,17 +1,41 @@
-# Lifeline Grid — Render blueprint for a short-lived demo deployment.
-# This creates separate frontend, API, and PostgreSQL services.
-# Use synthetic demo data only; this is not approved for live emergency dispatch.
+# Fresh Render Blueprint for Lifeline Grid (Demo Deployment)
+# Architecture:
+#   - PostgreSQL 16 (free tier)
+#   - Node.js Express 5 Web Service (free tier) with automatic idempotent startup migrations
+#     and one-time synthetic demo seeding (only when users table is empty)
+#   - React 19 Static Site (free tier) with first-party `/api/*` rewrite proxy
+#     (keeps HttpOnly cookies, CSRF cookies & SSE strictly same-origin across all browsers)
+#     and `/* -> /index.html` SPA fallback so refreshing any dashboard route never 404s.
+#
+# NOTE: Free Render services sleep after inactivity and are strictly for demonstration.
+#       Never deploy real patient data or live emergency dispatch on this configuration.
+#
+# After connecting this Blueprint in Render:
+#   1. Enter the same synthetic demo password in both DEMO_SEED_PASSWORD (API)
+#      and VITE_DEMO_DISPLAY_PASSWORD (Web), e.g. a demo-only value you choose.
+#   2. Verify `CORS_ORIGINS` matches your final `lifeline-grid-web` URL if Render assigns a suffix.
+#   3. Verify the static site `/api/*` rewrite destination matches your final `lifeline-grid-api` URL.
+
+databases:
+  - name: lifeline-grid-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: lifeline_demo
+    user: lifeline
+
 services:
   - type: web
     name: lifeline-grid-api
-    runtime: docker
+    runtime: node
     plan: free
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: /bin/sh -c "node backend/dist/db/cli.js migrate && node backend/dist/server.js"
     region: singapore
-    healthCheckPath: /api/v1/health/live
+    buildCommand: npm ci --include=dev && npm --workspace=backend run build
+    startCommand: node backend/dist/server.js
+    healthCheckPath: /api/v1/health/ready
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: HOST
@@ -20,37 +44,64 @@ services:
         value: "1"
       - key: DATABASE_ENGINE
         value: postgres
+      - key: DATABASE_SSL
+        value: auto
       - key: DATABASE_URL
         fromDatabase:
           name: lifeline-grid-db
           property: connectionString
+      - key: AUTO_MIGRATE_ON_STARTUP
+        value: "true"
+      - key: AUTO_SEED_DEMO_ON_STARTUP
+        value: "true"
+      - key: ALLOW_DEMO_SEED_IN_PROD
+        value: "true"
+      - key: ALLOW_DEMO_LOGIN
+        value: "true"
+      - key: PUBLIC_DEMO_AUTO_LOGIN
+        value: "false"
+      - key: DEMO_DATASET_PROFILE
+        value: demo-capacity
+      - key: DEFAULT_PUBLIC_TENANT_CODE
+        value: demo-metro
+      - key: DEFAULT_PUBLIC_JURISDICTION_CODE
+        value: IN-DEMO-01
+      - key: DEMO_SEED_PASSWORD
+        sync: false
       - key: AUTH_JWT_SECRET
         generateValue: true
       - key: AUTH_COOKIE_SECURE
         value: "true"
+      - key: AUTH_COOKIE_SAMESITE
+        value: none
       - key: CORS_ORIGINS
         value: https://lifeline-grid-web.onrender.com
+      - key: SERVE_FRONTEND_DIST
+        value: "false"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "2000"
 
   - type: web
     name: lifeline-grid-web
     runtime: static
-    plan: free
-    buildCommand: npm ci && npm run build:frontend
-    staticPublishPath: ./frontend/dist
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      - key: VITE_API_BASE_URL
-        value: https://lifeline-grid-api.onrender.com/api/v1
+    buildCommand: npm ci && npm --workspace=frontend run build
+    staticPublishPath: frontend/dist
     routes:
+      # Same-origin proxy keeps HttpOnly auth cookies, CSRF cookies & SSE first-party!
+      # Update destination host if Render assigns a unique suffix to lifeline-grid-api.
+      - type: rewrite
+        source: /api/*
+        destination: https://lifeline-grid-api-269u.onrender.com/api/*
+      # SPA fallback prevents 404 when refreshing /patient, /dispatcher, /admin, etc.
       - type: rewrite
         source: /*
         destination: /index.html
-
-databases:
-  - name: lifeline-grid-db
-    plan: free
-    region: singapore
-    databaseName: lifeline_grid
-    user: lifeline_grid
-    postgresMajorVersion: "16"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_APP_MODE
+        value: prototype
+      - key: VITE_SHOW_DEMO_CREDENTIALS
+        value: "true"
+      - key: VITE_DEMO_DISPLAY_PASSWORD
+        sync: false

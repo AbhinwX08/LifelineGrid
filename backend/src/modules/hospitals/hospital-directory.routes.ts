@@ -3,7 +3,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { resolveOptionalPrincipal } from '../../common/middleware/authenticate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { isDemoModeEnabled } from '../../config/env.js';
 import {
   getHospitalDirectoryByFacilityCode,
   listHospitalDirectory,
@@ -40,7 +40,7 @@ hospitalDirectoryRouter.get('/', async (req, res) => {
 
   sendSuccess(res, 200, {
     capturedAt: new Date().toISOString(),
-    demoModeEnabled: env.NODE_ENV !== 'production',
+    demoModeEnabled: isDemoModeEnabled(),
     totalCount: hospitals.length,
     hospitals,
     dataProvenance: 'BACKEND_DATABASE_NON_PII_OPERATIONAL',
@@ -63,7 +63,7 @@ hospitalDirectoryRouter.get('/:facilityCode', async (req, res) => {
 
   sendSuccess(res, 200, {
     capturedAt: new Date().toISOString(),
-    demoModeEnabled: env.NODE_ENV !== 'production',
+    demoModeEnabled: isDemoModeEnabled(),
     hospital,
   });
 });

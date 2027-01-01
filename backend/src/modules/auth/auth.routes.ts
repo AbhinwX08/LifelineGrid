@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { env, isDemoModeEnabled } from '../../config/env.js';
 import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth, resolveOptionalPrincipal } from '../../common/middleware/authenticate.js';
@@ -19,6 +19,7 @@ import {
   confirmPasswordReset,
   createUserInvitation,
   getWorkspaceOverviewData,
+  listPublicDemoAccounts,
   loginDemoAccount,
   loginWithPassword,
   logoutSession,
@@ -130,15 +131,31 @@ const demoLoginLimiter = createRateLimiter({
   limit: 60,
 });
 
+const demoCatalogLimiter = createRateLimiter({
+  name: 'auth-demo-catalog',
+  windowMs: 60_000,
+  limit: 300,
+});
+
 // Server-authoritative demo-mode capability check (never exposes passwords or secrets).
 authRouter.get('/demo-mode', (_req, res) => {
-  const demoModeEnabled = env.NODE_ENV !== 'production';
+  const demoModeEnabled = isDemoModeEnabled();
   sendSuccess(res, 200, {
     demoModeEnabled,
     accountsCatalogAvailable: demoModeEnabled,
     oneClickDemoLoginSupported: demoModeEnabled,
+    publicDemoAutoLoginEnabled: demoModeEnabled && env.PUBLIC_DEMO_AUTO_LOGIN,
     passwordAutofillSupported: false,
   });
+});
+
+// Live PostgreSQL-backed synthetic demo account directory (strictly gated by demo mode).
+// Exposes ONLY synthetic @demo.lifeline.test accounts and the configured DEMO_SEED_PASSWORD
+// when demo login is explicitly enabled; never exposes real users, DB creds, JWT secrets, or API keys.
+authRouter.get('/demo-accounts', demoCatalogLimiter, async (_req, res) => {
+  const db = await requireDb();
+  const payload = await listPublicDemoAccounts(db);
+  sendSuccess(res, 200, payload);
 });
 
 // Non-production, allow-listed one-click demo session initializer (zero passwords exposed).

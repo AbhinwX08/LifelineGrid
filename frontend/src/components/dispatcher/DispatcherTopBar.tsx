@@ -84,7 +84,7 @@ export function DispatcherTopBar({
           Emergency Operations Center
         </h1>
         <p className="text-[11px] text-[#a9c2d0]">
-          Real-Time Response • Smart Dispatch • Safer Communities
+          Simulated Demo Dispatch • Synthetic Data Only • Not Operational
         </p>
       </div>
 

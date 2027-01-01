@@ -121,8 +121,13 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
 }
 
 function isCookieSecure(): boolean {
+  if (env.AUTH_COOKIE_SAMESITE === 'none') return true;
   if (typeof env.AUTH_COOKIE_SECURE === 'boolean') return env.AUTH_COOKIE_SECURE;
   return env.NODE_ENV === 'production';
+}
+
+function getCookieSameSite(): 'lax' | 'strict' | 'none' {
+  return env.AUTH_COOKIE_SAMESITE;
 }
 
 function writeCookieSet(
@@ -131,10 +136,11 @@ function writeCookieSet(
   tokens: { accessToken: string; refreshToken: string; csrfToken: string },
   secure: boolean
 ): void {
+  const sameSite = getCookieSameSite();
   res.cookie(names.access, tokens.accessToken, {
     httpOnly: true,
     secure,
-    sameSite: 'lax',
+    sameSite,
     maxAge: env.AUTH_ACCESS_TOKEN_TTL_SECONDS * 1000,
     path: '/',
   });
@@ -142,7 +148,7 @@ function writeCookieSet(
   res.cookie(names.refresh, tokens.refreshToken, {
     httpOnly: true,
     secure,
-    sameSite: 'lax',
+    sameSite,
     maxAge: env.AUTH_REFRESH_TOKEN_TTL_SECONDS * 1000,
     path: '/api/v1/auth',
   });
@@ -151,7 +157,7 @@ function writeCookieSet(
   res.cookie(names.csrf, tokens.csrfToken, {
     httpOnly: false,
     secure,
-    sameSite: 'lax',
+    sameSite,
     maxAge: env.AUTH_REFRESH_TOKEN_TTL_SECONDS * 1000,
     path: '/',
   });
@@ -162,14 +168,15 @@ function clearCookieSet(
   names: { access: string; refresh: string; csrf: string },
   secure: boolean
 ): void {
-  res.clearCookie(names.access, { httpOnly: true, secure, sameSite: 'lax', path: '/' });
+  const sameSite = getCookieSameSite();
+  res.clearCookie(names.access, { httpOnly: true, secure, sameSite, path: '/' });
   res.clearCookie(names.refresh, {
     httpOnly: true,
     secure,
-    sameSite: 'lax',
+    sameSite,
     path: '/api/v1/auth',
   });
-  res.clearCookie(names.csrf, { httpOnly: false, secure, sameSite: 'lax', path: '/' });
+  res.clearCookie(names.csrf, { httpOnly: false, secure, sameSite, path: '/' });
 }
 
 export function setAuthCookies(

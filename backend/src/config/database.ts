@@ -177,12 +177,32 @@ export async function getDatabaseClient(): Promise<DatabaseClient | null> {
         'DATABASE_ENGINE=postgres requires DATABASE_URL to be set. Refusing to fall back to PGlite.'
       );
     }
+    let sslConfig: false | { rejectUnauthorized: boolean } | undefined;
+    if (env.DATABASE_SSL === 'true') {
+      sslConfig = { rejectUnauthorized: false };
+    } else if (env.DATABASE_SSL === 'false') {
+      sslConfig = false;
+    } else {
+      try {
+        const parsed = new URL(env.DATABASE_URL);
+        const isLocal =
+          parsed.hostname === 'localhost' ||
+          parsed.hostname === '127.0.0.1' ||
+          parsed.hostname === '::1';
+        if (parsed.searchParams.get('sslmode') === 'require' || !isLocal) {
+          sslConfig = { rejectUnauthorized: false };
+        }
+      } catch {
+        sslConfig = undefined;
+      }
+    }
     pgPool = new Pool({
       connectionString: env.DATABASE_URL,
       max: env.DATABASE_POOL_MAX,
       connectionTimeoutMillis: env.DATABASE_CONNECT_TIMEOUT_MS,
       idleTimeoutMillis: 30_000,
       statement_timeout: 30_000,
+      ...(sslConfig !== undefined ? { ssl: sslConfig } : {}),
     });
     pgPool.on('error', (error: Error) => {
       logger.error({ err: error }, 'Unexpected error on idle PostgreSQL client');

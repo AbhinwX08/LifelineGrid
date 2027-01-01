@@ -9,8 +9,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DemoAccountExplorer } from '../components/auth/DemoAccountExplorer';
+import {
+  DemoCredentialsPanel,
+  type DemoDirectoryAccount,
+} from '../components/auth/DemoCredentialsPanel';
 import {
   DEMO_ACCESS_PASSWORD,
   DEMO_ACCOUNTS_CATALOG,
@@ -64,6 +68,7 @@ function mapLoginErrorMessage(err: unknown): string {
 
 export function LoginPage() {
   const { user, login, demoLogin, switchWorkspace, sessionExpired: contextSessionExpired } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const selectedWorkspace = parseWorkspaceParam(searchParams);
@@ -96,26 +101,79 @@ export function LoginPage() {
   } | null>(null);
   const [serverDemoEnabled, setServerDemoEnabled] = useState<boolean>(isDemoQuickFillEnabled());
   const [oneClickDemoSupported, setOneClickDemoSupported] = useState<boolean>(false);
+  const [publicAutoLoginEnabled, setPublicAutoLoginEnabled] = useState<boolean>(false);
+  const [autoLaunching, setAutoLaunching] = useState<boolean>(false);
+  const autoLaunchAttemptedRef = useRef<string | null>(null);
   const [openingEmail, setOpeningEmail] = useState<string | null>(null);
   const [demoNotice, setDemoNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<{ demoModeEnabled?: boolean; oneClickDemoLoginSupported?: boolean }>(
-      '/auth/demo-mode',
-      controller.signal
-    )
+    apiGet<{
+      demoModeEnabled?: boolean;
+      oneClickDemoLoginSupported?: boolean;
+      publicDemoAutoLoginEnabled?: boolean;
+    }>('/auth/demo-mode', controller.signal)
       .then((res) => {
         const enabled = Boolean(res.data?.demoModeEnabled);
         setServerDemoEnabled(enabled);
         setOneClickDemoSupported(Boolean(res.data?.oneClickDemoLoginSupported));
+        setPublicAutoLoginEnabled(
+          enabled && Boolean(res.data?.publicDemoAutoLoginEnabled)
+        );
       })
       .catch(() => {
         setServerDemoEnabled(false);
         setOneClickDemoSupported(false);
+        setPublicAutoLoginEnabled(false);
       });
     return () => controller.abort();
   }, []);
+
+  // When PUBLIC_DEMO_AUTO_LOGIN=true is explicitly enabled on the backend, visiting
+  // /login?workspace=<TYPE> immediately issues a real server-verified HttpOnly demo
+  // session and navigates into that workspace without stopping on the login form.
+  // Plain /login (no workspace query) still renders the full Sign-In form & Demo Access Center.
+  useEffect(() => {
+    if (!publicAutoLoginEnabled || !selectedWorkspace || showSessionExpired) return;
+    let skipped = false;
+    try {
+      skipped = window.sessionStorage.getItem('lg_skip_auto_demo_once') === '1';
+    } catch {
+      skipped = false;
+    }
+    if (skipped) return;
+
+    const key = selectedWorkspace.type;
+    if (autoLaunchAttemptedRef.current === key) return;
+    autoLaunchAttemptedRef.current = key;
+    setAutoLaunching(true);
+    setDemoNotice(`Opening ${WORKSPACE_ASSISTANT_LABEL[key]} synthetic demo workspace…`);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await demoLogin({ workspaceType: key });
+        if (cancelled) return;
+        const target =
+          resolveTrustedDashboardRoute(result.redirectTo, key) ??
+          TRUSTED_WORKSPACE_ROUTES[key];
+        navigate(target, { replace: true });
+      } catch (err) {
+        if (cancelled) return;
+        setAutoLaunching(false);
+        setDemoNotice(null);
+        setError(mapLoginErrorMessage(err));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (autoLaunchAttemptedRef.current === key) {
+        autoLaunchAttemptedRef.current = null;
+      }
+    };
+  }, [publicAutoLoginEnabled, selectedWorkspace?.type, showSessionExpired, demoLogin, navigate]);
 
   const primaryQuickAccount = selectedWorkspace
     ? DEMO_ACCOUNTS_CATALOG.find(
@@ -456,14 +514,93 @@ export function LoginPage() {
     }
   }
 
+  async function handleDirectDemoAccountLogin(account: DemoDirectoryAccount) {
+    if (openingEmail || submitLockRef.current) return;
+    setError(null);
+    setMismatch(null);
+    setPopupBlockedLaunch(null);
+    setDemoNotice(null);
+
+    submitLockRef.current = true;
+    setOpeningEmail(account.email);
+    setEmail(account.email);
+    setDemoNotice(`Initializing secure ${account.displayName} session…`);
+    const targetKey = deriveWorkspaceTabKey(account.route);
+    const reservedTab = reserveAuthenticatedDashboardTab(account.displayName, targetKey);
+    try {
+      const result = await demoLogin({
+        email: account.email,
+        workspaceType: account.allWorkspaces.length > 1 ? undefined : account.workspaceType,
+        ...(account.workspaceType === 'HOSPITAL' && account.hospitalFacilityCode
+          ? { expectedFacilityCode: account.hospitalFacilityCode }
+          : {}),
+        ...(account.workspaceType === 'AMBULANCE' && account.ambulanceCode
+          ? { expectedAmbulanceId: account.ambulanceCode }
+          : {}),
+      });
+      let targetRoute = account.route;
+      if (account.allWorkspaces.length > 1) {
+        targetRoute = '/select-workspace';
+      } else if (account.workspaceType === 'HOSPITAL' && account.hospitalFacilityCode) {
+        targetRoute = `/hospital/${account.hospitalFacilityCode}`;
+      } else if (account.workspaceType === 'AMBULANCE' && account.ambulanceCode) {
+        targetRoute = `/relay/ambulance/${account.ambulanceCode}`;
+      } else {
+        targetRoute = result.redirectTo;
+      }
+      const trustedRoute =
+        resolveTrustedDashboardRoute(
+          targetRoute,
+          account.allWorkspaces.length > 1 ? null : account.workspaceType
+        ) ?? '/select-workspace';
+      const opened = !reservedTab.blocked && reservedTab.navigate(trustedRoute);
+      setDemoNotice(null);
+      setPopupBlockedLaunch(
+        opened
+          ? null
+          : {
+              route: trustedRoute,
+              label: account.displayName,
+              email: result.user.email,
+            }
+      );
+    } catch (err) {
+      reservedTab.close();
+      setDemoNotice(null);
+      setError(mapLoginErrorMessage(err));
+    } finally {
+      setOpeningEmail(null);
+      submitLockRef.current = false;
+    }
+  }
+
   const canUseDemoSubmit =
     oneClickDemoSupported && email.trim().toLowerCase().endsWith('@demo.lifeline.test') && password.length === 0;
   const selectedAssistant = selectedWorkspace
     ? WORKSPACE_ASSISTANT_LABEL[selectedWorkspace.type]
     : null;
+  const showDemoCredentials =
+    serverDemoEnabled || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true';
+
+  if (autoLaunching && selectedWorkspace) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#5b3dad]">
+          PUBLIC SYNTHETIC DEMO MODE
+        </p>
+        <p className="text-lg font-extrabold text-[var(--color-navy)]">
+          Opening {WORKSPACE_ASSISTANT_LABEL[selectedWorkspace.type]} — {selectedWorkspace.label}…
+        </p>
+        <p className="text-xs text-[var(--color-ink-muted)]">
+          Establishing a real server-verified synthetic demo session cookie.
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div className="grid w-full min-h-[calc(100svh-4rem)] lg:grid-cols-2 lg:items-stretch">
+    <div className="w-full">
+      <div className="grid w-full min-h-[calc(100svh-4rem)] lg:grid-cols-2 lg:items-stretch">
       {/* LEFT HALF (50% Desktop) — Dedicated Authentication Area */}
       <section
         aria-label="Sign in to Lifeline Grid"
@@ -525,7 +662,18 @@ export function LoginPage() {
             </div>
           ) : null}
           <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-            Your authorized workspace is determined strictly by server-verified memberships and roles. Self-registration is disabled in this prototype; accounts are provisioned by invitation.
+            This is a <strong>synthetic-data demonstration environment</strong>, not a real
+            healthcare or emergency service. Enter only a fictional{' '}
+            <span className="font-mono text-xs">@demo.lifeline.test</span> demo account from the
+            Demo Access Center below — do <strong>not</strong> enter real patient information,
+            personal passwords, or live emergency credentials. Sessions use server-verified
+            HttpOnly cookies and CSRF protection.{' '}
+            <Link
+              to="/trust"
+              className="font-semibold text-[var(--color-navy)] underline underline-offset-2"
+            >
+              About this demo
+            </Link>
           </p>
 
           {user ? (
@@ -601,20 +749,34 @@ export function LoginPage() {
                     Pop-up blocked after sign-in ({popupBlockedLaunch.email})
                   </p>
                   <p className="mt-0.5 leading-relaxed">
-                    Your session is authenticated and this login tab remained open. Use the button to open your dashboard in a new tab.
+                    Your session is authenticated and this login tab remained open. Open your dashboard in a new tab or directly in this tab.
                   </p>
                 </div>
               </div>
-              <a
-                href={popupBlockedLaunch.route}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setPopupBlockedLaunch(null)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-2 text-xs font-bold text-white no-underline hover:bg-[var(--color-slate)]"
-              >
-                <span>Open {popupBlockedLaunch.label}</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={popupBlockedLaunch.route}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPopupBlockedLaunch(null)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-2 text-xs font-bold text-white no-underline hover:bg-[var(--color-slate)]"
+                >
+                  <span>Open {popupBlockedLaunch.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const route = popupBlockedLaunch.route;
+                    setPopupBlockedLaunch(null);
+                    navigate(route);
+                  }}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-navy)] bg-white px-3 py-2 text-xs font-bold text-[var(--color-navy)] hover:bg-[#f2f5f9]"
+                >
+                  <span>Open in this tab</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -757,6 +919,49 @@ export function LoginPage() {
         authorizedWorkspaces={user?.memberships.map((m) => m.workspaceType) ?? []}
         demoQuickFillEnabled={serverDemoEnabled}
         onUseAccount={(acct) => void handleSelectWorkspaceAccount(acct)}
+      />
+      </div>
+
+      {/* FULL-WIDTH DEMO ACCESS CENTER — Live DB-synced inventory of every account, hospital & ambulance */}
+      <DemoCredentialsPanel
+        visible={showDemoCredentials}
+        oneClickDemoSupported={oneClickDemoSupported}
+        openingEmail={openingEmail}
+        currentUser={user}
+        onFillCredentials={(em, pw) => {
+          setEmail(em);
+          if (pw) setPassword(pw);
+          setError(null);
+          setMismatch(null);
+          setDemoNotice(
+            pw
+              ? `Demo credentials filled for ${em}. Click Sign In to open the dashboard.`
+              : `Demo email filled for ${em}. Enter your environment DEMO_SEED_PASSWORD and click Sign In.`
+          );
+          const pwdEl = document.getElementById('password');
+          if (pwdEl) {
+            pwdEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            pwdEl.focus({ preventScroll: true });
+          }
+        }}
+        onDirectDemoLogin={(acct) => void handleDirectDemoAccountLogin(acct)}
+        onOpenAuthorizedDashboard={(acct) => {
+          const trustedRoute =
+            resolveTrustedDashboardRoute(
+              acct.route,
+              acct.allWorkspaces.length > 1 ? null : acct.workspaceType
+            ) ?? '/select-workspace';
+          const opened = openWorkspaceInNewTab(trustedRoute);
+          setPopupBlockedLaunch(
+            opened
+              ? null
+              : {
+                  route: trustedRoute,
+                  label: acct.displayName,
+                  email: acct.email,
+                }
+          );
+        }}
       />
     </div>
   );

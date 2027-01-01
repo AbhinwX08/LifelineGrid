@@ -1,6 +1,11 @@
 import { clientEnv } from '../config/env';
 import type { ApiErrorEnvelope, ApiSuccessEnvelope } from '../types/api';
-import { detectRouteWorkspace, readScopedCsrfToken } from '../utils/active-workspace-scope';
+import {
+  detectRouteWorkspace,
+  readScopedCsrfToken,
+  rememberCsrfToken,
+} from '../utils/active-workspace-scope';
+import type { WorkspaceType } from '../types/auth';
 
 export class ApiClientError extends Error {
   public readonly statusCode: number;
@@ -163,7 +168,23 @@ async function performSingleRefresh(): Promise<RefreshOutcome> {
       body: JSON.stringify({}),
       signal: controller.signal,
     });
-    if (response.ok) return 'refreshed';
+    if (response.ok) {
+      try {
+        const refreshed = (await response.json()) as ApiSuccessEnvelope<{
+          csrfToken?: string;
+          activeWorkspace?: WorkspaceType | null;
+        }>;
+        if (refreshed?.data?.csrfToken) {
+          rememberCsrfToken(
+            refreshed.data.csrfToken,
+            refreshed.data.activeWorkspace ?? detectRouteWorkspace()
+          );
+        }
+      } catch {
+        // Ignore empty/non-JSON refresh body; cookie still applies on same-origin.
+      }
+      return 'refreshed';
+    }
     if (response.status === 401 || response.status === 403) return 'unauthorized';
     return 'transient_error';
   } catch {
