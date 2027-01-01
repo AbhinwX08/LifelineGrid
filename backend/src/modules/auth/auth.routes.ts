@@ -145,6 +145,7 @@ authRouter.get('/demo-mode', (_req, res) => {
     demoModeEnabled,
     accountsCatalogAvailable: demoModeEnabled,
     oneClickDemoLoginSupported: demoModeEnabled,
+    publicDemoAutoLoginEnabled: demoModeEnabled && env.PUBLIC_DEMO_AUTO_LOGIN,
     passwordAutofillSupported: false,
   });
 });

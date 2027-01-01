@@ -101,26 +101,79 @@ export function LoginPage() {
   } | null>(null);
   const [serverDemoEnabled, setServerDemoEnabled] = useState<boolean>(isDemoQuickFillEnabled());
   const [oneClickDemoSupported, setOneClickDemoSupported] = useState<boolean>(false);
+  const [publicAutoLoginEnabled, setPublicAutoLoginEnabled] = useState<boolean>(false);
+  const [autoLaunching, setAutoLaunching] = useState<boolean>(false);
+  const autoLaunchAttemptedRef = useRef<string | null>(null);
   const [openingEmail, setOpeningEmail] = useState<string | null>(null);
   const [demoNotice, setDemoNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<{ demoModeEnabled?: boolean; oneClickDemoLoginSupported?: boolean }>(
-      '/auth/demo-mode',
-      controller.signal
-    )
+    apiGet<{
+      demoModeEnabled?: boolean;
+      oneClickDemoLoginSupported?: boolean;
+      publicDemoAutoLoginEnabled?: boolean;
+    }>('/auth/demo-mode', controller.signal)
       .then((res) => {
         const enabled = Boolean(res.data?.demoModeEnabled);
         setServerDemoEnabled(enabled);
         setOneClickDemoSupported(Boolean(res.data?.oneClickDemoLoginSupported));
+        setPublicAutoLoginEnabled(
+          enabled && Boolean(res.data?.publicDemoAutoLoginEnabled)
+        );
       })
       .catch(() => {
         setServerDemoEnabled(false);
         setOneClickDemoSupported(false);
+        setPublicAutoLoginEnabled(false);
       });
     return () => controller.abort();
   }, []);
+
+  // When PUBLIC_DEMO_AUTO_LOGIN=true is explicitly enabled on the backend, visiting
+  // /login?workspace=<TYPE> immediately issues a real server-verified HttpOnly demo
+  // session and navigates into that workspace without stopping on the login form.
+  // Plain /login (no workspace query) still renders the full Sign-In form & Demo Access Center.
+  useEffect(() => {
+    if (!publicAutoLoginEnabled || !selectedWorkspace || showSessionExpired) return;
+    let skipped = false;
+    try {
+      skipped = window.sessionStorage.getItem('lg_skip_auto_demo_once') === '1';
+    } catch {
+      skipped = false;
+    }
+    if (skipped) return;
+
+    const key = selectedWorkspace.type;
+    if (autoLaunchAttemptedRef.current === key) return;
+    autoLaunchAttemptedRef.current = key;
+    setAutoLaunching(true);
+    setDemoNotice(`Opening ${WORKSPACE_ASSISTANT_LABEL[key]} synthetic demo workspace…`);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await demoLogin({ workspaceType: key });
+        if (cancelled) return;
+        const target =
+          resolveTrustedDashboardRoute(result.redirectTo, key) ??
+          TRUSTED_WORKSPACE_ROUTES[key];
+        navigate(target, { replace: true });
+      } catch (err) {
+        if (cancelled) return;
+        setAutoLaunching(false);
+        setDemoNotice(null);
+        setError(mapLoginErrorMessage(err));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (autoLaunchAttemptedRef.current === key) {
+        autoLaunchAttemptedRef.current = null;
+      }
+    };
+  }, [publicAutoLoginEnabled, selectedWorkspace?.type, showSessionExpired, demoLogin, navigate]);
 
   const primaryQuickAccount = selectedWorkspace
     ? DEMO_ACCOUNTS_CATALOG.find(
@@ -528,6 +581,22 @@ export function LoginPage() {
     : null;
   const showDemoCredentials =
     serverDemoEnabled || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true';
+
+  if (autoLaunching && selectedWorkspace) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#5b3dad]">
+          PUBLIC SYNTHETIC DEMO MODE
+        </p>
+        <p className="text-lg font-extrabold text-[var(--color-navy)]">
+          Opening {WORKSPACE_ASSISTANT_LABEL[selectedWorkspace.type]} — {selectedWorkspace.label}…
+        </p>
+        <p className="text-xs text-[var(--color-ink-muted)]">
+          Establishing a real server-verified synthetic demo session cookie.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">

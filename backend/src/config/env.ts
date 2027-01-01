@@ -69,6 +69,11 @@ const EnvSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
+  PUBLIC_DEMO_AUTO_LOGIN: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
   SIMULATION_CLOCK_ISO: z.string().trim().optional().default(''),
   AUTH_JWT_SECRET: z.string().min(16).optional(),
   AUTH_JWT_ISSUER: z.string().default('lifeline-grid-api'),
