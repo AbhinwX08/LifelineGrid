@@ -304,3 +304,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
 }
 
 export const env: AppEnv = loadEnv();
+
+/**
+ * Authoritative demo-mode policy shared across auth, fleet discovery, and hospital directory.
+ * Returns true in non-production environments, or in production ONLY when the operator
+ * explicitly sets ALLOW_DEMO_LOGIN=true for an isolated synthetic demonstration deployment.
+ * Never bypasses authentication, RBAC, tenant isolation, or active-account checks.
+ */
+export function isDemoModeEnabled(source: Pick<AppEnv, 'NODE_ENV' | 'ALLOW_DEMO_LOGIN'> = env): boolean {
+  return source.NODE_ENV !== 'production' || source.ALLOW_DEMO_LOGIN === true;
+}

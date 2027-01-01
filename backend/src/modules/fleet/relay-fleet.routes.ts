@@ -5,7 +5,7 @@ import { resolveOptionalPrincipal, requireAuth, getPrincipal } from '../../commo
 import { requireRoles } from '../../common/middleware/authorize.js';
 import { requireUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { isDemoModeEnabled } from '../../config/env.js';
 import {
   getRelayVehicleCrewIdentity,
   listRelayFleetVehicles,
@@ -47,7 +47,7 @@ relayFleetDiscoveryRouter.get('/vehicles', async (req, res) => {
 
   sendSuccess(res, 200, {
     capturedAt: new Date().toISOString(),
-    demoModeEnabled: env.NODE_ENV !== 'production',
+    demoModeEnabled: isDemoModeEnabled(),
     totalCount: vehicles.length,
     vehicles,
     dataProvenance: 'BACKEND_DATABASE_NON_PII_OPERATIONAL',
@@ -93,7 +93,7 @@ relayFleetDiscoveryRouter.get('/scores', async (req, res) => {
   sendSuccess(res, 200, {
     scoringVersion: SCORING_VERSION,
     capturedAt: new Date().toISOString(),
-    demoModeEnabled: env.NODE_ENV !== 'production',
+    demoModeEnabled: isDemoModeEnabled(),
     totalCount: scores.length,
     scores,
     dataProvenance: 'BACKEND_POSTGRES_COMPUTED_NON_PII',

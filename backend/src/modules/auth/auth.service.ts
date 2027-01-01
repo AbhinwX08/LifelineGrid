@@ -1,5 +1,5 @@
 import type { DatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { env, isDemoModeEnabled } from '../../config/env.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
 import { assertCrewAuthorizedForAmbulance } from '../fleet/relay-fleet.service.js';
 import { hashPassword, verifyPassword } from '../../common/security/password.js';
@@ -400,7 +400,7 @@ export async function loginDemoAccount(
     userAgent?: string;
   }
 ) {
-  if (env.NODE_ENV === 'production' && env.ALLOW_DEMO_LOGIN !== true) {
+  if (!isDemoModeEnabled()) {
     throw new AppError({
       statusCode: 403,
       code: 'DEMO_MODE_DISABLED',
@@ -1400,7 +1400,7 @@ export async function listPublicDemoAccounts(db: DatabaseClient): Promise<{
   demoPasswordConfigured: boolean;
   accounts: PublicDemoAccountDto[];
 }> {
-  if (env.NODE_ENV === 'production' && env.ALLOW_DEMO_LOGIN !== true) {
+  if (!isDemoModeEnabled()) {
     throw new AppError({
       statusCode: 403,
       code: 'DEMO_MODE_DISABLED',

@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { closeDatabasePool, describeSafeDatabaseTarget, getDatabaseClient } from './config/database.js';
 import { runMigrations } from './db/migrations.js';
 import { runSeeds } from './db/seed.js';
+import { seedAllDemoPatientVitals } from './modules/patients/patient-vitals.service.js';
 import { closeRedisClient } from './config/redis.js';
 import { closeEventPubSub, getEventDistributionHealth, startEventPubSub } from './config/redis-pubsub.js';
 import { env } from './config/env.js';
@@ -58,8 +59,16 @@ async function prepareDatabaseOnStartup(): Promise<void> {
     } else {
       logger.info(
         { target: safeTarget, userCount },
-        'Database already contains users; skipping startup demo seed'
+        'Database already contains users; skipping full seed and running safe idempotent demo vitals check'
       );
+      const vitalsRepair = await seedAllDemoPatientVitals(db);
+      const repaired = vitalsRepair.results.filter((r) => r.seeded);
+      if (repaired.length > 0) {
+        logger.info(
+          { target: safeTarget, repaired: repaired.map((r) => ({ email: r.email, count: r.count })) },
+          'Backfilled missing synthetic demo vitals idempotently without modifying existing users'
+        );
+      }
     }
   }
 }

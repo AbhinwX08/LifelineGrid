@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
-import { env } from '../../config/env.js';
+import { env, isDemoModeEnabled } from '../../config/env.js';
 import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth, resolveOptionalPrincipal } from '../../common/middleware/authenticate.js';
@@ -139,8 +139,7 @@ const demoCatalogLimiter = createRateLimiter({
 
 // Server-authoritative demo-mode capability check (never exposes passwords or secrets).
 authRouter.get('/demo-mode', (_req, res) => {
-  const demoModeEnabled =
-    env.NODE_ENV !== 'production' || env.ALLOW_DEMO_LOGIN === true;
+  const demoModeEnabled = isDemoModeEnabled();
   sendSuccess(res, 200, {
     demoModeEnabled,
     accountsCatalogAvailable: demoModeEnabled,

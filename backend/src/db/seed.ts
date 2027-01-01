@@ -12,6 +12,7 @@ import { seedTricityDataset } from './seed-tricity-dataset.js';
 import { seedTrustnetAndScenarios } from './seed-trustnet-and-scenarios.js';
 import { seedTrustnetPassports } from './seed-trustnet-passports.js';
 import { resolveDemoSeedPassword } from './seed-credentials.js';
+import { seedAllDemoPatientVitals } from '../modules/patients/patient-vitals.service.js';
 
 /**
  * Deterministic synthetic demonstration seed runner.
@@ -59,5 +60,8 @@ export async function runSeeds(client: DatabaseClient): Promise<void> {
       await seedScale10xDataset(tx);
     }
   });
+  // Idempotent, strictly demo-tenant-scoped synthetic vitals seed (runs outside the
+  // outer seed transaction because it manages its own per-patient transaction safely).
+  await seedAllDemoPatientVitals(client);
   logger.info({ profile }, 'Seed completed cleanly (idempotent)');
 }
