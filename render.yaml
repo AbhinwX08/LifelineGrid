@@ -87,7 +87,7 @@ services:
       # Update destination host if Render assigns a unique suffix to lifeline-grid-api.
       - type: rewrite
         source: /api/*
-        destination: https://lifeline-grid-api.onrender.com/api/*
+        destination: https://lifeline-grid-api-269u.onrender.com/api/*
       # SPA fallback prevents 404 when refreshing /patient, /dispatcher, /admin, etc.
       - type: rewrite
         source: /*
