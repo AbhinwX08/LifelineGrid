@@ -59,7 +59,7 @@ services:
       - key: ALLOW_DEMO_LOGIN
         value: "true"
       - key: DEMO_DATASET_PROFILE
-        value: core
+        value: demo-capacity
       - key: DEMO_SEED_PASSWORD
         sync: false
       - key: AUTH_JWT_SECRET
@@ -73,7 +73,7 @@ services:
       - key: SERVE_FRONTEND_DIST
         value: "false"
       - key: RATE_LIMIT_MAX_REQUESTS
-        value: "600"
+        value: "2000"
 
   - type: web
     name: lifeline-grid-web

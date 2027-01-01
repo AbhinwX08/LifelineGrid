@@ -11,7 +11,10 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DemoAccountExplorer } from '../components/auth/DemoAccountExplorer';
-import { DemoCredentialsPanel } from '../components/auth/DemoCredentialsPanel';
+import {
+  DemoCredentialsPanel,
+  type DemoDirectoryAccount,
+} from '../components/auth/DemoCredentialsPanel';
 import {
   DEMO_ACCESS_PASSWORD,
   DEMO_ACCOUNTS_CATALOG,
@@ -458,6 +461,66 @@ export function LoginPage() {
     }
   }
 
+  async function handleDirectDemoAccountLogin(account: DemoDirectoryAccount) {
+    if (openingEmail || submitLockRef.current) return;
+    setError(null);
+    setMismatch(null);
+    setPopupBlockedLaunch(null);
+    setDemoNotice(null);
+
+    submitLockRef.current = true;
+    setOpeningEmail(account.email);
+    setEmail(account.email);
+    setDemoNotice(`Initializing secure ${account.displayName} session…`);
+    const targetKey = deriveWorkspaceTabKey(account.route);
+    const reservedTab = reserveAuthenticatedDashboardTab(account.displayName, targetKey);
+    try {
+      const result = await demoLogin({
+        email: account.email,
+        workspaceType: account.allWorkspaces.length > 1 ? undefined : account.workspaceType,
+        ...(account.workspaceType === 'HOSPITAL' && account.hospitalFacilityCode
+          ? { expectedFacilityCode: account.hospitalFacilityCode }
+          : {}),
+        ...(account.workspaceType === 'AMBULANCE' && account.ambulanceCode
+          ? { expectedAmbulanceId: account.ambulanceCode }
+          : {}),
+      });
+      let targetRoute = account.route;
+      if (account.allWorkspaces.length > 1) {
+        targetRoute = '/select-workspace';
+      } else if (account.workspaceType === 'HOSPITAL' && account.hospitalFacilityCode) {
+        targetRoute = `/hospital/${account.hospitalFacilityCode}`;
+      } else if (account.workspaceType === 'AMBULANCE' && account.ambulanceCode) {
+        targetRoute = `/relay/ambulance/${account.ambulanceCode}`;
+      } else {
+        targetRoute = result.redirectTo;
+      }
+      const trustedRoute =
+        resolveTrustedDashboardRoute(
+          targetRoute,
+          account.allWorkspaces.length > 1 ? null : account.workspaceType
+        ) ?? '/select-workspace';
+      const opened = !reservedTab.blocked && reservedTab.navigate(trustedRoute);
+      setDemoNotice(null);
+      setPopupBlockedLaunch(
+        opened
+          ? null
+          : {
+              route: trustedRoute,
+              label: account.displayName,
+              email: result.user.email,
+            }
+      );
+    } catch (err) {
+      reservedTab.close();
+      setDemoNotice(null);
+      setError(mapLoginErrorMessage(err));
+    } finally {
+      setOpeningEmail(null);
+      submitLockRef.current = false;
+    }
+  }
+
   const canUseDemoSubmit =
     oneClickDemoSupported && email.trim().toLowerCase().endsWith('@demo.lifeline.test') && password.length === 0;
   const selectedAssistant = selectedWorkspace
@@ -467,7 +530,8 @@ export function LoginPage() {
     serverDemoEnabled || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true';
 
   return (
-    <div className="grid w-full min-h-[calc(100svh-4rem)] lg:grid-cols-2 lg:items-stretch">
+    <div className="w-full">
+      <div className="grid w-full min-h-[calc(100svh-4rem)] lg:grid-cols-2 lg:items-stretch">
       {/* LEFT HALF (50% Desktop) — Dedicated Authentication Area */}
       <section
         aria-label="Sign in to Lifeline Grid"
@@ -763,28 +827,6 @@ export function LoginPage() {
               </span>
             </button>
           </form>
-
-          <DemoCredentialsPanel
-            visible={showDemoCredentials}
-            oneClickDemoSupported={oneClickDemoSupported}
-            openingEmail={openingEmail}
-            onFillCredentials={(em, pw) => {
-              setEmail(em);
-              if (pw) setPassword(pw);
-              setError(null);
-              setMismatch(null);
-              setDemoNotice(
-                pw
-                  ? `Demo credentials filled for ${em}. Click Sign In to open the dashboard.`
-                  : `Demo email filled for ${em}. Enter your environment DEMO_SEED_PASSWORD and click Sign In.`
-              );
-              const pwdEl = document.getElementById('password');
-              if (pwdEl) {
-                pwdEl.focus({ preventScroll: true });
-              }
-            }}
-            onQuickLogin={(acct) => void handleSelectWorkspaceAccount(acct)}
-          />
         </div>
       </section>
 
@@ -797,6 +839,49 @@ export function LoginPage() {
         authorizedWorkspaces={user?.memberships.map((m) => m.workspaceType) ?? []}
         demoQuickFillEnabled={serverDemoEnabled}
         onUseAccount={(acct) => void handleSelectWorkspaceAccount(acct)}
+      />
+      </div>
+
+      {/* FULL-WIDTH DEMO ACCESS CENTER — Live DB-synced inventory of every account, hospital & ambulance */}
+      <DemoCredentialsPanel
+        visible={showDemoCredentials}
+        oneClickDemoSupported={oneClickDemoSupported}
+        openingEmail={openingEmail}
+        currentUser={user}
+        onFillCredentials={(em, pw) => {
+          setEmail(em);
+          if (pw) setPassword(pw);
+          setError(null);
+          setMismatch(null);
+          setDemoNotice(
+            pw
+              ? `Demo credentials filled for ${em}. Click Sign In to open the dashboard.`
+              : `Demo email filled for ${em}. Enter your environment DEMO_SEED_PASSWORD and click Sign In.`
+          );
+          const pwdEl = document.getElementById('password');
+          if (pwdEl) {
+            pwdEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            pwdEl.focus({ preventScroll: true });
+          }
+        }}
+        onDirectDemoLogin={(acct) => void handleDirectDemoAccountLogin(acct)}
+        onOpenAuthorizedDashboard={(acct) => {
+          const trustedRoute =
+            resolveTrustedDashboardRoute(
+              acct.route,
+              acct.allWorkspaces.length > 1 ? null : acct.workspaceType
+            ) ?? '/select-workspace';
+          const opened = openWorkspaceInNewTab(trustedRoute);
+          setPopupBlockedLaunch(
+            opened
+              ? null
+              : {
+                  route: trustedRoute,
+                  label: acct.displayName,
+                  email: acct.email,
+                }
+          );
+        }}
       />
     </div>
   );

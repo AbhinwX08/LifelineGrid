@@ -17,8 +17,13 @@ import { addMinutes, deterministicUuid, SEED_IDS } from './seed-ids.js';
 export async function seedDemoUrbanCapacity(tx: DatabaseClient): Promise<{
   addedVehicles: string[];
 }> {
-  if (process.env['NODE_ENV'] === 'production') {
-    throw new Error('SAFETY BLOCK: Synthetic demo capacity seeds must never run when NODE_ENV=production.');
+  if (
+    process.env['NODE_ENV'] === 'production' &&
+    process.env['ALLOW_DEMO_SEED_IN_PROD'] !== 'true'
+  ) {
+    throw new Error(
+      'SAFETY BLOCK: Synthetic demo capacity seeds must never run when NODE_ENV=production unless ALLOW_DEMO_SEED_IN_PROD=true is explicitly set for an isolated demo deployment.'
+    );
   }
 
   const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
