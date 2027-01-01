@@ -36,11 +36,10 @@ services:
     runtime: static
     plan: free
     buildCommand: npm ci && npm run build:frontend
+    staticPublishPath: ./frontend/dist
     envVars:
       - key: NODE_VERSION
         value: "22"
-    staticPublishPath: ./frontend/dist
-    envVars:
       - key: VITE_API_BASE_URL
         value: https://lifeline-grid-api.onrender.com/api/v1
     routes:
