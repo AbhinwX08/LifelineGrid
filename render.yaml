@@ -62,6 +62,10 @@ services:
         value: "false"
       - key: DEMO_DATASET_PROFILE
         value: demo-capacity
+      - key: DEFAULT_PUBLIC_TENANT_CODE
+        value: demo-metro
+      - key: DEFAULT_PUBLIC_JURISDICTION_CODE
+        value: IN-DEMO-01
       - key: DEMO_SEED_PASSWORD
         sync: false
       - key: AUTH_JWT_SECRET
