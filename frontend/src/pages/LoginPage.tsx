@@ -662,7 +662,18 @@ export function LoginPage() {
             </div>
           ) : null}
           <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-            Your authorized workspace is determined strictly by server-verified memberships and roles. Self-registration is disabled in this prototype; accounts are provisioned by invitation.
+            This is a <strong>synthetic-data demonstration environment</strong>, not a real
+            healthcare or emergency service. Enter only a fictional{' '}
+            <span className="font-mono text-xs">@demo.lifeline.test</span> demo account from the
+            Demo Access Center below — do <strong>not</strong> enter real patient information,
+            personal passwords, or live emergency credentials. Sessions use server-verified
+            HttpOnly cookies and CSRF protection.{' '}
+            <Link
+              to="/trust"
+              className="font-semibold text-[var(--color-navy)] underline underline-offset-2"
+            >
+              About this demo
+            </Link>
           </p>
 
           {user ? (

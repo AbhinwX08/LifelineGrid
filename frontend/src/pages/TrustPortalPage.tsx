@@ -68,6 +68,36 @@ export function TrustPortalPage() {
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{TRUST_PORTAL_META.emergencyNotice}</span>
         </div>
+        <section
+          aria-label="Public demonstration and open-source identity"
+          className="grid gap-3 rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950 sm:grid-cols-2"
+        >
+          <div>
+            <h2 className="font-bold text-amber-950">Public Synthetic Demonstration Only</h2>
+            <p className="mt-1">
+              LifelineGrid is an educational/hackathon prototype showcasing emergency coordination
+              workflows. It is <strong>not</strong> affiliated with any government agency, hospital,
+              or ambulance operator, and does <strong>not</strong> provide real emergency dispatch.
+            </p>
+          </div>
+          <div>
+            <h2 className="font-bold text-amber-950">Demo Accounts &amp; Open-Source Code</h2>
+            <p className="mt-1">
+              All demo accounts are fictional <span className="font-mono">.test</span> identities
+              authenticated against an isolated synthetic database. Do not submit real patient
+              data. Source code:{' '}
+              <a
+                href="https://github.com/AbhinwX08/LifelineGrid"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950"
+              >
+                github.com/AbhinwX08/LifelineGrid
+              </a>
+              .
+            </p>
+          </div>
+        </section>
         <nav aria-label="Trust portal sections" className="flex flex-wrap gap-2 pt-1 text-xs">
           {[
             ['#how-it-works', 'How It Works'],

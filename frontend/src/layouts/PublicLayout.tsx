@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { ProjectFaqChatbot } from '../components/chatbot/ProjectFaqChatbot';
 import { PublicFooter } from '../components/public/PublicFooter';
 import { PublicHeader } from '../components/public/PublicHeader';
+import { SyntheticDemoNotice } from '../components/ui/SyntheticDemoNotice';
 
 export function PublicLayout() {
   const { pathname } = useLocation();
@@ -25,6 +26,7 @@ export function PublicLayout() {
         Skip to main content
       </a>
       <PublicHeader />
+      <SyntheticDemoNotice variant="public" />
       <main
         id="main-content"
         tabIndex={-1}
