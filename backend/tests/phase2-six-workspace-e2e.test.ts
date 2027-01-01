@@ -63,11 +63,10 @@ describe('Phase 2: Repeatable Six-Workspace Single-Case E2E (MIRA -> VECTOR -> R
   it('executes one consistent synthetic case across all 6 org-matched workspaces with adversarial RBAC, idempotency, and concurrency checks', async () => {
     // Accounts explicitly matched by organization:
     // Northgate General Hospital <-> ed.northgate <-> clin-radhika (via isolated expanded fixture)
-    // City Central Medical Center (cross-org negative test) <-> clinician.sanjay
+    //   and Dr. Sanjay Kapoor (authorized secondary demo Northgate affiliation)
+    // Eastvale Trauma Institute (cross-org negative test) <-> clin-eastvale
     // Riverview Tertiary Center (cross-hospital negative test) <-> ed.riverview
     // AMB-C3 <-> crew.c3 ; AMB-M4 (cross-crew negative test) <-> crew.m4
-    // Note: in isolated base-seed PGlite, grant clinician.sanjay a clean separate Northgate test fixture user?
-    // Even cleaner: run the isolated test with a synthetic Northgate-affiliated clinician account!
     const kiran = await loginAs(app, 'patient.kiran@demo.lifeline.test');
     const meera = await loginAs(app, 'patient.meera@demo.lifeline.test');
     const maya = await loginAs(app, 'dispatch.maya@demo.lifeline.test');
@@ -110,6 +109,35 @@ describe('Phase 2: Repeatable Six-Workspace Single-Case E2E (MIRA -> VECTOR -> R
       [clinNgProfileId, SEED_IDS.tenantDemo, clinNgUserId, SEED_IDS.orgHospNorthgate]
     );
     const radhika = await loginAs(app, 'clin.p2.northgate@test.lifeline.local');
+
+    // Create an unaffiliated Eastvale-only clinician to verify strict cross-org isolation
+    const clinEvUserId = deterministicUuid('test:p2:clinician-eastvale');
+    const clinEvProfileId = deterministicUuid('test:p2:clinician-profile-eastvale');
+    await db.query(
+      `INSERT INTO users (id, tenant_id, email, password_hash, display_name, status)
+       VALUES ($1,$2,'clin.p2.eastvale@test.lifeline.local',$3,'Dr. Test Eastvale [SYNTHETIC]','ACTIVE')
+       ON CONFLICT (id) DO NOTHING`,
+      [clinEvUserId, SEED_IDS.tenantDemo, pwHash]
+    );
+    await db.query(
+      `INSERT INTO user_roles (user_id, role_id, organization_id)
+       SELECT $1, id, $2 FROM roles WHERE code = 'CLINICIAN'
+       ON CONFLICT DO NOTHING`,
+      [clinEvUserId, SEED_IDS.orgHospEastvale]
+    );
+    await db.query(
+      `INSERT INTO organization_memberships (id, organization_id, user_id, membership_status, job_title, joined_at)
+       VALUES ($1,$2,$3,'ACTIVE','Emergency Physician',CURRENT_TIMESTAMP)
+       ON CONFLICT (organization_id, user_id) DO NOTHING`,
+      [deterministicUuid('test:p2:mem-eastvale'), SEED_IDS.orgHospEastvale, clinEvUserId]
+    );
+    await db.query(
+      `INSERT INTO clinician_profiles (id, tenant_id, user_id, organization_id, display_name, specialty_area, license_reference, status, is_demo, created_at)
+       VALUES ($1,$2,$3,$4,'Dr. Test Eastvale [SYNTHETIC]','Emergency Medicine','TEST-EV-001','ACTIVE',TRUE,CURRENT_TIMESTAMP)
+       ON CONFLICT (license_reference) DO NOTHING`,
+      [clinEvProfileId, SEED_IDS.tenantDemo, clinEvUserId, SEED_IDS.orgHospEastvale]
+    );
+    const eastvaleClinician = await loginAs(app, 'clin.p2.eastvale@test.lifeline.local');
 
     await makeUnitEligible(db, SEED_IDS.ambM4, 'CREW-M4');
 
@@ -405,16 +433,26 @@ describe('Phase 2: Repeatable Six-Workspace Single-Case E2E (MIRA -> VECTOR -> R
     // 5. CLARITY (Clinician matched to Northgate: clin-radhika) — review & note
     // -------------------------------------------------------------------------
     const secretNote = 'SYNTHETIC_CLINICAL_SECRET_NOTE_PHASE2_XYZ';
-    // Cross-org clinician (City Central) DENIED access to Northgate referral (403 or 404 anti-enumeration)!
+    // Cross-org clinician (Eastvale-only) DENIED access to Northgate referral (403 or 404 anti-enumeration)!
     expect([403, 404]).toContain(
       (
         await request(app)
           .post(`/api/v1/clinicians/packets/${referralId}/notes`)
-          .set('Cookie', sanjay.cookies)
-          .set('X-CSRF-Token', sanjay.csrf)
+          .set('Cookie', eastvaleClinician.cookies)
+          .set('X-CSRF-Token', eastvaleClinician.csrf)
           .send({ body: 'Unauthorized cross-org attempt' })
       ).status
     );
+
+    // Dr. Sanjay Kapoor holds an authorized secondary demo affiliation at Northgate,
+    // so the Northgate referral packet appears automatically in CLARITY.
+    const sanjayPackets = await request(app)
+      .get('/api/v1/clinicians/packets')
+      .set('Cookie', sanjay.cookies);
+    expect(sanjayPackets.status).toBe(200);
+    expect(
+      (sanjayPackets.body.data.packets as Array<{ id: string }>).some((p) => p.id === referralId)
+    ).toBe(true);
 
     const noteRes = await request(app)
       .post(`/api/v1/clinicians/packets/${referralId}/notes`)

@@ -41,6 +41,7 @@ export function isBaselineVerifiedEligible(
   if (candidate.operator_auth_status !== 'AUTHORIZED') return false;
   if (candidate.operational_status !== 'AVAILABLE') return false;
   if (candidate.has_active_assignment) return false;
+  if (candidate.has_blocking_maintenance) return false;
   if (isSuspendedState(candidate.readiness_state)) return false;
 
   const truth = toTrustnetTruthState(candidate.passport_status ?? candidate.readiness_state);

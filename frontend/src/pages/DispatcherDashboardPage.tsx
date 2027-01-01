@@ -33,6 +33,7 @@ import {
 import { DispatcherFamilyRequestsPanel } from '../components/family/DispatcherFamilyRequestsPanel';
 import { OperationalTrends } from '../components/analytics/OperationalTrends';
 import { MissionOperationsPanel } from '../components/missions/MissionOperationsPanel';
+import { DispatcherCancellationReviewPanel } from '../components/lifecycle/DispatcherCancellationReviewPanel';
 import { MissionViabilityPanel } from '../components/missions/MissionViabilityPanel';
 import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
 import { DispatcherReferralPanel } from '../components/referrals/DispatcherReferralPanel';
@@ -582,6 +583,7 @@ export function DispatcherDashboardPage() {
               <div className="lg-dispatch-subview-wrap pt-2">
                 <MissionOperationsPanel workspaceType="DISPATCHER" />
               </div>
+              <DispatcherCancellationReviewPanel />
             </div>
           ) : null}
 

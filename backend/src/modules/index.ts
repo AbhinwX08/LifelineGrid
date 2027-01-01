@@ -43,8 +43,8 @@ export const PLATFORM_MODULES: readonly ModuleDefinition[] = [
     key: 'emergencies',
     basePath: '/emergencies',
     plannedPrompt: 'Prompt 04',
-    status: 'planned',
-    summary: 'Emergency request intake, landmark/GPS location records, and assessments.',
+    status: 'implemented',
+    summary: 'Emergency request intake, landmark/GPS location records, and assessments (mounted via /api/v1/public/intake and /api/v1/missions).',
     allowedRoles: ['PATIENT', 'DISPATCHER', 'ADMIN'],
   },
   {
@@ -121,10 +121,10 @@ export const PLATFORM_MODULES: readonly ModuleDefinition[] = [
   },
   {
     key: 'sync',
-    basePath: '/sync',
+    basePath: '/offline-sync',
     plannedPrompt: 'Prompt 07',
-    status: 'planned',
-    summary: 'Offline synchronization batches, idempotency checks, and conflict reconciliation.',
+    status: 'implemented',
+    summary: 'Offline synchronization batches, idempotency checks, and conflict reconciliation (mounted at /api/v1/offline-sync).',
     allowedRoles: ['AMBULANCE_CREW', 'DISPATCHER', 'ADMIN'],
   },
   {

@@ -73,6 +73,7 @@ interface RawHospitalRow {
   longitude: number | null;
   operating_status: string;
   affordability_band: string | null;
+  info_source?: string | null;
   is_demo: boolean;
   passport_status: string | null;
   passport_expiry: string | null;
@@ -83,6 +84,7 @@ interface RawHospitalRow {
   active_physician_count: number | string;
   latest_capacity_status: string | null;
   latest_capacity_state: string | null;
+  latest_capacity_source?: string | null;
   latest_capacity_observed_at: string | null;
   latest_capacity_expires_at: string | null;
   latest_total_beds: number | null;
@@ -851,7 +853,7 @@ export async function getHospitalRecommendationsForMission(
     db.query<RawHospitalRow>(
       `SELECT h.id, h.organization_id, h.facility_code, h.name, h.facility_type,
               h.jurisdiction_code, h.latitude, h.longitude, h.operating_status,
-              h.affordability_band, h.is_demo,
+              h.affordability_band, h.info_source, h.is_demo,
               tp.verification_status AS passport_status,
               tp.expiry_timestamp AS passport_expiry,
               (
@@ -915,6 +917,7 @@ export async function getHospitalRecommendationsForMission(
               ) AS active_physician_count,
               cap.capacity_status AS latest_capacity_status,
               cap.verification_state AS latest_capacity_state,
+              cap.source AS latest_capacity_source,
               cap.observed_at AS latest_capacity_observed_at,
               cap.expires_at AS latest_capacity_expires_at,
               cap.total_beds AS latest_total_beds,
@@ -927,7 +930,7 @@ export async function getHospitalRecommendationsForMission(
         AND tp.resource_type = 'HOSPITAL'
         AND tp.resource_id = h.id
        LEFT JOIN LATERAL (
-         SELECT capacity_status, verification_state, observed_at, expires_at,
+         SELECT capacity_status, verification_state, source, observed_at, expires_at,
                 total_beds, available_beds, critical_care_beds_available
          FROM facility_capacity_records fcr
          WHERE fcr.hospital_id = h.id
@@ -1050,7 +1053,16 @@ export async function getHospitalRecommendationsForMission(
         hasRequiredCapability,
         capacityConfirmationState: eligibility.resourceAvailabilitySummary.capacityConfirmationState,
         capacityObservationAgeMinutes: eligibility.resourceAvailabilitySummary.observationAgeMinutes,
-        capacitySourceNote: eligibility.resourceAvailabilitySummary.sourceNote,
+        capacitySourceNote: h.is_demo
+          ? `SIMULATED DEMO: ${eligibility.resourceAvailabilitySummary.sourceNote}`
+          : eligibility.resourceAvailabilitySummary.sourceNote,
+        isDemo: Boolean(h.is_demo),
+        infoSource: h.info_source ?? 'UNKNOWN',
+        capacitySource: h.latest_capacity_source ?? null,
+        isSimulatedCapacity:
+          Boolean(h.is_demo) ||
+          /SIMULAT|DEMO/i.test(h.info_source ?? '') ||
+          /SIMULAT|DEMO/i.test(h.latest_capacity_source ?? ''),
         distanceMeters,
         etaSeconds,
         etaMinSeconds,

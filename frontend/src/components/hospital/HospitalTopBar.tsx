@@ -6,6 +6,7 @@ import { getDiversionStatusMeta, summarizeEdCapacityStatus } from './hospitalFor
 
 interface HospitalTopBarProps {
   hospitalName: string;
+  facilityCode?: string | null;
   hospitalLocation: string;
   operatingStatus: string;
   lastUpdatedAt?: string | null;
@@ -35,6 +36,7 @@ function getInitials(name: string): string {
 
 export function HospitalTopBar({
   hospitalName,
+  facilityCode,
   hospitalLocation,
   operatingStatus,
   lastUpdatedAt,
@@ -91,6 +93,18 @@ export function HospitalTopBar({
           <h1 className="truncate font-display text-base font-extrabold tracking-tight text-[#eaf7fc] sm:text-lg">
             {hospitalName.replace(/\s*\[DEMO\]/i, '')}
           </h1>
+          {facilityCode ? (
+            <span className="rounded-md border border-[#27e8f2]/35 bg-[#07263a] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#7ef2f7]">
+              {facilityCode}
+            </span>
+          ) : null}
+          <a
+            href="/hospital/directory"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1d546e] bg-[#082236] px-2 py-0.5 text-[10px] font-semibold text-[#cde3f0] transition hover:border-[#27e8f2] hover:text-white"
+          >
+            <Building2 className="h-2.5 w-2.5 text-[#27e8f2]" aria-hidden="true" />
+            All Hospitals
+          </a>
           <div ref={statusRef} className="relative">
             <button
               type="button"

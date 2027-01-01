@@ -17,15 +17,24 @@ import { getRoleVisual } from './role-mascot-config';
 export interface DemoAccountExplorerProps {
   selectedWorkspace: WorkspaceContextMeta | null;
   activeEmail: string;
+  openingEmail?: string | null;
+  oneClickDemoSupported?: boolean;
+  authorizedWorkspaces?: ReadonlyArray<string>;
+  demoQuickFillEnabled?: boolean;
   onUseAccount: (account: DemoAccountEntry) => void;
 }
 
 export function DemoAccountExplorer({
   selectedWorkspace,
   activeEmail,
+  openingEmail = null,
+  oneClickDemoSupported = false,
+  authorizedWorkspaces = [],
+  demoQuickFillEnabled = true,
   onUseAccount,
 }: DemoAccountExplorerProps) {
   const [showTestingAccounts, setShowTestingAccounts] = useState(false);
+  const [testingFilter, setTestingFilter] = useState('');
 
   const primaryAccounts = useMemo<ReadonlyArray<DemoAccountEntry>>(
     () => DEMO_ACCOUNTS_CATALOG.filter((acct) => acct.isPrimary),
@@ -33,16 +42,33 @@ export function DemoAccountExplorer({
   );
 
   const testingAccounts = useMemo<ReadonlyArray<DemoAccountEntry>>(
-    () => [
-      ...DEMO_ACCOUNTS_CATALOG.filter(
-        (acct) => !acct.isPrimary && acct.route === '/select-workspace'
-      ),
-      ...DEMO_ACCOUNTS_CATALOG.filter(
-        (acct) => !acct.isPrimary && acct.route !== '/select-workspace'
-      ),
-    ],
+    () => {
+      const rest = DEMO_ACCOUNTS_CATALOG.filter((acct) => !acct.isPrimary);
+      // Surface multi-role and Metro/assigned ambulance crew accounts (incl. AMB-M4) first
+      const multi = rest.filter((a) => a.route === '/select-workspace');
+      const m4 = rest.filter((a) => a.email === 'crew.m4@demo.lifeline.test');
+      const otherCrew = rest.filter(
+        (a) => a.workspace === 'AMBULANCE' && a.email !== 'crew.m4@demo.lifeline.test'
+      );
+      const others = rest.filter(
+        (a) => a.route !== '/select-workspace' && a.workspace !== 'AMBULANCE'
+      );
+      return [...multi, ...m4, ...otherCrew, ...others];
+    },
     []
   );
+
+  const filteredTestingAccounts = useMemo<ReadonlyArray<DemoAccountEntry>>(() => {
+    const q = testingFilter.trim().toLowerCase();
+    if (!q) return testingAccounts;
+    return testingAccounts.filter(
+      (acct) =>
+        acct.roleLabel.toLowerCase().includes(q) ||
+        acct.email.toLowerCase().includes(q) ||
+        acct.organizationHint.toLowerCase().includes(q) ||
+        acct.route.toLowerCase().includes(q)
+    );
+  }, [testingAccounts, testingFilter]);
 
   const [selectedEmail, setSelectedEmail] = useState<string>(
     primaryAccounts[0]?.email ?? 'patient.kiran@demo.lifeline.test'
@@ -213,7 +239,19 @@ export function DemoAccountExplorer({
                   className="inline-flex min-h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[10.5px] font-bold text-white shadow-xs transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
                   style={{ backgroundColor: visual.ctaBg }}
                 >
-                  <span>{isReady ? 'Selected' : visual.compact ? 'Use Account' : 'Use This Account'}</span>
+                  <span>
+                    {openingEmail === account.email
+                      ? 'Opening…'
+                      : authorizedWorkspaces.includes(account.workspace) || oneClickDemoSupported
+                        ? 'Open Dashboard'
+                        : isReady
+                          ? 'Email Filled'
+                          : demoQuickFillEnabled
+                            ? visual.compact
+                              ? 'Fill Email'
+                              : 'Select Workspace'
+                            : 'Sign In Required'}
+                  </span>
                   <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                 </span>
               </div>
@@ -228,15 +266,12 @@ export function DemoAccountExplorer({
           account={selectedAccount}
           visual={selectedVisual}
           isPopulatedInForm={normalizedActive === selectedAccount.email.toLowerCase()}
+          isOpening={openingEmail === selectedAccount.email}
+          oneClickDemoSupported={oneClickDemoSupported}
+          isAuthorizedSession={authorizedWorkspaces.includes(selectedAccount.workspace)}
+          demoQuickFillEnabled={demoQuickFillEnabled}
           onUseAccount={(acct) => {
             onUseAccount(acct);
-            const formEl = document.getElementById('email');
-            if (formEl) {
-              if (window.innerWidth < 1024) {
-                formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-              formEl.focus({ preventScroll: true });
-            }
           }}
         />
       ) : null}
@@ -249,7 +284,12 @@ export function DemoAccountExplorer({
           aria-expanded={showTestingAccounts}
           className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#d6d2e2] bg-white px-3.5 py-2 text-left text-xs font-semibold text-[#20243a] hover:bg-[#faf9fd]"
         >
-          <span>Testing Accounts ({testingAccounts.length})</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span>Testing Accounts ({testingAccounts.length})</span>
+            <span className="text-[10.5px] font-normal text-[#697083]">
+              Includes AMB-M4, secondary crews &amp; Multi-Role
+            </span>
+          </span>
           {showTestingAccounts ? (
             <ChevronUp className="h-4 w-4 text-[#697083]" aria-hidden="true" />
           ) : (
@@ -258,11 +298,24 @@ export function DemoAccountExplorer({
         </button>
 
         {showTestingAccounts ? (
-          <ul
-            aria-label="Testing and secondary accounts"
-            className="mt-2 max-h-[300px] divide-y divide-[#e8e4f0] overflow-y-auto rounded-lg border border-[#d6d2e2] bg-white"
-          >
-            {testingAccounts.map((acct) => {
+          <div className="mt-2 space-y-2">
+            <input
+              type="search"
+              aria-label="Filter testing accounts"
+              value={testingFilter}
+              onChange={(e) => setTestingFilter(e.target.value)}
+              placeholder="Filter by vehicle (e.g. AMB-M4), role, hospital, or email..."
+              className="w-full rounded-lg border border-[#d6d2e2] bg-white px-3 py-1.5 text-xs text-[#20243a] placeholder:text-[#7c8396] focus:border-[#7652c8] focus:outline-none"
+            />
+            <ul
+              aria-label="Testing and secondary accounts"
+              className="max-h-[300px] divide-y divide-[#e8e4f0] overflow-y-auto rounded-lg border border-[#d6d2e2] bg-white"
+            >
+              {filteredTestingAccounts.length === 0 ? (
+                <li className="px-3.5 py-3 text-xs text-[#697083]">
+                  No testing accounts match &ldquo;{testingFilter}&rdquo;.
+                </li>
+              ) : filteredTestingAccounts.map((acct) => {
               const isReady = normalizedActive === acct.email.toLowerCase();
               const isMultiRole = acct.route === '/select-workspace';
               return (
@@ -305,7 +358,8 @@ export function DemoAccountExplorer({
                 </li>
               );
             })}
-          </ul>
+            </ul>
+          </div>
         ) : null}
       </div>
     </section>

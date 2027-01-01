@@ -6,6 +6,7 @@ import {
   type HandoverSummaryPayload,
 } from '../../services/clinician.service';
 import { formatCategoryDisplay, formatReadableCode } from '../../utils/mission-display';
+import { ClinicianLifecyclePanel } from '../lifecycle/ClinicianLifecyclePanel';
 
 export function ClinicianHandoverPanel({
   referralId,
@@ -92,6 +93,7 @@ export function ClinicianHandoverPanel({
   }
 
   return (
+    <>
     <section className="lg-clin-panel lg-form-surface mt-4 space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
         <div>
@@ -259,5 +261,9 @@ export function ClinicianHandoverPanel({
         </div>
       ) : null}
     </section>
+    <div className="mt-4">
+      <ClinicianLifecyclePanel />
+    </div>
+    </>
   );
 }

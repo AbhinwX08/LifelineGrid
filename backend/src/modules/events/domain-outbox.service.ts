@@ -43,14 +43,48 @@ export function resetOutboxReplayCountersForTest() {
   resyncRequiredTotal = 0;
 }
 
-function sanitizeOutboxError(err: unknown): string {
+export function sanitizeOutboxError(err: unknown): string {
   const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : 'Outbox publish error';
-  return raw
-    .replace(/redis(s)?:\/\/\S+/gi, 'redis://[redacted]')
-    .replace(/postgres(ql)?:\/\/\S+/gi, 'postgres://[redacted]')
+  // Drop stack trace frames so internal file paths and call frames never leak to DLQ APIs.
+  const withoutStack = raw.replace(/\r?\n\s*at\s+.+$/gm, '');
+  return withoutStack
+    // Connection strings & any URL containing embedded credentials (user:pass@host)
+    .replace(/(redis|rediss|postgres|postgresql|mongodb(?:\+srv)?|amqp|amqps|mysql):\/\/\S+/gi, '$1://[redacted]')
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@[^\s]+/gi, '$1[redacted]')
+    // Authorization headers & schemes (Bearer / Basic / Token)
+    .replace(/(authorization\s*[:=]\s*["']?)(?:bearer|basic|token)\s+[^\s,"';}]+/gi, '$1[redacted]')
+    .replace(/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi, '$1 [redacted]')
+    // Cookie headers (raw & JSON-quoted)
+    .replace(/((?:set-)?cookie["']?\s*[:=]\s*["']?)[^\r\n;,"'}]+/gi, '$1[redacted]')
+    // JSON-quoted, plain, and URL-encoded secret key/value pairs (handles nested JSON)
+    .replace(
+      /(["']?(?:password|passwd|pwd|secret|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|token)["']?\s*(?::|=|%3a|%3d)\s*["']?)[^"',;\s}&]+/gi,
+      '$1[redacted]'
+    )
     .replace(/[\r\n\t]+/g, ' ')
     .trim()
     .slice(0, 240);
+}
+
+export type DeadLetterErrorCategory =
+  | 'REDIS_ERROR'
+  | 'TIMEOUT'
+  | 'CONNECTION_ERROR'
+  | 'PAYLOAD_ERROR'
+  | 'UNKNOWN';
+
+export function classifyOutboxErrorCategory(sanitizedMessage: string | null): DeadLetterErrorCategory {
+  if (!sanitizedMessage) return 'UNKNOWN';
+  const m = sanitizedMessage.toLowerCase();
+  if (m.includes('timeout') || m.includes('timed out') || m.includes('abort')) return 'TIMEOUT';
+  if (m.includes('redis') || m.includes('pubsub') || m.includes('pub/sub')) return 'REDIS_ERROR';
+  if (m.includes('econn') || m.includes('connection') || m.includes('socket') || m.includes('network')) {
+    return 'CONNECTION_ERROR';
+  }
+  if (m.includes('json') || m.includes('payload') || m.includes('serializ') || m.includes('invalid')) {
+    return 'PAYLOAD_ERROR';
+  }
+  return 'UNKNOWN';
 }
 
 interface DomainOutboxRow {
@@ -272,9 +306,59 @@ export async function computeSafeReplayCursor(
   }
 }
 
+export interface WorkspaceSyncCursor {
+  safeCursor: string;
+  latestSequenceId: string;
+  snapshotCapturedAt: string;
+  cursorVersion: 1;
+}
+
+/**
+ * Executes a workspace snapshot read AND captures the tenant-scoped MVCC safe replay
+ * cursor inside the SAME PostgreSQL `REPEATABLE READ READ ONLY` transaction.
+ *
+ * Guarantees that:
+ * - Domain rows and `syncCursor` observe the exact same MVCC snapshot.
+ * - Any transaction started before this snapshot that commits later (even with a
+ *   lower sequence id than a concurrently committed transaction) remains strictly
+ *   behind `safeCursor`, so a client opening SSE with `Last-Event-ID: safeCursor`
+ *   never silently misses or permanently skips an event.
+ * - Internal database fields (`tx_id`, `xmin`) are never exposed to clients.
+ */
+export async function captureSnapshotWithCursor<T>(
+  db: DatabaseClient,
+  tenantId: string,
+  readFn: (tx: DatabaseClient) => Promise<T>
+): Promise<{ data: T; syncCursor: WorkspaceSyncCursor }> {
+  const snapshotCapturedAt = new Date().toISOString();
+  const run = async (tx: DatabaseClient) => {
+    if (tx.engine === 'postgres') {
+      await tx.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    }
+    const data = await readFn(tx);
+    const cursors = await computeSafeReplayCursor(tx, tenantId);
+    return {
+      data,
+      syncCursor: {
+        safeCursor: cursors.safeCursor,
+        latestSequenceId: cursors.latestSequenceId,
+        snapshotCapturedAt,
+        cursorVersion: 1 as const,
+      },
+    };
+  };
+
+  if (db.engine === 'postgres') {
+    return db.withTransaction(run);
+  }
+  return run(db);
+}
+
 /**
  * Bounded replay lookup for Last-Event-ID catch-up on SSE reconnect.
- * Returns { resyncRequired: true } if the client is too far behind or if the sequence is invalid.
+ * Returns { resyncRequired: true } if the client is too far behind, if the cursor is
+ * invalid, or if the cursor exceeds this tenant's latest sequence (e.g. foreign-tenant,
+ * corrupted, or retention-pruned cursor).
  * Returns `safeCursor` so callers NEVER advance past an in-flight earlier transaction.
  */
 export async function getMissedDomainEvents(
@@ -302,14 +386,28 @@ export async function getMissedDomainEvents(
 
   const cursors = await computeSafeReplayCursor(db, recipient.tenantId);
   const { latestSequenceId, safeCursor } = cursors;
+  const requestedBig = BigInt(lastEventSeqId);
+  const latestBig = BigInt(latestSequenceId);
+  const safeBig = BigInt(safeCursor);
 
-  if (BigInt(lastEventSeqId) >= BigInt(latestSequenceId)) {
+  // Impossible / foreign-tenant / retention-pruned future cursor: NEVER silently
+  // suppress events in this tenant — force a clean snapshot resync.
+  if (requestedBig > latestBig) {
+    resyncRequiredTotal += 1;
+    return {
+      events: [],
+      resyncRequired: true,
+      latestSequenceId,
+      safeCursor,
+    };
+  }
+
+  if (requestedBig === latestBig) {
     return {
       events: [],
       resyncRequired: false,
       latestSequenceId,
-      safeCursor:
-        BigInt(safeCursor) < BigInt(lastEventSeqId) ? safeCursor : lastEventSeqId,
+      safeCursor: safeBig < requestedBig ? safeCursor : lastEventSeqId,
     };
   }
 
@@ -348,7 +446,7 @@ export async function getMissedDomainEvents(
 
   // If rows were dropped because of the time window before lastEventSeqId, signal resync.
   const firstRow = rowsRes.rows[0];
-  if (!firstRow && BigInt(latestSequenceId) > BigInt(lastEventSeqId)) {
+  if (!firstRow && latestBig > requestedBig) {
     resyncRequiredTotal += 1;
     return { events: [], resyncRequired: true, latestSequenceId, safeCursor };
   }
@@ -357,15 +455,13 @@ export async function getMissedDomainEvents(
     .map(rowToEnvelope)
     .filter((ev) => isEventAuthorizedForRecipient(ev, recipient));
 
-  // Pin cursor back if an earlier transaction is still open (never skip past safeCursor!).
-  const effectiveSafeCursor =
-    BigInt(safeCursor) >= BigInt(lastEventSeqId) ? safeCursor : lastEventSeqId;
-
+  // Always return the true MVCC commit-visibility watermark so callers NEVER skip
+  // past an open lower-sequence transaction.
   return {
     events: authorized,
     resyncRequired: false,
     latestSequenceId,
-    safeCursor: effectiveSafeCursor,
+    safeCursor,
   };
 }
 
@@ -665,13 +761,16 @@ export class DomainOutboxRelay {
 export interface DeadLetterEventSummary {
   sequenceId: string;
   eventId: string;
+  tenantId?: string;
   eventType: string;
   channelScope: string;
   careMissionId: string | null;
   attempts: number;
+  errorCategory?: DeadLetterErrorCategory;
   lastError: string | null;
   firstFailedAt: string | null;
   lastFailedAt: string | null;
+  lastAttemptAt?: string | null;
   claimedBy: string | null;
   claimExpiresAt: string | null;
   isClaimed: boolean;
@@ -681,20 +780,31 @@ export interface DeadLetterEventSummary {
 }
 
 export interface OutboxHealthMetrics {
-  pendingCount: number;
-  inFlightClaimedCount: number;
-  expiredClaimCount: number;
-  deadLetterCount: number;
+  pendingCount: number | null;
+  publishedCount: number | null;
+  inFlightClaimedCount: number | null;
+  expiredClaimCount: number | null;
+  failedAttemptsCount: number | null;
+  deadLetterCount: number | null;
   oldestUnpublishedAgeSeconds: number | null;
   lastSuccessfulPublishAt: string | null;
+  lastFailedPublishAt: string | null;
+  collectedAt: string;
+  dataSourceStatus: 'AVAILABLE' | 'UNAVAILABLE';
   retryDistribution: {
-    attempts0: number;
-    attempts1to4: number;
-    deadLetter5Plus: number;
+    attempts0: number | null;
+    attempts1to4: number | null;
+    deadLetter5Plus: number | null;
   };
   replayRequestsTotal: number;
   resyncRequiredTotal: number;
-  overallStatus: 'HEALTHY' | 'DELAYED' | 'RETRYING' | 'DEAD_LETTERED' | 'REDIS_UNAVAILABLE';
+  overallStatus:
+    | 'HEALTHY'
+    | 'DELAYED'
+    | 'RETRYING'
+    | 'DEAD_LETTERED'
+    | 'REDIS_UNAVAILABLE'
+    | 'DB_UNAVAILABLE';
   clientProcessingAckSupported: false;
   externalAlertingSupported: false;
 }
@@ -726,23 +836,29 @@ export async function getOutboxHealthMetrics(
 ): Promise<OutboxHealthMetrics> {
   const res = await db.query<{
     pending: string;
+    published: string;
     claimed: string;
     expired_claimed: string;
+    failed_attempts: string;
     dlq: string;
     att0: string;
     att1to4: string;
     oldest_unpub: string | Date | null;
     last_pub: string | Date | null;
+    last_failed: string | Date | null;
   }>(
     `SELECT
        COUNT(*) FILTER (WHERE published_at IS NULL AND attempts < $2 AND (claim_expires_at IS NULL OR claim_expires_at <= CURRENT_TIMESTAMP))::text AS pending,
+       COUNT(*) FILTER (WHERE published_at IS NOT NULL)::text AS published,
        COUNT(*) FILTER (WHERE published_at IS NULL AND attempts < $2 AND claim_expires_at > CURRENT_TIMESTAMP)::text AS claimed,
        COUNT(*) FILTER (WHERE published_at IS NULL AND claim_expires_at IS NOT NULL AND claim_expires_at <= CURRENT_TIMESTAMP)::text AS expired_claimed,
+       COUNT(*) FILTER (WHERE published_at IS NULL AND attempts > 0)::text AS failed_attempts,
        COUNT(*) FILTER (WHERE published_at IS NULL AND attempts >= $2)::text AS dlq,
        COUNT(*) FILTER (WHERE published_at IS NULL AND attempts = 0)::text AS att0,
        COUNT(*) FILTER (WHERE published_at IS NULL AND attempts > 0 AND attempts < $2)::text AS att1to4,
        MIN(created_at) FILTER (WHERE published_at IS NULL) AS oldest_unpub,
-       MAX(published_at) AS last_pub
+       MAX(published_at) AS last_pub,
+       MAX(last_failed_at) AS last_failed
      FROM domain_outbox_events
      WHERE tenant_id = $1`,
     [tenantId, MAX_RELAY_ATTEMPTS]
@@ -750,8 +866,10 @@ export async function getOutboxHealthMetrics(
 
   const row = res.rows[0];
   const pendingCount = Number(row?.pending ?? '0');
+  const publishedCount = Number(row?.published ?? '0');
   const inFlightClaimedCount = Number(row?.claimed ?? '0');
   const expiredClaimCount = Number(row?.expired_claimed ?? '0');
+  const failedAttemptsCount = Number(row?.failed_attempts ?? '0');
   const deadLetterCount = Number(row?.dlq ?? '0');
   const attempts0 = Number(row?.att0 ?? '0');
   const attempts1to4 = Number(row?.att1to4 ?? '0');
@@ -763,6 +881,11 @@ export async function getOutboxHealthMetrics(
     ? row.last_pub instanceof Date
       ? row.last_pub.toISOString()
       : String(row.last_pub)
+    : null;
+  const lastFailedPublishAt = row?.last_failed
+    ? row.last_failed instanceof Date
+      ? row.last_failed.toISOString()
+      : String(row.last_failed)
     : null;
 
   let overallStatus: OutboxHealthMetrics['overallStatus'] = 'HEALTHY';
@@ -781,11 +904,16 @@ export async function getOutboxHealthMetrics(
 
   return {
     pendingCount,
+    publishedCount,
     inFlightClaimedCount,
     expiredClaimCount,
+    failedAttemptsCount,
     deadLetterCount,
     oldestUnpublishedAgeSeconds,
     lastSuccessfulPublishAt,
+    lastFailedPublishAt,
+    collectedAt: new Date().toISOString(),
+    dataSourceStatus: 'AVAILABLE',
     retryDistribution: {
       attempts0,
       attempts1to4,
@@ -799,16 +927,69 @@ export async function getOutboxHealthMetrics(
   };
 }
 
-export async function listDeadLetterDomainEvents(
+export interface ListDeadLetterOptions {
+  limit?: number;
+  offset?: number;
+  eventType?: string;
+  channelScope?: 'TENANT' | 'ROLE' | 'ORG' | 'USER' | 'MISSION';
+  errorCategory?: DeadLetterErrorCategory;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface DeadLetterPageResult {
+  events: DeadLetterEventSummary[];
+  totalCount: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+export async function listDeadLetterDomainEventsPage(
   db: DatabaseClient,
   tenantId: string,
-  limit = 50
-): Promise<DeadLetterEventSummary[]> {
-  const bounded = Math.min(Math.max(limit, 1), 200);
+  options: ListDeadLetterOptions = {}
+): Promise<DeadLetterPageResult> {
+  const limit = Math.min(Math.max(Math.floor(options.limit ?? 50), 1), 200);
+  const offset = Math.min(Math.max(Math.floor(options.offset ?? 0), 0), 10_000);
+  const params: unknown[] = [tenantId, MAX_RELAY_ATTEMPTS];
+  const conditions: string[] = [
+    'tenant_id = $1',
+    'published_at IS NULL',
+    'attempts >= $2',
+  ];
+
+  if (options.eventType) {
+    params.push(options.eventType.trim());
+    conditions.push(`LOWER(event_type) = LOWER($${params.length})`);
+  }
+  if (options.channelScope) {
+    params.push(options.channelScope);
+    conditions.push(`channel_scope = $${params.length}`);
+  }
+  if (options.dateFrom) {
+    params.push(options.dateFrom);
+    conditions.push(`occurred_at >= $${params.length}::timestamptz`);
+  }
+  if (options.dateTo) {
+    params.push(options.dateTo);
+    conditions.push(`occurred_at <= $${params.length}::timestamptz`);
+  }
+
+  const whereSql = conditions.join(' AND ');
   const nowMs = Date.now();
+
+  const countRes = await db.query<{ cnt: string }>(
+    `SELECT COUNT(*)::text AS cnt FROM domain_outbox_events WHERE ${whereSql}`,
+    params
+  );
+  const totalCount = Number(countRes.rows[0]?.cnt ?? '0');
+
+  const queryParams = [...params, limit, offset];
   const res = await db.query<{
     id: string;
     event_id: string;
+    tenant_id: string;
     event_type: string;
     channel_scope: string;
     care_mission_id: string | null;
@@ -816,37 +997,41 @@ export async function listDeadLetterDomainEvents(
     last_error: string | null;
     first_failed_at: string | Date | null;
     last_failed_at: string | Date | null;
+    last_attempt_at: string | Date | null;
     claimed_by: string | null;
     claim_expires_at: string | Date | null;
     is_simulated: boolean;
     occurred_at: string | Date;
   }>(
-    `SELECT id::text, event_id, event_type, channel_scope, care_mission_id,
-            attempts, last_error, first_failed_at, last_failed_at,
+    `SELECT id::text, event_id, tenant_id, event_type, channel_scope, care_mission_id,
+            attempts, last_error, first_failed_at, last_failed_at, last_attempt_at,
             claimed_by, claim_expires_at, is_simulated, occurred_at
      FROM domain_outbox_events
-     WHERE tenant_id = $1
-       AND published_at IS NULL
-       AND attempts >= $2
+     WHERE ${whereSql}
      ORDER BY id DESC
-     LIMIT $3`,
-    [tenantId, MAX_RELAY_ATTEMPTS, bounded]
+     LIMIT $${queryParams.length - 1}
+     OFFSET $${queryParams.length}`,
+    queryParams
   );
-  return res.rows.map((r) => {
+
+  const mapped = res.rows.map((r): DeadLetterEventSummary => {
     const claimExpIso = r.claim_expires_at
       ? r.claim_expires_at instanceof Date
         ? r.claim_expires_at.toISOString()
         : String(r.claim_expires_at)
       : null;
     const isClaimed = Boolean(claimExpIso && new Date(claimExpIso).getTime() > nowMs);
+    const sanitizedError = r.last_error ? sanitizeOutboxError(r.last_error) : null;
     return {
       sequenceId: String(r.id),
       eventId: r.event_id,
+      tenantId: r.tenant_id,
       eventType: r.event_type,
       channelScope: r.channel_scope,
       careMissionId: r.care_mission_id,
       attempts: Number(r.attempts),
-      lastError: r.last_error,
+      errorCategory: classifyOutboxErrorCategory(sanitizedError),
+      lastError: sanitizedError,
       firstFailedAt: r.first_failed_at
         ? r.first_failed_at instanceof Date
           ? r.first_failed_at.toISOString()
@@ -857,6 +1042,11 @@ export async function listDeadLetterDomainEvents(
           ? r.last_failed_at.toISOString()
           : String(r.last_failed_at)
         : null,
+      lastAttemptAt: r.last_attempt_at
+        ? r.last_attempt_at instanceof Date
+          ? r.last_attempt_at.toISOString()
+          : String(r.last_attempt_at)
+        : null,
       claimedBy: r.claimed_by,
       claimExpiresAt: claimExpIso,
       isClaimed,
@@ -866,38 +1056,74 @@ export async function listDeadLetterDomainEvents(
         r.occurred_at instanceof Date ? r.occurred_at.toISOString() : String(r.occurred_at),
     };
   });
+
+  const filtered = options.errorCategory
+    ? mapped.filter((e) => e.errorCategory === options.errorCategory)
+    : mapped;
+
+  return {
+    events: filtered,
+    totalCount: options.errorCategory ? filtered.length : totalCount,
+    limit,
+    offset,
+    hasMore: options.errorCategory ? false : offset + mapped.length < totalCount,
+  };
 }
 
-export async function replayDeadLetterDomainEvent(
+export async function listDeadLetterDomainEvents(
+  db: DatabaseClient,
+  tenantId: string,
+  limit = 50
+): Promise<DeadLetterEventSummary[]> {
+  const page = await listDeadLetterDomainEventsPage(db, tenantId, { limit, offset: 0 });
+  return page.events;
+}
+
+export type ReplayDeadLetterOutcome =
+  | 'REQUEUED'
+  | 'NOT_FOUND'
+  | 'ALREADY_PUBLISHED'
+  | 'ALREADY_CLAIMED'
+  | 'NOT_ELIGIBLE';
+
+export async function replayDeadLetterDomainEventDetailed(
   db: DatabaseClient,
   tenantId: string,
   sequenceId: string,
-  actor?: { userId: string; role: string; organizationId?: string | null }
-): Promise<boolean> {
-  if (!/^\d+$/.test(sequenceId)) return false;
+  actor?: { userId: string; role: string; organizationId?: string | null; requestId?: string | null }
+): Promise<ReplayDeadLetterOutcome> {
+  if (!/^\d+$/.test(sequenceId)) return 'NOT_FOUND';
 
-  const work = async (tx: DatabaseClient): Promise<boolean> => {
+  const work = async (tx: DatabaseClient): Promise<ReplayDeadLetterOutcome> => {
     const lockClause = tx.engine === 'postgres' ? ' FOR UPDATE' : '';
     const existingRes = await tx.query<{
       id: string;
       event_id: string;
       event_type: string;
       attempts: number;
+      published_at: string | Date | null;
+      claim_expires_at: string | Date | null;
       last_error: string | null;
       first_failed_at: string | Date | null;
       last_failed_at: string | Date | null;
     }>(
-      `SELECT id::text, event_id, event_type, attempts, last_error, first_failed_at, last_failed_at
+      `SELECT id::text, event_id, event_type, attempts, published_at, claim_expires_at,
+              last_error, first_failed_at, last_failed_at
        FROM domain_outbox_events
        WHERE id = $1::bigint
-         AND tenant_id = $2
-         AND published_at IS NULL
-         AND attempts >= $3
-         AND (claim_expires_at IS NULL OR claim_expires_at <= CURRENT_TIMESTAMP)${lockClause}`,
-      [sequenceId, tenantId, MAX_RELAY_ATTEMPTS]
+         AND tenant_id = $2${lockClause}`,
+      [sequenceId, tenantId]
     );
     const prior = existingRes.rows[0];
-    if (!prior) return false;
+    if (!prior) return 'NOT_FOUND';
+    if (prior.published_at !== null) return 'ALREADY_PUBLISHED';
+    if (
+      prior.claim_expires_at &&
+      new Date(prior.claim_expires_at).getTime() > Date.now()
+    ) {
+      return 'ALREADY_CLAIMED';
+    }
+    if (Number(prior.attempts) < MAX_RELAY_ATTEMPTS) return 'NOT_ELIGIBLE';
 
     const upd = await tx.query<{ id: string }>(
       `UPDATE domain_outbox_events
@@ -910,10 +1136,11 @@ export async function replayDeadLetterDomainEvent(
          AND tenant_id = $2
          AND published_at IS NULL
          AND attempts >= $3
+         AND (claim_expires_at IS NULL OR claim_expires_at <= CURRENT_TIMESTAMP)
        RETURNING id::text`,
       [sequenceId, tenantId, MAX_RELAY_ATTEMPTS]
     );
-    if (upd.rows.length === 0) return false;
+    if (upd.rows.length === 0) return 'NOT_ELIGIBLE';
 
     // Preserve prior failure metadata in immutable audit_events without exposing PII/secrets.
     await tx.query(
@@ -935,16 +1162,31 @@ export async function replayDeadLetterDomainEvent(
           priorError: sanitizeOutboxError(prior.last_error ?? 'none'),
           firstFailedAt: prior.first_failed_at,
           lastFailedAt: prior.last_failed_at,
+          requestId: actor?.requestId ?? null,
         }),
-        JSON.stringify({ status: 'REQUEUED', attempts: 0 }),
+        JSON.stringify({
+          status: 'REQUEUED',
+          attempts: 0,
+          note: 'Replay requested; publication and downstream processing are separate asynchronous steps.',
+        }),
         'Authorized administrator requested dead-letter event replay.',
       ]
     );
 
-    return true;
+    return 'REQUEUED';
   };
 
   return db.engine === 'postgres' ? db.withTransaction(work) : work(db);
+}
+
+export async function replayDeadLetterDomainEvent(
+  db: DatabaseClient,
+  tenantId: string,
+  sequenceId: string,
+  actor?: { userId: string; role: string; organizationId?: string | null; requestId?: string | null }
+): Promise<boolean> {
+  const outcome = await replayDeadLetterDomainEventDetailed(db, tenantId, sequenceId, actor);
+  return outcome === 'REQUEUED';
 }
 
 export const domainOutboxRelay = new DomainOutboxRelay();

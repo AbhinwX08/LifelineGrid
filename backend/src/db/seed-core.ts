@@ -1,14 +1,10 @@
 import type { DatabaseClient } from '../config/database.js';
 import { hashPassword } from '../common/security/password.js';
 import { addMinutes, deterministicUuid, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
-
-/**
- * Local-only demonstration password. NEVER use in production environments.
- */
-const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
-  const demoPasswordHash = await hashPassword(DEMO_PASSWORD);
+  const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
 
   // 1. Tenant (demo-metro)
   await tx.query(
@@ -409,8 +405,11 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
   for (const [id, orgId, zCode, code, name, fType, lat, lng, opStatus, affBand, availBeds, ccBeds, verState] of hospitals) {
     await tx.query(
       `INSERT INTO hospitals (id, tenant_id, organization_id, service_zone_id, facility_code, name, facility_type, address_line, jurisdiction_code, latitude, longitude, operating_status, affordability_band, info_source, is_demo, last_updated_at, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'IN-DEMO-01',$9,$10,$11,$12,'DEMO_REGISTRY',TRUE,$13,$13)
-       ON CONFLICT (facility_code) DO NOTHING`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'IN-DEMO-01',$9,$10,$11,$12,'SIMULATED_DEMO_REGISTRY',TRUE,$13,$13)
+       ON CONFLICT (facility_code) DO UPDATE SET
+         info_source = 'SIMULATED_DEMO_REGISTRY',
+         is_demo = TRUE
+       WHERE hospitals.is_demo = TRUE`,
       [id, SEED_IDS.tenantDemo, orgId, deterministicUuid(`hzone:${zCode}`), code, name, fType, `${code} Synthetic Ave, Demo Metro`, lat, lng, opStatus, affBand, SIM_CLOCK]
     );
 
@@ -453,8 +452,12 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
 
     await tx.query(
       `INSERT INTO facility_capacity_records (id, hospital_id, department_id, total_beds, available_beds, critical_care_beds_available, capacity_status, verification_state, source, observed_at, expires_at)
-       VALUES ($1, $2, $3, 30, $4, $5, $6, $7, 'DEMO_HOSPITAL_PORTAL', $8, $9)
-       ON CONFLICT DO NOTHING`,
+       VALUES ($1, $2, $3, 30, $4, $5, $6, $7, 'SIMULATED_DEMO_PORTAL', $8, $9)
+       ON CONFLICT (id) DO UPDATE SET
+         source = 'SIMULATED_DEMO_PORTAL'
+       WHERE EXISTS (
+         SELECT 1 FROM hospitals h WHERE h.id = facility_capacity_records.hospital_id AND h.is_demo = TRUE
+       )`,
       [
         deterministicUuid(`caprec:${code}`),
         id,
@@ -471,7 +474,11 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
     await tx.query(
       `INSERT INTO facility_availability_observations (id, hospital_id, department_id, observation_type, reported_available_slots, is_verified_current, note, observed_at, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO UPDATE SET
+         note = EXCLUDED.note
+       WHERE EXISTS (
+         SELECT 1 FROM hospitals h WHERE h.id = facility_availability_observations.hospital_id AND h.is_demo = TRUE
+       )`,
       [
         deterministicUuid(`avail:${code}`),
         id,
@@ -479,7 +486,7 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
         verState === 'VERIFIED_CURRENT' ? 'DISPATCH_VERIFIED' : verState === 'STALE' ? 'TIMEOUT_STALE' : 'SELF_REPORTED',
         availBeds,
         verState === 'VERIFIED_CURRENT',
-        'Synthetic availability observation; does not guarantee case acceptance.',
+        'SIMULATED DEMO: Synthetic availability observation; not live hospital-confirmed capacity and does not guarantee case acceptance.',
         addMinutes(SIM_CLOCK, -10),
         addMinutes(SIM_CLOCK, 20),
       ]
@@ -514,8 +521,12 @@ export async function seedCoreEntities(tx: DatabaseClient): Promise<void> {
   );
   await tx.query(
     `INSERT INTO professional_credentials (id, clinician_id, credential_code, issuing_body, verification_state, issued_at, expires_at)
-     VALUES ($1, $2, 'EM_BOARD_CERT', 'Demo Medical Council', 'VERIFIED_CURRENT', '2024-01-15', '2029-01-15')
-     ON CONFLICT (id) DO NOTHING`,
+     VALUES ($1, $2, 'EM_BOARD_CERT', 'Simulated Demo Registry (Not a Real Medical Council)', 'VERIFIED_CURRENT', '2024-01-15', '2029-01-15')
+     ON CONFLICT (id) DO UPDATE SET
+       issuing_body = EXCLUDED.issuing_body
+     WHERE EXISTS (
+       SELECT 1 FROM clinician_profiles c WHERE c.id = professional_credentials.clinician_id AND c.is_demo = TRUE
+     )`,
     [deterministicUuid('cred:clinician-1'), SEED_IDS.clinician1]
   );
   await tx.query(

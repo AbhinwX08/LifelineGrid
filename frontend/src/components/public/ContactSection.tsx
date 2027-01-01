@@ -303,14 +303,14 @@ export function ContactSection() {
               <h3 className="font-display text-sm font-bold text-[#eef7fc]">
                 Project Contact Information
               </h3>
-              <dl className="mt-3 space-y-2.5 text-xs">
+              <div className="mt-3 space-y-2.5 text-xs">
                 <div className="flex items-start gap-2.5 rounded-lg border border-[#17445b]/75 bg-[#061c2c]/80 px-3 py-2.5">
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#27e8f2]" aria-hidden="true" />
                   <div className="min-w-0">
-                    <dt className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#7ca0b5] uppercase">
+                    <p className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#7ca0b5] uppercase">
                       Email
-                    </dt>
-                    <dd className="mt-0.5 text-[#c6dce8]">
+                    </p>
+                    <p className="mt-0.5 text-[#c6dce8]">
                       {CONTACT_CONFIG.email ? (
                         <a
                           href={`mailto:${CONTACT_CONFIG.email}`}
@@ -321,7 +321,7 @@ export function ContactSection() {
                       ) : (
                         <span>Not yet configured in this prototype.</span>
                       )}
-                    </dd>
+                    </p>
                   </div>
                 </div>
 
@@ -329,14 +329,14 @@ export function ContactSection() {
                   <div className="flex items-start gap-2.5 rounded-lg border border-[#17445b]/75 bg-[#061c2c]/80 px-3 py-2.5">
                     <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-[#27e8f2]" aria-hidden="true" />
                     <div>
-                      <dt className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#7ca0b5] uppercase">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#7ca0b5] uppercase">
                         Phone
-                      </dt>
-                      <dd className="mt-0.5 text-[#c6dce8]">{CONTACT_CONFIG.phone}</dd>
+                      </p>
+                      <p className="mt-0.5 text-[#c6dce8]">{CONTACT_CONFIG.phone}</p>
                     </div>
                   </div>
                 ) : null}
-              </dl>
+              </div>
 
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#17445b]/70 pt-3.5 text-xs">
                 <span className="text-[#8fb0c4]">Looking for quick platform answers?</span>

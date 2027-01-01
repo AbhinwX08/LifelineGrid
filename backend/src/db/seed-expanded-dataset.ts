@@ -2,8 +2,7 @@ import type { DatabaseClient } from '../config/database.js';
 import { hashPassword } from '../common/security/password.js';
 import { logger } from '../config/logger.js';
 import { addMinutes, deterministicUuid, hashReferralSecret, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
-
-const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 /**
  * Platform-wide synthetic dataset expansion (DEMO_DATASET_PROFILE=expanded).
@@ -21,7 +20,7 @@ export async function seedExpandedDataset(tx: DatabaseClient): Promise<Record<st
     throw new Error('SAFETY BLOCK: Refusing to seed synthetic expanded dataset in production.');
   }
 
-  const demoPasswordHash = await hashPassword(DEMO_PASSWORD);
+  const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
   const counts: Record<string, number> = {};
   const addCount = (key: string, n = 1) => {
     counts[key] = (counts[key] ?? 0) + n;
@@ -311,7 +310,7 @@ export async function seedExpandedDataset(tx: DatabaseClient): Promise<Record<st
           obsType,
           2 + ((hIdx * 3 + o) % 14),
           obsType === 'DISPATCH_VERIFIED',
-          `[DEMO] ${obsType.replaceAll('_', ' ')} check for ${h.facility_code}.`,
+          `[SIMULATED DEMO] ${obsType.replaceAll('_', ' ')} synthetic fixture for ${h.facility_code} (not live hospital capacity).`,
           o === 0 ? SEED_IDS.userDispatcher : SEED_IDS.userHospNorthgate,
           addMinutes(SIM_CLOCK, -(12 + o * 25)),
           addMinutes(SIM_CLOCK, obsType === 'TIMEOUT_STALE' ? -10 : 50),

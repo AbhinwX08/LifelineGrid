@@ -1,8 +1,7 @@
 import type { DatabaseClient } from '../config/database.js';
 import { hashPassword } from '../common/security/password.js';
 import { deterministicUuid, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
-
-const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 /**
  * Supplements Prompt 02 seeds with complete Prompt 03 role granularity,
@@ -11,7 +10,7 @@ const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
  * and pending/suspended accounts (for auth lifecycle testing).
  */
 export async function seedAuthWorkspaces(tx: DatabaseClient): Promise<void> {
-  const demoPasswordHash = await hashPassword(DEMO_PASSWORD);
+  const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
 
   // 1. Complete granular dot-notation permission catalogue
   const extraPermissions = [
@@ -261,4 +260,63 @@ export async function seedAuthWorkspaces(tx: DatabaseClient): Promise<void> {
      ON CONFLICT (license_reference) DO NOTHING`,
     [deterministicUuid('clinician:multi-role'), SEED_IDS.tenantDemo, deterministicUuid('user:multi-role'), SEED_IDS.orgHospCity, SIM_CLOCK]
   );
+
+  // Authorized secondary demo hospital affiliation for Dr. Sanjay Kapoor (CLARITY):
+  // Preserves primary City Central (HOSP-CITY-01) affiliation while granting an explicit,
+  // scoped demo CLINICIAN membership at Northgate General Hospital (HOSP-NORTH-02) so
+  // Northgate referrals appear automatically in CLARITY under existing org-level RBAC.
+  // Does not grant access to other hospitals (Eastvale, Greenfield, Oakridge, Riverview).
+  await tx.query(
+    `INSERT INTO user_roles (id, user_id, role_id, organization_id, granted_by, jurisdiction_codes, granted_at)
+     VALUES ($1, $2, $3, $4, $5, ARRAY['IN-DEMO-01'], $6)
+     ON CONFLICT DO NOTHING`,
+    [
+      deterministicUuid('ur:clinician.sanjay:CLINICIAN:hosp-northgate'),
+      SEED_IDS.userClinician1,
+      deterministicUuid('role:CLINICIAN'),
+      SEED_IDS.orgHospNorthgate,
+      SEED_IDS.userAdmin,
+      SIM_CLOCK,
+    ]
+  );
+  await tx.query(
+    `INSERT INTO organization_memberships (id, organization_id, user_id, membership_status, sub_role, job_title, joined_at)
+     VALUES ($1, $2, $3, 'ACTIVE', 'RECEIVING_CLINICIAN', 'Visiting Emergency Physician [DEMO]', $4)
+     ON CONFLICT (organization_id, user_id) DO NOTHING`,
+    [
+      deterministicUuid('mem:clinician.sanjay:hosp-northgate'),
+      SEED_IDS.orgHospNorthgate,
+      SEED_IDS.userClinician1,
+      SIM_CLOCK,
+    ]
+  );
+  // Explicit clinician_hospital_affiliations rows for both authorized demo hospitals
+  for (const [hospId, deptCode, affType] of [
+    [SEED_IDS.hospCity, 'HOSP-CITY-01', 'FULL_TIME'],
+    [SEED_IDS.hospNorthgate, 'HOSP-NORTH-02', 'EMERGENCY_ON_CALL'],
+  ] as const) {
+    await tx.query(
+      `INSERT INTO clinician_hospital_affiliations (
+         tenant_id, clinician_profile_id, hospital_id, department_id, affiliation_type,
+         status, start_date, verification_status, source_type, source_reference, is_demo, is_synthetic
+       )
+       SELECT $1, $2, $3, $4, $5, 'ACTIVE', '2025-01-01'::date, 'UNVERIFIED', 'SIMULATED_DEMO',
+              'seed-auth-extras', TRUE, TRUE
+       WHERE EXISTS (
+         SELECT 1 FROM clinician_profiles cp
+         WHERE cp.id = $2 AND cp.tenant_id = $1 AND cp.is_demo = TRUE
+       )
+         AND NOT EXISTS (
+           SELECT 1 FROM clinician_hospital_affiliations cha
+           WHERE cha.clinician_profile_id = $2 AND cha.hospital_id = $3 AND cha.status = 'ACTIVE'
+         )`,
+      [
+        SEED_IDS.tenantDemo,
+        SEED_IDS.clinician1,
+        hospId,
+        deterministicUuid(`dept:${deptCode}:ED`),
+        affType,
+      ]
+    );
+  }
 }

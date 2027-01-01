@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import type { WorkspaceType } from '../../types/auth';
 import { AnimatedFolder, type AnimatedFolderTheme, type FolderPreviewItem } from '../ui/3d-folder';
 import { AnimatedText } from '../ui/animated-text';
 import { Mark, MarkerText } from '../ui/kokonut-marker-text';
@@ -18,6 +19,7 @@ import '../../styles/lifeline-scroll-story.css';
 interface WorkspaceFolderConfig {
   title: string;
   brand: string;
+  workspaceType: WorkspaceType;
   to: string;
   icon: LucideIcon;
   watermarkIcon?: LucideIcon;
@@ -30,6 +32,7 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Patient',
     brand: 'AURORA HEALTH',
+    workspaceType: 'PATIENT',
     to: '/login?workspace=PATIENT',
     icon: HeartPulse,
     showEcgWatermark: true,
@@ -62,6 +65,7 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Dispatcher',
     brand: 'SENTINEL COMMAND',
+    workspaceType: 'DISPATCHER',
     to: '/login?workspace=DISPATCHER',
     icon: RadioTower,
     watermarkIcon: RadioTower,
@@ -94,7 +98,8 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Ambulance Crew + Clinician',
     brand: 'FIELDOPS NEON',
-    to: '/login?workspace=AMBULANCE',
+    workspaceType: 'AMBULANCE',
+    to: '/relay/fleet',
     icon: Ambulance,
     watermarkIcon: Ambulance,
     theme: {
@@ -126,7 +131,8 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Hospital',
     brand: 'MEDNEXUS',
-    to: '/login?workspace=HOSPITAL',
+    workspaceType: 'HOSPITAL',
+    to: '/hospital/directory',
     icon: Hospital,
     watermarkIcon: Hospital,
     theme: {
@@ -158,6 +164,7 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Clinical Care',
     brand: 'VITALIS INTELLIGENCE',
+    workspaceType: 'CLINICIAN',
     to: '/login?workspace=CLINICIAN',
     icon: Stethoscope,
     watermarkIcon: Stethoscope,
@@ -190,6 +197,7 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
   {
     title: 'Admin',
     brand: 'NEXUS COMMAND',
+    workspaceType: 'ADMIN',
     to: '/login?workspace=ADMIN',
     icon: ShieldCheck,
     watermarkIcon: ShieldCheck,
@@ -226,6 +234,15 @@ const WORKSPACE_FOLDERS: readonly WorkspaceFolderConfig[] = [
  * Uses the interactive 3D Folder presentation (@avanishverma4) for all six real
  * Lifeline Grid workspaces.
  */
+const WORKSPACE_ASSISTANT_NAME: Record<WorkspaceType, string> = {
+  PATIENT: 'MIRA',
+  DISPATCHER: 'VECTOR',
+  AMBULANCE: 'RELAY',
+  HOSPITAL: 'HAVEN',
+  CLINICIAN: 'CLARITY',
+  ADMIN: 'SENTINEL',
+};
+
 export function LifelineScrollStory() {
   const reducedMotion = useReducedMotion();
 
@@ -285,6 +302,9 @@ export function LifelineScrollStory() {
         </motion.div>
 
         <div className="lg-pub-card overflow-visible p-5 sm:p-6">
+          <p className="mb-4 text-center font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#9ec4d4]">
+            Persistent Launchpad · Every dashboard card opens in a new browser tab
+          </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {WORKSPACE_FOLDERS.map((folder) => (
               <AnimatedFolder
@@ -292,6 +312,8 @@ export function LifelineScrollStory() {
                 title={folder.title}
                 brand={folder.brand}
                 ctaTo={folder.to}
+                openInNewTab
+                assistantLabel={WORKSPACE_ASSISTANT_NAME[folder.workspaceType]}
                 icon={folder.icon}
                 watermarkIcon={folder.watermarkIcon}
                 showEcgWatermark={folder.showEcgWatermark}

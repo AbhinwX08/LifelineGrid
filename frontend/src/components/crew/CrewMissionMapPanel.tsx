@@ -560,14 +560,17 @@ export function CrewMissionMapPanel({
         </div>
       ) : (
         <div
-          className={`lg-gis-shared-canvas flex-1 ${
-            expanded ? 'min-h-[calc(100vh-52px)]' : compact ? 'min-h-[340px]' : 'min-h-[480px]'
+          className={`lg-gis-shared-canvas ${
+            expanded ? 'min-h-[calc(100vh-52px)] flex-1' : compact ? 'h-[280px]' : 'min-h-[480px] flex-1'
           }`}
         >
           <div
             ref={mapContainerRef}
             className="h-full w-full"
-            style={{ minHeight: expanded ? 'calc(100vh - 52px)' : compact ? '340px' : '480px' }}
+            style={{
+              height: expanded ? 'calc(100vh - 52px)' : compact ? '280px' : '480px',
+              minHeight: expanded ? 'calc(100vh - 52px)' : compact ? '280px' : '480px',
+            }}
           />
 
           {!mapReady && !mapError ? <Map3DLoadingOverlay /> : null}
@@ -575,15 +578,15 @@ export function CrewMissionMapPanel({
             <Map3DErrorBanner message={mapError} onSwitchToList={() => setViewMode('list')} />
           ) : null}
 
-          {/* Top-left style switcher + top-right ETA pill */}
-          <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex flex-wrap items-start justify-between gap-2">
+          {/* Top-left style switcher + ETA pill (offset clear of right camera rail on compact maps) */}
+          <div className="pointer-events-none absolute top-3 right-14 left-3 z-10 flex flex-wrap items-start justify-between gap-2">
             <Map3DStyleSwitcher value={styleKey} onChange={setStyleKey} />
 
-            <div className="lg-gis-pill rounded-xl px-3 py-1.5">
-              <p className="font-mono text-[9px] uppercase text-[#91a7b6]">
+            <div className="lg-gis-pill rounded-xl px-2.5 py-1">
+              <p className="font-mono text-[8.5px] uppercase text-[#91a7b6]">
                 {mission?.eta.isSimulated ? 'Simulated ETA' : 'Route ETA'}
               </p>
-              <p className="font-mono text-xs font-extrabold text-[#27e8f2] tabular-nums">
+              <p className="font-mono text-[11px] font-extrabold text-[#27e8f2] tabular-nums">
                 {etaLabel}
               </p>
             </div>
@@ -613,7 +616,7 @@ export function CrewMissionMapPanel({
                   }
                 : undefined
             }
-            className="absolute right-3 bottom-12 z-10"
+            className="absolute top-3 right-3 z-10"
           />
 
           {selectedPin ? (

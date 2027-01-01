@@ -1,13 +1,32 @@
+import crypto from 'node:crypto';
 import type { DatabaseClient } from '../config/database.js';
 import { addMinutes, deterministicUuid, hashReferralSecret, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
+import { isAutomatedTestEnvironment } from './seed-credentials.js';
 
 /**
- * Deterministic Prompt 04 synthetic Care Mission: CM-2026-DEMO-0001
+ * Deterministic Prompt 04 PRELOADED HISTORICAL synthetic Care Mission: CM-2026-DEMO-0001
  * Location: Rampur Village, Main Bus Stand Landmark (GPS unavailable, unconfirmed).
  * Reproduces the complete 15-step synthetic operational timeline under one Care Mission.
+ *
+ * NOTE: This mission is strictly a historical sample — do NOT treat it as a fresh active case.
+ * Outside automated tests, its public status token is generated randomly via CSPRNG
+ * (or read from explicit `DEMO_CM_PUBLIC_TOKEN`), hashed with SHA-256, and never hardcoded or logged.
  */
 export const DEMO_CM_ID = deterministicUuid('mission:CM-2026-DEMO-0001');
-export const DEMO_CM_PUBLIC_TOKEN_RAW = 'lg_pub_cm_2026_demo_0001_readonly';
+export const DEMO_CM_PUBLIC_TOKEN_RAW: string | undefined = isAutomatedTestEnvironment()
+  ? 'lg_pub_test_cm_2026_demo_0001_readonly'
+  : undefined;
+
+function resolveHistoricalPublicToken(): string {
+  const configured = process.env['DEMO_CM_PUBLIC_TOKEN']?.trim();
+  if (configured && configured.length >= 24) {
+    return configured;
+  }
+  if (isAutomatedTestEnvironment() && DEMO_CM_PUBLIC_TOKEN_RAW) {
+    return DEMO_CM_PUBLIC_TOKEN_RAW;
+  }
+  return `lg_pub_${crypto.randomBytes(24).toString('base64url')}`;
+}
 
 export async function seedCareMissionOrchestratorScenario(tx: DatabaseClient): Promise<void> {
   // 1. Configurable emergency fallback contacts (India 112 + 108 — does NOT claim live integration)
@@ -62,8 +81,10 @@ export async function seedCareMissionOrchestratorScenario(tx: DatabaseClient): P
        incident_category_id, location_record_id, request_source,
        reported_severity, severity_source, request_status, callback_reference,
        operational_notes, is_demo, data_origin, requested_at, created_at
-     ) VALUES ($1,$2,'REQ-CM-2026-DEMO-0001',$3,$4,$5,$6,'PUBLIC_SYNTHETIC_INTAKE','UNSPECIFIED','CALLER_REPORTED','CLOSED','demo-cb-rampur-01','Synthetic Rampur Village intake — GPS unavailable, landmark provided.',TRUE,'simulation',$7,$7)
-     ON CONFLICT (request_ref) DO NOTHING`,
+     ) VALUES ($1,$2,'REQ-CM-2026-DEMO-0001',$3,$4,$5,$6,'PUBLIC_SYNTHETIC_INTAKE','UNSPECIFIED','CALLER_REPORTED','CLOSED','demo-cb-rampur-01','[PRELOADED HISTORICAL SAMPLE] Synthetic Rampur Village intake — GPS unavailable, landmark provided. Do not use as fresh active case.',TRUE,'simulation',$7,$7)
+     ON CONFLICT (request_ref) DO UPDATE SET
+       operational_notes = EXCLUDED.operational_notes
+     WHERE emergency_requests.is_demo = TRUE`,
     [
       reqId,
       SEED_IDS.tenantDemo,
@@ -97,20 +118,24 @@ export async function seedCareMissionOrchestratorScenario(tx: DatabaseClient): P
     ]
   );
 
-  // Scoped revocable public status token (SHA-256 hash stored only!)
+  // Scoped revocable public status token (SHA-256 hash stored only; never hardcoded outside tests!)
   // Expiry anchored to max(SIM_CLOCK, now) + 24h so synthetic tests don't break once SIM_CLOCK passes,
   // while keeping real 24-hour token expiry enforcement untouched.
   const demoPublicTokenExpiresAt = new Date(
     Math.max(Date.parse(SIM_CLOCK), Date.now()) + 1440 * 60_000
   ).toISOString();
+  const rawPublicToken = resolveHistoricalPublicToken();
   await tx.query(
     `INSERT INTO mission_public_access_tokens (id, care_mission_id, token_hash, scope, expires_at, created_at)
      VALUES ($1,$2,$3,'FAMILY_PORTAL_LIMITED',$4,$5)
-     ON CONFLICT (token_hash) DO NOTHING`,
+     ON CONFLICT (id) DO UPDATE SET
+       token_hash = EXCLUDED.token_hash,
+       expires_at = EXCLUDED.expires_at,
+       revoked_at = NULL`,
     [
       deterministicUuid('pubtok:CM-2026-DEMO-0001'),
       DEMO_CM_ID,
-      hashReferralSecret(DEMO_CM_PUBLIC_TOKEN_RAW),
+      hashReferralSecret(rawPublicToken),
       demoPublicTokenExpiresAt,
       addMinutes(SIM_CLOCK, -36),
     ]
@@ -188,8 +213,9 @@ export async function seedCareMissionOrchestratorScenario(tx: DatabaseClient): P
     `INSERT INTO mission_closures (
        id, care_mission_id, closure_type, closed_by_user_id,
        closure_evidence_ref, summary, closed_at
-     ) VALUES ($1,$2,'HANDOVER_COMPLETED',$3,'HANDOVER:CM-2026-DEMO-0001','Synthetic Rampur Village mission completed end-to-end.',$4)
-     ON CONFLICT (care_mission_id) DO NOTHING`,
+     ) VALUES ($1,$2,'HANDOVER_COMPLETED',$3,'HANDOVER:CM-2026-DEMO-0001','[PRELOADED HISTORICAL SAMPLE] Synthetic Rampur Village mission completed end-to-end. Do not select as fresh active case.',$4)
+     ON CONFLICT (care_mission_id) DO UPDATE SET
+       summary = EXCLUDED.summary`,
     [deterministicUuid('closure:CM-2026-DEMO-0001'), DEMO_CM_ID, SEED_IDS.userDispatcher, addMinutes(SIM_CLOCK, -4)]
   );
 }

@@ -59,7 +59,7 @@ describe('10x Synthetic Dataset Scale-Up (DEMO_DATASET_PROFILE=scale10x)', () =>
       const integrity = (
         await db.query<Record<string, number>>(`
           SELECT
-            (SELECT COUNT(*)::int FROM (SELECT user_id, role_id FROM user_roles GROUP BY 1,2 HAVING COUNT(*)>1) d) AS user_roles_dupes,
+            (SELECT COUNT(*)::int FROM (SELECT user_id, role_id, organization_id FROM user_roles GROUP BY 1,2,3 HAVING COUNT(*)>1) d) AS user_roles_dupes,
             (SELECT COUNT(*)::int FROM (SELECT organization_id, user_id FROM organization_memberships GROUP BY 1,2 HAVING COUNT(*)>1) d) AS org_mem_dupes,
             (SELECT COUNT(*)::int FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.code IN ('DISPATCHER','AMBULANCE_CREW','HOSPITAL','CLINICIAN') AND ur.organization_id IS NULL) AS staff_missing_org_id,
             (SELECT COUNT(*)::int FROM referral_packets rp WHERE rp.latest_version_number <> COALESCE((SELECT MAX(v.version_number) FROM referral_packet_versions v WHERE v.referral_packet_id = rp.id), 0)) AS rpkt_mismatch,

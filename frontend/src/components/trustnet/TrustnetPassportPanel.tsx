@@ -267,11 +267,20 @@ export function TrustnetPassportPanel({
                             </td>
                             <td className="px-3.5 py-2.5 whitespace-nowrap">
                               <span
-                                title={`Status code: ${item.verification_status}`}
+                                title={
+                                  /SIMULAT|DEMO/i.test(item.source_channel ?? '')
+                                    ? `Scenario state: ${item.verification_status} · SIMULATED DEMO provenance (not independent real-world verification)`
+                                    : `Status code: ${item.verification_status}`
+                                }
                                 className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}
                               >
                                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden="true" />
                                 {label}
+                                {/SIMULAT|DEMO/i.test(item.source_channel ?? '') ? (
+                                  <span className="rounded bg-black/25 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-[#ffd38f]">
+                                    DEMO
+                                  </span>
+                                ) : null}
                               </span>
                             </td>
                             <td className="px-3.5 py-2.5 text-[11.5px] text-[#cfe4ee]">

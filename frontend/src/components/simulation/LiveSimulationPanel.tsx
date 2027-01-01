@@ -369,13 +369,13 @@ export function LiveSimulationPanel() {
             disabled={filteredScenarios.length === 0 || busy}
             aria-haspopup="listbox"
             aria-expanded={scenarioMenuOpen}
-            aria-label="Select simulation scenario"
             onClick={() => {
               setScenarioMenuOpen((p) => !p);
               setSpeedMenuOpen(false);
             }}
             className="flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#1f5672] bg-[#082236] px-3 text-left text-xs font-medium text-[#eaf7fc] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors hover:border-[#27e8f2]/60 hover:bg-[#0c2d46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]/70 disabled:cursor-not-allowed disabled:opacity-50"
           >
+            <span className="sr-only">Simulation scenario: </span>
             <span className="flex min-w-0 items-center gap-2">
               {selectedScenario ? (
                 <span
@@ -461,13 +461,13 @@ export function LiveSimulationPanel() {
             disabled={busy}
             aria-haspopup="listbox"
             aria-expanded={speedMenuOpen}
-            aria-label="Select simulation speed"
             onClick={() => {
               setSpeedMenuOpen((p) => !p);
               setScenarioMenuOpen(false);
             }}
             className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#1f5672] bg-[#082236] px-3 text-xs font-medium text-[#eaf7fc] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors hover:border-[#27e8f2]/60 hover:bg-[#0c2d46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#27e8f2]/70 disabled:cursor-not-allowed disabled:opacity-50"
           >
+            <span className="sr-only">Simulation speed: </span>
             <Gauge className="h-3.5 w-3.5 text-[#27e8f2]" aria-hidden="true" />
             <span>{selectedSpeed.label}</span>
             <span className="hidden font-mono text-[10px] text-[#8eb0c3] sm:inline">

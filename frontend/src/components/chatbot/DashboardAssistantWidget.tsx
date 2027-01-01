@@ -151,6 +151,7 @@ export function DashboardAssistantWidget() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [expandedCitationKey, setExpandedCitationKey] = useState<string | null>(null);
   const [welcomeTimestamp] = useState(() => new Date().toISOString());
 
@@ -169,7 +170,10 @@ export function DashboardAssistantWidget() {
     NonNullable<ReturnType<typeof getBrowserSpeechRecognitionCtor>>
   > | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const messageScrollRef = useRef<HTMLDivElement | null>(null);
+  const shouldStickToBottomRef = useRef(true);
+  const streamRafRef = useRef<number | null>(null);
+  const streamPendingTextRef = useRef('');
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const headingId = useId();
@@ -205,6 +209,10 @@ export function DashboardAssistantWidget() {
     return () => {
       controller.abort();
       abortRef.current?.abort();
+      if (streamRafRef.current !== null) {
+        window.cancelAnimationFrame(streamRafRef.current);
+        streamRafRef.current = null;
+      }
       recognitionRef.current?.abort();
       stopAssistantSpeech();
     };
@@ -260,8 +268,18 @@ export function DashboardAssistantWidget() {
 
   useEffect(() => {
     if (!open || historyOpen) return;
-    scrollEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    const container = messageScrollRef.current;
+    if (!container || !shouldStickToBottomRef.current) return;
+    container.scrollTop = container.scrollHeight;
   }, [messages, open, historyOpen, submitting]);
+
+  const handleMessageScroll = () => {
+    const container = messageScrollRef.current;
+    if (!container) return;
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    shouldStickToBottomRef.current = distanceFromBottom <= 120;
+  };
 
   const categoryNames = useMemo(() => {
     if (!payload) return [];
@@ -395,6 +413,10 @@ export function DashboardAssistantWidget() {
   const handleStopStream = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (streamRafRef.current !== null) {
+      window.cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
     stopAssistantSpeech();
     setSubmitting(false);
     setAudioState('cancelled');
@@ -406,6 +428,11 @@ export function DashboardAssistantWidget() {
   const handleReset = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (streamRafRef.current !== null) {
+      window.cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
+    streamPendingTextRef.current = '';
     stopAssistantSpeech();
     recognitionRef.current?.stop();
     setListening(false);
@@ -417,27 +444,43 @@ export function DashboardAssistantWidget() {
     setInput('');
     setConversationId(null);
     setHistoryOpen(false);
+    setHistoryError(null);
     setExpandedCitationKey(null);
+    shouldStickToBottomRef.current = true;
     setMessages([]);
+  };
+
+  const loadHistoryList = async () => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const list = await listConversationsApi(assistant.assistantId);
+      setConversations(list);
+    } catch (err) {
+      setConversations([]);
+      setHistoryError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to load saved conversations right now.'
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
   };
 
   const openHistoryDrawer = async () => {
     const next = !historyOpen;
     setHistoryOpen(next);
     if (!next) return;
-    setHistoryLoading(true);
-    try {
-      const list = await listConversationsApi(assistant.assistantId);
-      setConversations(list);
-    } catch {
-      setConversations([]);
-    } finally {
-      setHistoryLoading(false);
-    }
+    await loadHistoryList();
   };
 
   const resumeConversation = async (targetId: string) => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSubmitting(false);
     setHistoryLoading(true);
+    setHistoryError(null);
     stopAssistantSpeech();
     try {
       const data = await loadConversationApi(assistant.assistantId, targetId);
@@ -460,8 +503,15 @@ export function DashboardAssistantWidget() {
             : undefined,
         timestamp: m.createdAt,
       }));
+      shouldStickToBottomRef.current = true;
       setMessages(hydrated);
       setHistoryOpen(false);
+    } catch (err) {
+      setHistoryError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not open this conversation. Please try again.'
+      );
     } finally {
       setHistoryLoading(false);
     }
@@ -477,7 +527,7 @@ export function DashboardAssistantWidget() {
     }
   };
 
-  const submitQuestion = async (rawQuestion: string) => {
+  const submitQuestion = async (rawQuestion: string, retryErrorMsgId?: string) => {
     const trimmed = rawQuestion.trim();
     if (!trimmed || submitting) return;
 
@@ -506,11 +556,30 @@ export function DashboardAssistantWidget() {
       timestamp: new Date().toISOString(),
     };
 
+    if (streamRafRef.current !== null) {
+      window.cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
+    streamPendingTextRef.current = '';
+    shouldStickToBottomRef.current = true;
+
     setHistoryOpen(false);
-    setMessages((prev) => [...prev, userMsg, pendingBotMsg]);
+    setMessages((prev) =>
+      retryErrorMsgId
+        ? prev.map((m) => (m.id === retryErrorMsgId ? pendingBotMsg : m))
+        : [...prev, userMsg, pendingBotMsg]
+    );
     setInput('');
     setSubmitting(true);
     setAudioState('processing');
+
+    const flushPendingDelta = () => {
+      streamRafRef.current = null;
+      const snapshot = streamPendingTextRef.current;
+      setMessages((prev) =>
+        prev.map((m) => (m.id === pendingBotId ? { ...m, text: snapshot } : m))
+      );
+    };
 
     try {
       await streamAssistantApi(
@@ -528,11 +597,17 @@ export function DashboardAssistantWidget() {
             if (meta.conversationId) setConversationId(meta.conversationId);
           },
           onDelta: (piece) => {
-            setMessages((prev) =>
-              prev.map((m) => (m.id === pendingBotId ? { ...m, text: m.text + piece } : m))
-            );
+            streamPendingTextRef.current += piece;
+            if (streamRafRef.current === null) {
+              streamRafRef.current = window.requestAnimationFrame(flushPendingDelta);
+            }
           },
           onDone: (finalRes) => {
+            if (streamRafRef.current !== null) {
+              window.cancelAnimationFrame(streamRafRef.current);
+              streamRafRef.current = null;
+            }
+            streamPendingTextRef.current = '';
             if (finalRes.conversationId) setConversationId(finalRes.conversationId);
             setMessages((prev) =>
               prev.map((m) =>
@@ -556,6 +631,11 @@ export function DashboardAssistantWidget() {
         }
       );
     } catch (err) {
+      if (streamRafRef.current !== null) {
+        window.cancelAnimationFrame(streamRafRef.current);
+        streamRafRef.current = null;
+      }
+      streamPendingTextRef.current = '';
       if (controller.signal.aborted) return;
       const message =
         err instanceof Error && err.message
@@ -954,6 +1034,17 @@ export function DashboardAssistantWidget() {
               </div>
               {historyLoading ? (
                 <p className="py-6 text-center text-xs text-[#9eb9c9]">Loading conversations…</p>
+              ) : historyError ? (
+                <div className="space-y-2 rounded-2xl border border-rose-400/35 bg-rose-500/12 p-4 text-center text-xs text-rose-100">
+                  <p>{historyError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadHistoryList()}
+                    className="cursor-pointer rounded-full border border-rose-300/40 bg-rose-500/20 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-500/35"
+                  >
+                    Retry
+                  </button>
+                </div>
               ) : conversations.length === 0 ? (
                 <p className="py-6 text-center text-xs text-[#89a7b8]">
                   No saved threads yet for {assistant.name}.
@@ -1041,6 +1132,8 @@ export function DashboardAssistantWidget() {
           ) : (
             /* Live Conversation View — preserves all streaming, citations, TTS & markdown features */
             <div
+              ref={messageScrollRef}
+              onScroll={handleMessageScroll}
               className="lg-chat-scroll relative z-10 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5"
               aria-live="polite"
               aria-relevant="additions text"
@@ -1048,7 +1141,7 @@ export function DashboardAssistantWidget() {
               {messages.map((msg) => {
                 if (msg.role === 'user') {
                   return (
-                    <div key={msg.id} className="flex justify-end">
+                    <div key={msg.id} className="flex flex-col items-end gap-1">
                       <div
                         className="max-w-[84%] rounded-2xl rounded-br-sm px-4 py-2.5 text-[13.5px] font-medium leading-[1.52] shadow-lg"
                         style={{
@@ -1058,6 +1151,9 @@ export function DashboardAssistantWidget() {
                       >
                         {msg.text}
                       </div>
+                      <span className="px-1 text-[10px] text-[#8baec2]">
+                        You · {formatClockTime(msg.timestamp)}
+                      </span>
                     </div>
                   );
                 }
@@ -1187,7 +1283,7 @@ export function DashboardAssistantWidget() {
                             {msg.isError && msg.failedQuestion ? (
                               <button
                                 type="button"
-                                onClick={() => void submitQuestion(msg.failedQuestion!)}
+                                onClick={() => void submitQuestion(msg.failedQuestion!, msg.id)}
                                 className="mt-2 cursor-pointer rounded-full border border-rose-300/40 bg-rose-500/20 px-3 py-1 text-[10.5px] font-semibold text-rose-100 hover:bg-rose-500/30"
                               >
                                 Retry question
@@ -1241,8 +1337,6 @@ export function DashboardAssistantWidget() {
                   </div>
                 );
               })}
-
-              <div ref={scrollEndRef} />
             </div>
           )}
 
@@ -1368,13 +1462,6 @@ export function DashboardAssistantWidget() {
         {...launcherDragProps}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-label={
-          repositionMode
-            ? `${assistant.name} reposition mode active. Use arrow keys to move, Enter to save, Escape to cancel.`
-            : open
-              ? `Close ${assistant.name} assistant. Drag or press Alt+M to reposition.`
-              : `Open ${assistant.name}, ${cleanRoleLabel}. Drag or press Alt+M to reposition.`
-        }
         title="Click to open · Drag or press Alt+M to move (Alt+R to reset)"
         data-assistant-trigger={assistant.assistantId}
         data-reposition-mode={repositionMode ? 'true' : 'false'}
@@ -1420,8 +1507,15 @@ export function DashboardAssistantWidget() {
           </span>
         </span>
         {open ? (
-          <X className="ml-0.5 h-4 w-4 opacity-90" style={{ color: visual.borderGlowHex }} />
+          <X className="ml-0.5 h-4 w-4 opacity-90" style={{ color: visual.borderGlowHex }} aria-hidden="true" />
         ) : null}
+        <span className="sr-only">
+          {repositionMode
+            ? ' — Reposition mode active. Use arrow keys to move, Enter to save, Escape to cancel.'
+            : open
+              ? ' — Close assistant. Drag or press Alt+M to reposition.'
+              : ' — Open assistant. Drag or press Alt+M to reposition.'}
+        </span>
       </button>
     </div>
   );

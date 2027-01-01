@@ -11,10 +11,24 @@ export interface DemoAccountEntry {
 }
 
 /**
- * Shared local demonstration password used by backend seed scripts (`DEMO_SEED_PASSWORD`).
- * All logins still undergo full server-side Argon2 password verification and RBAC checks.
+ * Returns whether the local demonstration account explorer/quick-fill UI is enabled.
+ * Always returns false in production builds unless explicitly overridden for a staging demo.
+ * Note: actual authorization is strictly enforced server-side via Argon2 + RBAC + `/auth/demo-mode`.
  */
-export const DEMO_ACCESS_PASSWORD = 'LifelineDemo!2026';
+export function isDemoQuickFillEnabled(
+  env: { DEV?: boolean; PROD?: boolean; MODE?: string } = import.meta.env
+): boolean {
+  if (env.MODE === 'test' || env.DEV === true) return true;
+  if (env.PROD === true) return false;
+  return false;
+}
+
+/**
+ * Security boundary: backend seed passwords MUST NEVER be hardcoded into frontend bundles.
+ * Demo quick-fill fills only the account email; operators enter the `DEMO_SEED_PASSWORD`
+ * configured for their local/demo environment.
+ */
+export const DEMO_ACCESS_PASSWORD = '';
 
 export const DEMO_ACCOUNTS_CATALOG: ReadonlyArray<DemoAccountEntry> = [
   {
@@ -105,6 +119,27 @@ export const DEMO_ACCOUNTS_CATALOG: ReadonlyArray<DemoAccountEntry> = [
     route: '/ambulance',
   },
   {
+    email: 'crew.u1@demo.lifeline.test',
+    roleLabel: 'Ambulance Crew (AMB-U1 · BLS)',
+    organizationHint: 'Metro EMS Fleet · Urban Central',
+    workspace: 'AMBULANCE',
+    route: '/ambulance',
+  },
+  {
+    email: 'crew.u2@demo.lifeline.test',
+    roleLabel: 'Ambulance Paramedic (AMB-U2 · ALS)',
+    organizationHint: 'Metro EMS Fleet · Urban Central',
+    workspace: 'AMBULANCE',
+    route: '/ambulance',
+  },
+  {
+    email: 'crew.u3@demo.lifeline.test',
+    roleLabel: 'Ambulance Crew Lead (AMB-U3 · ALS)',
+    organizationHint: 'Metro EMS Fleet · Urban Central',
+    workspace: 'AMBULANCE',
+    route: '/ambulance',
+  },
+  {
     email: 'crew.m5@demo.lifeline.test',
     roleLabel: 'Ambulance Paramedic (AMB-M5)',
     organizationHint: 'Metro EMS Fleet',
@@ -113,25 +148,53 @@ export const DEMO_ACCOUNTS_CATALOG: ReadonlyArray<DemoAccountEntry> = [
   },
   {
     email: 'ed.northgate@demo.lifeline.test',
-    roleLabel: 'Hospital ED Coordinator',
-    organizationHint: 'Northgate General Hospital',
+    roleLabel: 'Hospital ED Coordinator (Northgate)',
+    organizationHint: 'Northgate General Hospital (HOSP-NORTH-02)',
     workspace: 'HOSPITAL',
-    route: '/hospital',
+    route: '/hospital/HOSP-NORTH-02',
     isPrimary: true,
   },
   {
-    email: 'hospital.admin@demo.lifeline.test',
-    roleLabel: 'Hospital Operations Admin',
-    organizationHint: 'Northgate General Hospital',
+    email: 'ed.citycentral@demo.lifeline.test',
+    roleLabel: 'Hospital ED Coordinator (City Central)',
+    organizationHint: 'City Central Medical Center (HOSP-CITY-01)',
     workspace: 'HOSPITAL',
-    route: '/hospital',
+    route: '/hospital/HOSP-CITY-01',
+  },
+  {
+    email: 'ed.greenfield@demo.lifeline.test',
+    roleLabel: 'Hospital ED Coordinator (Greenfield)',
+    organizationHint: 'Greenfield Community Health Center (HOSP-GREEN-05)',
+    workspace: 'HOSPITAL',
+    route: '/hospital/HOSP-GREEN-05',
+  },
+  {
+    email: 'ed.eastvale@demo.lifeline.test',
+    roleLabel: 'Hospital Trauma Coordinator (Eastvale)',
+    organizationHint: 'Eastvale Trauma Institute (HOSP-EAST-04)',
+    workspace: 'HOSPITAL',
+    route: '/hospital/HOSP-EAST-04',
+  },
+  {
+    email: 'ed.oakridge@demo.lifeline.test',
+    roleLabel: 'Hospital Urgent Care Desk (Oakridge)',
+    organizationHint: 'Oakridge Urgent Care Clinic (HOSP-OAK-06)',
+    workspace: 'HOSPITAL',
+    route: '/hospital/HOSP-OAK-06',
+  },
+  {
+    email: 'hospital.admin@demo.lifeline.test',
+    roleLabel: 'Hospital Operations Admin (Riverview)',
+    organizationHint: 'Riverview Tertiary Center (HOSP-RIVER-03)',
+    workspace: 'HOSPITAL',
+    route: '/hospital/HOSP-RIVER-03',
   },
   {
     email: 'ed.riverview@demo.lifeline.test',
-    roleLabel: 'Hospital Duty Physician',
-    organizationHint: 'Riverview Trauma Center',
+    roleLabel: 'Hospital Duty Physician (Riverview)',
+    organizationHint: 'Riverview Tertiary Center (HOSP-RIVER-03)',
     workspace: 'HOSPITAL',
-    route: '/hospital',
+    route: '/hospital/HOSP-RIVER-03',
   },
   {
     email: 'clinician.sanjay@demo.lifeline.test',

@@ -1,0 +1,25 @@
+# LIFELINE GRID — End-to-End Test Cases Matrix (Part 3)
+
+**Date:** 2027-01-01 · **Environment:** Isolated PGlite (`memory://`) + Live Dev (`127.0.0.1:5173` / `127.0.0.1:4000`, read-only on `CM-2027-SYN-F54B18`)
+
+| Test ID | Preconditions | Test Data | Role | Action | Expected Result | Actual Result | Evidence | Status | Defect ID |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `E2E-01` | Unauthenticated browser | `/patient`, `/dispatcher`, `/admin`, `/clinician` | Anonymous | Visit protected route URL directly | Redirect to `/login` | All 4 landed on `/login` | Live Chrome probe (`task-20377`) | **PASS** | — |
+| `E2E-02` | Valid demo credentials | All 6 role accounts | All 6 roles | Sign in via `/login`, load workspace, full `page.reload()` | HTTP `200`, `main=1`, `pageErrors=[]`, demo disclosures visible | All 6 passed (`2.87s–5.48s`) | Live Chrome probe (`task-20377`) | **PASS** | — |
+| `E2E-03` | Seeded isolated DB | Synthetic patient + emergency | `PATIENT` → `ADMIN` | Execute full 6-workspace journey (intake → dispatch → crew ack → transit → referral → handover → timeline) | Single canonical `mission_id`, consistent state transitions, audit trail | Complete journey passed | `phase2-six-workspace-e2e.test.ts` (`task-20368`) | **PASS** | — |
+| `E2E-04` | Existing synthetic case in PG | `CM-2027-SYN-F54B18` (`39c56bfa-...`) | `DISPATCHER`, `ADMIN` | Compare DB row vs `/missions/:id` vs `/admin/missions/:id/case-timeline` | Identical `missionCode`, `currentState`, linked records | `HANDOVER_COMPLETED`, `28` events, `1` assignment/referral/handover | Read-only PG + live API probe | **PASS** | — |
+| `E2E-05` | Live PG fleet (`12` units) | `/command-centre/overview` vs PG | `ADMIN` | Compare total & available ambulances | Exact match (`12` total, `5` available, `3` susp/OOS) | Exact match across PG & API | Read-only PG + live API probe | **PASS** | — |
+| `E2E-06` | Unauthenticated caller | `{}` | Public | `POST /api/v1/public/intake` | `400` validation rejection | `400` | Live HTTP probe | **PASS** | — |
+| `E2E-07` | Authenticated Dispatcher | `not-a-valid-uuid` | `DISPATCHER` | `GET /api/v1/missions/not-a-valid-uuid` | `400` | `400` | Live HTTP probe | **PASS** | — |
+| `E2E-08` | Authenticated Dispatcher | `00000000-0000-4000-8000-000000000099` | `DISPATCHER` | `GET /api/v1/missions/<nonexistent>` | `404` | `404` | Live HTTP probe | **PASS** | — |
+| `E2E-09` | Separate synthetic patient | `patient.meera` → Kiran's mission | `PATIENT` | `GET /api/v1/missions/:id` | `403 FORBIDDEN` | `403` | Live HTTP probe | **PASS** | — |
+| `E2E-10` | Patient role | `/hospitals/HOSP-CITY-01/referrals` | `PATIENT` | `GET` hospital referral queue | `403 FORBIDDEN` | `403` | Live HTTP probe | **PASS** | — |
+| `E2E-11` | Isolated DB | Invalid jump `ON_SCENE -> EN_ROUTE_TO_HOSPITAL` | `AMBULANCE_CREW` | Attempt transition without patient contact | `400` rejected; valid sequence succeeds | `400` then valid sequence accepted | `relay-ack-referral-sequence.test.ts` (`2/2` PASS) | **PASS** | — |
+| `E2E-12` | Isolated DB | Final available bed | `HOSPITAL` | Concurrent reservations + expiry sweep | Zero overbooking; `ADMITTED` protected | Passed | `prompt5-bed-ledger.test.ts` (`2/2` PASS) | **PASS** | — |
+| `E2E-13` | Isolated DB | Crew C3 vs Crew M4 | `AMBULANCE_CREW` | Cross-vehicle access & SSE check | Strict cross-vehicle isolation | Passed | `relay-phase2-fleet-and-isolation.test.ts` (`6/6`), `prompt2-sse-authorization.test.ts` (`5/5`) | **PASS** | — |
+| `E2E-14` | Isolated DB | Referral token | `HOSPITAL` | Hashed storage, rotation, revocation, wrong-hospital check | Rejected on wrong hospital/revoked token | Passed | `prompt11-referral-token-security.test.ts` (`1/1` PASS) | **PASS** | — |
+| `E2E-15` | Isolated DB | Handover & referral sequence | `HOSPITAL`, `CLINICIAN` | Referral accept, encounter, handover completion | Enforces accepted referral prerequisite (`409`) | Passed | `prompt6-clinician-handover.test.ts` + `master-lifecycle-l1-l5.test.ts` | **PASS** | — |
+| `E2E-16` | Authenticated Admin | `limit=5` / `limit=999999` | `ADMIN` | `GET /api/v1/admin/audit` | `200`, clamped to `<=200` | `200`, `5` and `200` rows | Live HTTP probe | **PASS** | — |
+| `E2E-17` | Authenticated Admin | `limit=abc` | `ADMIN` | `GET /api/v1/admin/audit?limit=abc` | `400 VALIDATION_ERROR` | Pre-fix **`500 INTERNAL_ERROR`**; fixed with Zod schema (`limit: z.coerce.number().int().min(1).max(200)`) | Pre-fix probe + `tsc`/build/`admin-audit-export.test.ts` (`5/5` PASS) | **FIXED** | `DEF-P3-INT-01` |
+| `E2E-18` | Authenticated Dispatcher | `limit=abc` | `DISPATCHER` | `GET /api/v1/missions?limit=abc` | `400 VALIDATION_ERROR` | **`500 INTERNAL_ERROR`** | Live HTTP probe (`task-20390`) | **FAIL** | `DEF-P3-INT-02` |
+| `E2E-19` | Authenticated Hospital | `HOSP-NORTH-02` dashboard | `HOSPITAL` | Load dashboard with mission lacking vitals | Clean empty state without noisy `404` errors | 2 × `404` on `/api/v1/vitals/missions/:id/latest` | Live Chrome network log (`task-20377`) | **PARTIAL** | `DEF-P3-INT-03` |

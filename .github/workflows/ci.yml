@@ -22,6 +22,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Static lint check (zero-dependency hygiene policy)
+        run: npm run lint
+
       - name: Typecheck (backend + frontend)
         run: npm run typecheck
 
@@ -119,6 +122,7 @@ jobs:
           --health-retries 5
     env:
       NODE_ENV: test
+      RUN_PG_CONCURRENCY_TESTS: "1"
       DATABASE_ENGINE: postgres
       DATABASE_URL: postgresql://lifeline:ci_ephemeral_password_only@127.0.0.1:5432/lifeline_ci
       DEMO_CLOCK_MODE: now
@@ -138,15 +142,36 @@ jobs:
       - name: Check PostGIS status & migration count
         run: npm run db:status
 
-      - name: Verify 0005 & 0000 rollback SQL guards
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/down/0005_down.sql -f database/migrations/down/0000_down.sql
+      - name: Verify 0031, 0030, 0029, 0005 & 0000 rollback SQL guards
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/down/0031_down.sql -f database/migrations/down/0030_down.sql -f database/migrations/down/0029_down.sql -f database/migrations/down/0005_down.sql -f database/migrations/down/0000_down.sql
 
-      - name: Re-run full migration sequence, seed & backend integration tests
-        run: npm run db:reset && DEMO_CLOCK_MODE=fixed npm --workspace=backend run test -- tests/database.test.ts tests/health.test.ts tests/prompt07-security-hardening.test.ts
+      - name: Re-run full migration sequence, seed & native PostgreSQL 16 integration suites
+        run: >-
+          npm run db:reset &&
+          DEMO_CLOCK_MODE=fixed npm --workspace=backend run test --
+          tests/database.test.ts
+          tests/health.test.ts
+          tests/prompt07-security-hardening.test.ts
+          tests/prompt3-postgres-concurrency.test.ts
+          tests/prompt4-lifecycle-edge-cases.test.ts
+          tests/prompt45-scheduler-automation.test.ts
 
   redis-integration:
     runs-on: ubuntu-latest
     services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: lifeline_ci
+          POSTGRES_USER: lifeline
+          POSTGRES_PASSWORD: ci_ephemeral_password_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifeline -d lifeline_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       redis:
         # Matches local Homebrew Redis 8.x (8.12.2 verified locally)
         image: redis:8-alpine
@@ -159,19 +184,24 @@ jobs:
           --health-retries 5
     env:
       NODE_ENV: test
-      DATABASE_ENGINE: pglite
+      RUN_PG_CONCURRENCY_TESTS: "1"
+      DATABASE_ENGINE: postgres
+      DATABASE_URL: postgresql://lifeline:ci_ephemeral_password_only@127.0.0.1:5432/lifeline_ci
       REDIS_URL: redis://127.0.0.1:6379
       RATE_LIMIT_KEY_PREFIX: lifeline-grid-ci
       DEMO_CLOCK_MODE: now
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Migrate & seed PostgreSQL 16 + PostGIS database
+        run: npm run db:reset
 
       - name: Verify Redis health
         working-directory: backend
@@ -188,8 +218,13 @@ jobs:
       - name: Build backend
         run: npm run build:backend
 
-      - name: Run real-Redis rate-limit & Pub/Sub integration tests
-        run: npm --workspace=backend run test -- tests/redis-pubsub.test.ts tests/rate-limit-redis.test.ts
+      - name: Run real-Redis & PostgreSQL 16 integration tests
+        run: >-
+          npm --workspace=backend run test --
+          tests/redis-pubsub.test.ts
+          tests/rate-limit-redis.test.ts
+          tests/prompt3-outbox-crash-recovery.test.ts
+          tests/prompt35-ordering-dlq-observability.test.ts
 
   docker-build:
     runs-on: ubuntu-latest

@@ -34,6 +34,23 @@ export function createApp(): Express {
 
   app.use(helmet());
 
+  // Narrow CSP strictly for SPA HTML responses served when SERVE_FRONTEND_DIST=true.
+  // Allows Three.js MeshoptDecoder WebAssembly compilation via 'wasm-unsafe-eval'
+  // without permitting unrestricted 'unsafe-eval' or weakening API JSON responses.
+  const spaCspHeader = [
+    "default-src 'self'",
+    "script-src 'self' blob: 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' blob: https://fonts.googleapis.com https://tiles.openfreemap.org https://*.tile.openstreetmap.org https://api.open-meteo.com https://api.worldbank.org https://ghoapi.azureedge.net https://router.project-osrm.org",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -49,12 +66,24 @@ export function createApp(): Express {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Request-Id',
+        'X-CSRF-Token',
+        'X-Lifeline-Workspace',
+        'Idempotency-Key',
+        'Last-Event-ID',
+      ],
       exposedHeaders: ['Content-Disposition', 'X-Request-Id'],
     })
   );
 
+  // Scope the API rate limiter strictly to the configured API_PREFIX so static
+  // SPA assets (HTML, JS, CSS, fonts, images, GLB models) never consume API quota
+  // when SERVE_FRONTEND_DIST=true. Health checks remain exempt.
   app.use(
+    env.API_PREFIX,
     createRateLimiter({
       name: 'api',
       windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -66,7 +95,7 @@ export function createApp(): Express {
           message: 'Too many requests from this client. Please wait briefly and try again.',
         },
       },
-      skip: (req) => req.path.startsWith(`${env.API_PREFIX}/health`),
+      skip: (req) => req.path.startsWith('/health'),
     })
   );
 
@@ -111,6 +140,7 @@ export function createApp(): Express {
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('index.html')) {
             res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Content-Security-Policy', spaCspHeader);
           }
         },
       })
@@ -121,6 +151,7 @@ export function createApp(): Express {
         return;
       }
       res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Content-Security-Policy', spaCspHeader);
       res.sendFile(distIndexHtml);
     });
   }

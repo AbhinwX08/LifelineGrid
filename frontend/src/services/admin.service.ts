@@ -387,3 +387,254 @@ export const fetchAdminMissionCaseTimelineApi = (missionRef: string) =>
   apiGet<AdminMissionCaseTimelineDto>(
     `/admin/missions/${encodeURIComponent(missionRef.trim())}/case-timeline`
   );
+
+export interface EventHealthPayload {
+  bus?: {
+    activeStreams?: number;
+    maxStreams?: number;
+    totalPublished?: number;
+  };
+  relay?: {
+    running?: boolean;
+    lastTickAt?: string | null;
+    lastError?: string | null;
+    totalPublished?: number;
+    totalFailed?: number;
+    totalSkippedLock?: number;
+  };
+  lifecycleSweep?: {
+    active?: boolean;
+    running?: boolean;
+    lastRunAt?: string | null;
+    lastError?: string | null;
+    totalRuns?: number;
+    totalLockSkips?: number;
+    totalOverlapSkips?: number;
+    totalAssignmentsTimedOut?: number;
+    totalReferralsExpired?: number;
+    totalTenantsSkippedNoAdmin?: number;
+    totalErrors?: number;
+    intervalMs?: number;
+    retention?: {
+      enabled?: boolean;
+      outboxRetentionDays?: number;
+      idempotencyRetentionDays?: number;
+      batchSize?: number;
+      lastPruneAt?: string | null;
+      totalOutboxDeleted?: number;
+      totalIdempotencyDeleted?: number;
+    };
+  };
+  eventDistribution?: {
+    mode?: string;
+    redisConfigured?: boolean;
+    publisherConnected?: boolean;
+    subscriberConnected?: boolean;
+    crossInstanceActive?: boolean;
+    localFallbackActive?: boolean;
+    pollingFallbackAvailable?: boolean;
+    message?: string;
+  };
+  instanceId?: string;
+  staleThresholdSeconds?: number;
+  outbox: {
+    pendingCount: number | null;
+    publishedCount?: number | null;
+    inFlightClaimedCount: number | null;
+    expiredClaimCount: number | null;
+    failedAttemptsCount?: number | null;
+    deadLetterCount: number | null;
+    oldestUnpublishedAgeSeconds: number | null;
+    lastSuccessfulPublishAt: string | null;
+    lastFailedPublishAt?: string | null;
+    collectedAt?: string;
+    dataSourceStatus?: 'AVAILABLE' | 'UNAVAILABLE';
+    retryDistribution: {
+      attempts0: number | null;
+      attempts1to4: number | null;
+      deadLetter5Plus: number | null;
+    };
+    replayRequestsTotal: number;
+    resyncRequiredTotal: number;
+    overallStatus:
+      | 'HEALTHY'
+      | 'DELAYED'
+      | 'RETRYING'
+      | 'DEAD_LETTERED'
+      | 'REDIS_UNAVAILABLE'
+      | 'DB_UNAVAILABLE';
+    clientProcessingAckSupported: boolean;
+    externalAlertingSupported: boolean;
+  };
+  globalMetrics?: {
+    metricScope: 'TENANT_DURABLE_AND_PLATFORM_INSTANCES';
+    dlqReplaysRequestedTotal: number | null;
+    lastDlqReplayRequestedAt: string | null;
+    instancesActiveCount: number | null;
+    instancesStaleCount: number | null;
+    instancesDrainingCount: number | null;
+    instancesStoppedCount: number | null;
+    instancesTotalCount: number | null;
+    summedInstanceDiagnostics: {
+      metricScope: 'SUM_OF_REPORTED_INSTANCES';
+      activeSseStreamsActiveInstances: number | null;
+      replayRequestsTotal: number | null;
+      resyncRequiredTotal: number | null;
+      relayTotalRelayed: number | null;
+      relayTotalErrors: number | null;
+      relayTotalRecoveredClaims: number | null;
+      sweepTotalRuns: number | null;
+      sweepTotalErrors: number | null;
+      sweepTotalLockSkips: number | null;
+      sweepTotalAssignmentsTimedOut: number | null;
+      sweepTotalReferralsExpired: number | null;
+      sweepTotalTenantsSkippedNoAdmin: number | null;
+      sweepTotalTenantsFailed: number | null;
+      retentionTotalOutboxDeleted: number | null;
+      retentionTotalIdempotencyDeleted: number | null;
+      note: string;
+    };
+  };
+  instances?: Array<{
+    instanceId: string;
+    instanceRole: string;
+    appVersion: string;
+    status: 'HEALTHY' | 'DEGRADED' | 'DRAINING' | 'STOPPED';
+    freshness: 'ACTIVE' | 'STALE' | 'DRAINING' | 'STOPPED';
+    isCurrentInstance: boolean;
+    startedAt: string;
+    lastHeartbeatAt: string;
+    heartbeatAgeSeconds: number;
+    activeSseStreams: number;
+    relayActive: boolean;
+    relayTotalRelayed: number;
+    relayTotalErrors: number;
+    relayTotalRecoveredClaims: number;
+    relayLastTickAt: string | null;
+    replayRequestsTotal: number;
+    resyncRequiredTotal: number;
+    sweepActive: boolean;
+    sweepTotalRuns: number;
+    sweepTotalErrors: number;
+    sweepTotalLockSkips: number;
+    sweepTotalAssignmentsTimedOut: number;
+    sweepTotalReferralsExpired: number;
+    sweepTotalTenantsSkippedNoAdmin: number;
+    sweepTotalTenantsFailed: number;
+    retentionTotalOutboxDeleted: number;
+    retentionTotalIdempotencyDeleted: number;
+    redisConfigured: boolean;
+    redisPublisherConnected: boolean;
+    redisSubscriberConnected: boolean;
+    lastErrorCategory: string | null;
+  }>;
+  dataQuality?: {
+    instanceRegistryAvailable: boolean;
+    auditMetricsAvailable: boolean;
+    partialReporting: boolean;
+    staleInstancesCount: number;
+    unavailableSources: string[];
+  };
+  browserAcks?: {
+    processedCount: number | null;
+    failedCount: number | null;
+    retryRequiredCount: number | null;
+    totalDuplicateDeliveries: number | null;
+    totalAttempts: number | null;
+    oldestUnresolvedAgeSeconds: number | null;
+    staleUnresolvedCount: number | null;
+    byWorkspace: Array<{
+      workspaceType: string;
+      processed: number;
+      failed: number;
+      retryRequired: number;
+    }>;
+    recentFailureCategories: Array<{
+      category: string;
+      count: number;
+    }>;
+    collectedAt: string;
+    dataSourceStatus: 'AVAILABLE' | 'UNAVAILABLE';
+    clinicalCompletionEquivalence: false;
+    deliveryGuarantee: 'AT_LEAST_ONCE_WITH_IDEMPOTENT_PROCESSING';
+  };
+}
+
+export type DeadLetterErrorCategory =
+  | 'REDIS_ERROR'
+  | 'TIMEOUT'
+  | 'CONNECTION_ERROR'
+  | 'PAYLOAD_ERROR'
+  | 'UNKNOWN';
+
+export type DeadLetterChannelScope = 'TENANT' | 'ROLE' | 'ORG' | 'USER' | 'MISSION';
+
+export interface DeadLetterEventDto {
+  sequenceId: string;
+  eventId: string;
+  tenantId?: string;
+  eventType: string;
+  channelScope: string;
+  careMissionId: string | null;
+  attempts: number;
+  errorCategory?: DeadLetterErrorCategory;
+  lastError: string | null;
+  firstFailedAt: string | null;
+  lastFailedAt: string | null;
+  lastAttemptAt?: string | null;
+  claimedBy: string | null;
+  claimExpiresAt: string | null;
+  isClaimed: boolean;
+  replayEligible: boolean;
+  isSimulated: boolean;
+  occurredAt: string;
+}
+
+export interface DeadLetterQueryParams {
+  limit?: number;
+  offset?: number;
+  eventType?: string;
+  channelScope?: DeadLetterChannelScope | '';
+  errorCategory?: DeadLetterErrorCategory | '';
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface DeadLetterListPayload {
+  events: DeadLetterEventDto[];
+  count: number;
+  totalCount?: number;
+  limit?: number;
+  offset?: number;
+  hasMore?: boolean;
+}
+
+export const fetchEventHealthApi = (signal?: AbortSignal) =>
+  apiGet<EventHealthPayload>('/events/health', signal);
+
+export const fetchDeadLetterEventsApi = (
+  limitOrParams: number | DeadLetterQueryParams = 50,
+  signal?: AbortSignal
+) => {
+  const params: DeadLetterQueryParams =
+    typeof limitOrParams === 'number' ? { limit: limitOrParams } : limitOrParams;
+  const clampedLimit = Math.min(Math.max(Math.floor(params.limit ?? 50), 1), 200);
+  const clampedOffset = Math.min(Math.max(Math.floor(params.offset ?? 0), 0), 10_000);
+  const qs = new URLSearchParams();
+  qs.set('limit', String(clampedLimit));
+  if (clampedOffset > 0) qs.set('offset', String(clampedOffset));
+  if (params.eventType?.trim()) qs.set('eventType', params.eventType.trim());
+  if (params.channelScope) qs.set('channelScope', params.channelScope);
+  if (params.errorCategory) qs.set('errorCategory', params.errorCategory);
+  if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params.dateTo) qs.set('dateTo', params.dateTo);
+  return apiGet<DeadLetterListPayload>(`/events/dead-letter?${qs.toString()}`, signal);
+};
+
+export const replayDeadLetterEventApi = (sequenceId: string) =>
+  apiPost<{
+    sequenceId: string;
+    status: string;
+    deliveryGuaranteed?: boolean;
+    requestId?: string | null;
+  }>(`/events/dead-letter/${encodeURIComponent(sequenceId)}/replay`, {});

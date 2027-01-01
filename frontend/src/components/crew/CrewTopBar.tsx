@@ -19,12 +19,21 @@ import { fetchTricityWeather, type WeatherSnapshot } from '../../services/public
 import { APP_TIMEZONE, formatIstClockParts, formatIstTime } from '../../utils/datetime';
 import { CrewSunArcWidget } from './CrewSunArcWidget';
 import { pickNearestWeather, wmoWeatherLabel } from './weatherHelpers';
+import {
+  fetchVehicleScoreDetailApi,
+  type AmbulanceScoreDto,
+} from '../../services/ambulance-scoring.service';
+import { AmbulanceScoreBreakdownModal } from './AmbulanceScoreBreakdownModal';
+import { getScoreCategoryBadgeClass } from './AmbulanceScoreGauge';
 
 export type CrewConnectionLabel = 'Connected' | 'Reconnecting' | 'Offline' | 'Data unavailable';
 
 interface CrewTopBarProps {
   connectionState: CrewConnectionLabel;
   crewName: string;
+  crewEmail?: string | null;
+  crewRole?: string | null;
+  organizationName?: string | null;
   teamCode: string | null;
   vehicleCode: string | null;
   unreadNotifications: number;
@@ -68,6 +77,9 @@ function WeatherIcon({ code }: { code: number | null }) {
 export function CrewTopBar({
   connectionState,
   crewName,
+  crewEmail,
+  crewRole,
+  organizationName,
   teamCode,
   vehicleCode,
   unreadNotifications,
@@ -86,6 +98,21 @@ export function CrewTopBar({
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [unitScore, setUnitScore] = useState<AmbulanceScoreDto | null>(null);
+  const [scoreModalOpen, setScoreModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!vehicleCode) return;
+    const controller = new AbortController();
+    fetchVehicleScoreDetailApi(vehicleCode, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) setUnitScore(res.score);
+      })
+      .catch(() => {
+        // Non-blocking topbar enhancement
+      });
+    return () => controller.abort();
+  }, [vehicleCode]);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 1000);
@@ -134,31 +161,65 @@ export function CrewTopBar({
   const cleanName = crewName.replace(/\s*\[DEMO\]/gi, '');
 
   return (
-    <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 bg-[#051828]/95 px-4 py-2.5 backdrop-blur-md lg:px-5">
-      {/* Left: Title + Operational Status */}
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
+    <header className="relative z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#17445b]/80 bg-[#051828]/95 px-4 py-2.5 backdrop-blur-md xl:flex-nowrap lg:px-5">
+      {/* Left: RELAY Vehicle Identity + Connection Status */}
+      <div className="flex min-w-0 items-center gap-2.5">
         <div className="min-w-0">
-          <h1 className="truncate font-display text-base font-extrabold tracking-tight text-[#eaf7fc] sm:text-lg">
-            Ambulance Crew Dashboard
-          </h1>
-          <p className="truncate text-[11px] text-[#91a7b6]">
-            Real-Time Guidance. Safer Care.
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+            <h1 className="truncate font-display text-base font-extrabold tracking-tight text-[#eaf7fc] sm:text-lg">
+              {vehicleCode ? `RELAY — ${vehicleCode}` : 'RELAY Crew Cockpit'}
+            </h1>
+            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${connClasses}`}>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  connectionState === 'Connected'
+                    ? 'bg-[#00c99a]'
+                    : connectionState === 'Reconnecting'
+                      ? 'bg-[#ffb547]'
+                      : 'bg-[#ff4d61]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{connectionState}</span>
+            </span>
+          </div>
+          <p className="max-w-[300px] truncate font-mono text-[10px] text-[#9eb8c7]">
+            {[
+              crewEmail,
+              crewRole?.replaceAll('_', ' '),
+              organizationName?.replace(/\s*\[DEMO\]/gi, ''),
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Real-Time Guidance. Safer Care.'}
           </p>
         </div>
 
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${connClasses}`}>
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              connectionState === 'Connected'
-                ? 'bg-[#00c99a]'
-                : connectionState === 'Reconnecting'
-                  ? 'bg-[#ffb547]'
-                  : 'bg-[#ff4d61]'
-            }`}
-            aria-hidden="true"
+        <Link
+          to="/relay/fleet"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#17445b] bg-[#0a2133] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#7ef2f7] no-underline hover:border-[#27e8f2]/60 hover:text-white"
+        >
+          Fleet
+        </Link>
+
+        {unitScore && vehicleCode ? (
+          <button
+            type="button"
+            onClick={() => setScoreModalOpen(true)}
+            data-testid="workspace-score-pill"
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold transition hover:brightness-110 ${getScoreCategoryBadgeClass(unitScore.performanceCategory, true)}`}
+          >
+            <span>Score {Math.round(unitScore.overallScore)}</span>
+            <span className="opacity-80">· #{unitScore.fleetRank}/{unitScore.fleetTotal}</span>
+          </button>
+        ) : null}
+
+        {scoreModalOpen && vehicleCode ? (
+          <AmbulanceScoreBreakdownModal
+            vehicleCode={vehicleCode}
+            initialScore={unitScore}
+            onClose={() => setScoreModalOpen(false)}
           />
-          <span>{connectionState}</span>
-        </span>
+        ) : null}
       </div>
 
       {/* Middle: Live Sun Arc (interactive daylight timeline) + Live Weather (Open-Meteo) */}

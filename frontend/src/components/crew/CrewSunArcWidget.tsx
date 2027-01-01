@@ -112,7 +112,6 @@ export function CrewSunArcWidget({
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`Open interactive Sun Arc daylight timeline for ${resolvedPlace}`}
         className={
           isLight
             ? 'flex cursor-pointer items-center gap-2.5 rounded-full border border-[#cce6e0] bg-white/80 py-1 pr-3 pl-1.5 text-left shadow-xs transition-colors hover:border-[#077d73]/60 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#077d73]'
@@ -161,6 +160,9 @@ export function CrewSunArcWidget({
         </svg>
 
         <div className="min-w-0 leading-tight">
+          <span className="sr-only">
+            Open interactive Sun Arc daylight timeline for {resolvedPlace}.{' '}
+          </span>
           <p
             className={`font-mono text-xs leading-none font-bold tabular-nums ${
               isLight ? 'text-[#0e2a35]' : 'text-[#eaf7fc]'

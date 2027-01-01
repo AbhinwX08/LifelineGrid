@@ -17,6 +17,9 @@ export async function getPatientMissionOverview(
     `SELECT
        cm.mission_code,
        cm.current_state,
+       cm.is_demo,
+       cm.data_origin,
+       (cm.mission_code = 'CM-2026-DEMO-0001') AS is_historical_sample,
        er.request_ref,
        er.reported_severity,
        loc.location_label,
@@ -63,6 +66,9 @@ export async function getDispatcherMissionQueue(
        cm.id AS mission_id,
        cm.mission_code,
        cm.current_state,
+       cm.is_demo,
+       cm.data_origin,
+       (cm.mission_code = 'CM-2026-DEMO-0001') AS is_historical_sample,
        z.name AS service_zone_name,
        er.reported_severity,
        loc.location_label,
@@ -97,7 +103,9 @@ export async function getDispatcherMissionQueue(
      ) aa ON TRUE
      LEFT JOIN ambulances amb ON amb.id = aa.ambulance_id
      WHERE cm.tenant_id = $1
-     ORDER BY cm.created_at DESC`,
+     ORDER BY (cm.current_state = 'CLOSED') ASC,
+              (cm.mission_code = 'CM-2026-DEMO-0001') ASC,
+              cm.created_at DESC`,
     [principal.tenantId]
   );
   return result.rows;
@@ -115,6 +123,9 @@ export async function getCrewActiveAssignments(
   const result = await db.query(
     `SELECT
        cm.mission_code,
+       cm.is_demo,
+       cm.data_origin,
+       (cm.mission_code = 'CM-2026-DEMO-0001') AS is_historical_sample,
        amb.vehicle_code,
        amb.operational_status AS vehicle_status,
        amb.readiness_state,
@@ -154,6 +165,9 @@ export async function getHospitalIncomingReferrals(
        h.facility_code,
        h.name AS hospital_name,
        cm.mission_code,
+       cm.is_demo,
+       cm.data_origin,
+       (cm.mission_code = 'CM-2026-DEMO-0001') AS is_historical_sample,
        rr.attempt_sequence,
        rr.status AS referral_status,
        rr.current_packet_version,
@@ -198,6 +212,9 @@ export async function getClinicianReferralWorkspace(
   const result = await db.query(
     `SELECT
        cm.mission_code,
+       cm.is_demo,
+       cm.data_origin,
+       (cm.mission_code = 'CM-2026-DEMO-0001') AS is_historical_sample,
        rr.attempt_sequence,
        rr.status AS referral_status,
        rpv.version_number,

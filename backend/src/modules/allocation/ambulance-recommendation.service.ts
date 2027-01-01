@@ -88,6 +88,8 @@ export interface PersistedRecommendationDTO {
   evaluatedAt: string;
   expiresAt: string | null;
   isExpired: boolean;
+  isSnapshotStale: boolean;
+  staleReason: string | null;
   coverageSummary: DistrictCoverageSummary[];
   requirements: Record<string, unknown>;
   candidates: Array<{
@@ -111,6 +113,11 @@ export interface PersistedRecommendationDTO {
     distanceBasis: string | null;
     routeConfidence: string | null;
     readinessFreshnessState: string;
+    passportExpiry: string | null;
+    shiftNextCheckinDue: string | null;
+    liveRevalidationPassed: boolean;
+    liveExclusionReasons: string[];
+    liveReserveBreached: boolean;
     capabilityMatchStatus: string | null;
     coverageImpactLevel: string | null;
     remainingEligibleAfter: number | null;
@@ -145,7 +152,7 @@ export async function evaluateMissionRecommendations(
   assertDispatcherOrAdmin(principal);
   const now = new Date();
   const evaluatedAtIso = now.toISOString();
-  const expiresAtIso = new Date(now.getTime() + RECOMMENDATION_TTL_MINUTES * 60_000).toISOString();
+  const defaultExpiresMs = now.getTime() + RECOMMENDATION_TTL_MINUTES * 60_000;
 
   const requirements = await extractMissionRequirements(
     db,
@@ -169,6 +176,23 @@ export async function evaluateMissionRecommendations(
       requirements.longitude
     ),
   }));
+
+  // Cap recommendation snapshot validity at the earliest expiry among eligible candidates
+  // so a snapshot can NEVER appear fresh after a candidate's TRUSTNET evidence or crew
+  // shift acknowledgement expires.
+  let cappedExpiresMs = defaultExpiresMs;
+  for (const row of prelim) {
+    if (!row.elig.isEligible) continue;
+    if (row.candidate.passport_expiry) {
+      const pMs = new Date(row.candidate.passport_expiry).getTime();
+      if (Number.isFinite(pMs) && pMs < cappedExpiresMs) cappedExpiresMs = pMs;
+    }
+    if (row.candidate.active_shift_next_due) {
+      const sMs = new Date(row.candidate.active_shift_next_due).getTime();
+      if (Number.isFinite(sMs) && sMs < cappedExpiresMs) cappedExpiresMs = sMs;
+    }
+  }
+  const expiresAtIso = new Date(Math.max(now.getTime() + 1_000, cappedExpiresMs)).toISOString();
 
   // Count how many units in each zone are currently verified eligible for THIS evaluation
   const zoneEligibleCounts = new Map<string, number>();
@@ -680,30 +704,80 @@ export async function getRecommendationById(
       ? rec.requirements_snapshot_json['serviceZoneId']
       : null;
 
-  const isExpired =
+  const now = new Date();
+  const nowMs = now.getTime();
+  const isTimeExpired =
     rec.decision_status === 'PENDING_REVIEW' &&
     rec.expires_at !== null &&
-    new Date(rec.expires_at).getTime() <= Date.now();
+    new Date(rec.expires_at).getTime() <= nowMs;
 
-  return {
-    recommendationId: rec.id,
-    missionId: rec.care_mission_id,
-    missionCode: rec.mission_code,
-    algorithmVersion: rec.algorithm_version ?? ALGORITHM_VERSION,
-    policyVersion: rec.policy_version ?? POLICY_VERSION,
-    decisionStatus: isExpired ? 'EXPIRED' : rec.decision_status,
-    eligibleCount: rec.eligible_count,
-    excludedCount: rec.excluded_count,
-    hasNoEligibleResource: rec.has_no_eligible_resource,
-    escalationRequired: rec.escalation_required,
-    explanationSummary: rec.explanation_summary,
-    rankingWeights: rec.ranking_weights ?? RANKING_WEIGHTS,
-    evaluatedAt: rec.evaluated_at,
-    expiresAt: rec.expires_at,
-    isExpired,
-    coverageSummary: Array.isArray(rec.coverage_summary_json) ? rec.coverage_summary_json : [],
-    requirements: rec.requirements_snapshot_json ?? {},
-    candidates: candRes.rows.map((c) => ({
+  // Cross-check persisted candidates against live authoritative DB records so the UI
+  // never shows an actionable dispatch button for a unit whose evidence, crew shift,
+  // or availability changed after the snapshot was taken.
+  const liveByAmbId = new Map<string, ReturnType<typeof evaluateCandidateEligibility>>();
+  const liveCandidateRows = new Map<
+    string,
+    Awaited<ReturnType<typeof discoverAmbulanceCandidates>>[number]
+  >();
+  const liveZoneEligibleCounts = new Map<string, number>();
+  let liveCheckError = false;
+  if (rec.decision_status === 'PENDING_REVIEW' || rec.decision_status === 'EXPIRED') {
+    try {
+      const liveRows = await discoverAmbulanceCandidates(db, principal.tenantId);
+      const snapshotReq = rec.requirements_snapshot_json ?? {};
+      const liveReq = await extractMissionRequirements(db, principal.tenantId, missionId, {
+        requiredVehicleCategory:
+          typeof snapshotReq['requiredVehicleCategory'] === 'string'
+            ? snapshotReq['requiredVehicleCategory']
+            : undefined,
+        requiredCapabilities: Array.isArray(snapshotReq['requiredCapabilities'])
+          ? (snapshotReq['requiredCapabilities'] as string[])
+          : undefined,
+        requiredEquipmentCodes: Array.isArray(snapshotReq['requiredEquipmentCodes'])
+          ? (snapshotReq['requiredEquipmentCodes'] as string[])
+          : undefined,
+      });
+      for (const row of liveRows) {
+        liveCandidateRows.set(row.ambulance_id, row);
+        const elig = evaluateCandidateEligibility(row, liveReq, now);
+        liveByAmbId.set(row.ambulance_id, elig);
+        if (elig.isEligible) {
+          liveZoneEligibleCounts.set(
+            row.service_zone_id,
+            (liveZoneEligibleCounts.get(row.service_zone_id) ?? 0) + 1
+          );
+        }
+      }
+    } catch {
+      liveCheckError = true;
+    }
+  }
+
+  const staleUnits: string[] = [];
+  const mappedCandidates = candRes.rows.map((c) => {
+    const liveRow = liveCandidateRows.get(c.ambulance_id);
+    const liveElig = liveByAmbId.get(c.ambulance_id);
+    const liveRevalidationPassed = liveElig ? liveElig.isEligible : c.is_eligible;
+    const liveExclusionReasons = liveElig && !liveElig.isEligible ? liveElig.exclusionReasons : [];
+    const liveReserveBreached =
+      liveRow && liveElig && liveElig.isEligible
+        ? evaluateCoverageImpact(
+            liveRow,
+            liveZoneEligibleCounts.get(liveRow.service_zone_id) ?? 0,
+            true
+          ).reserveBreached
+        : Boolean(c.reserve_breached);
+
+    if (
+      (rec.decision_status === 'PENDING_REVIEW' || rec.decision_status === 'EXPIRED') &&
+      c.is_eligible &&
+      liveElig &&
+      !liveElig.isEligible
+    ) {
+      staleUnits.push(c.vehicle_code);
+    }
+
+    return {
       candidateId: c.id,
       ambulanceId: c.ambulance_id,
       vehicleCode: c.vehicle_code,
@@ -724,6 +798,11 @@ export async function getRecommendationById(
       distanceBasis: c.distance_basis,
       routeConfidence: c.route_confidence,
       readinessFreshnessState: c.readiness_freshness_state,
+      passportExpiry: liveRow?.passport_expiry ?? null,
+      shiftNextCheckinDue: liveRow?.active_shift_next_due ?? null,
+      liveRevalidationPassed,
+      liveExclusionReasons,
+      liveReserveBreached,
       capabilityMatchStatus: c.capability_match_status,
       coverageImpactLevel: c.coverage_impact_level,
       remainingEligibleAfter: c.remaining_eligible_after,
@@ -735,7 +814,39 @@ export async function getRecommendationById(
       explanation: c.explanation_json ?? {},
       failedGateCodes: Array.isArray(c.failed_gate_codes) ? c.failed_gate_codes : [],
       gates: Array.isArray(c.gates) ? c.gates : [],
-    })),
+    };
+  });
+
+  const isSnapshotStale =
+    !liveCheckError && (isTimeExpired || staleUnits.length > 0);
+  const isExpired = isTimeExpired || staleUnits.length > 0;
+  const staleReason = isTimeExpired
+    ? 'Recommendation snapshot validity window has expired. Re-evaluate before assigning.'
+    : staleUnits.length > 0
+      ? `Live readiness changed for previously eligible unit(s): ${staleUnits.join(', ')}. Re-evaluate before assigning.`
+      : null;
+
+  return {
+    recommendationId: rec.id,
+    missionId: rec.care_mission_id,
+    missionCode: rec.mission_code,
+    algorithmVersion: rec.algorithm_version ?? ALGORITHM_VERSION,
+    policyVersion: rec.policy_version ?? POLICY_VERSION,
+    decisionStatus: isExpired ? 'EXPIRED' : rec.decision_status,
+    eligibleCount: rec.eligible_count,
+    excludedCount: rec.excluded_count,
+    hasNoEligibleResource: rec.has_no_eligible_resource,
+    escalationRequired: rec.escalation_required,
+    explanationSummary: rec.explanation_summary,
+    rankingWeights: rec.ranking_weights ?? RANKING_WEIGHTS,
+    evaluatedAt: rec.evaluated_at,
+    expiresAt: rec.expires_at,
+    isExpired,
+    isSnapshotStale,
+    staleReason,
+    coverageSummary: Array.isArray(rec.coverage_summary_json) ? rec.coverage_summary_json : [],
+    requirements: rec.requirements_snapshot_json ?? {},
+    candidates: mappedCandidates,
   };
 }
 
@@ -1093,6 +1204,8 @@ export async function acceptOrOverrideRecommendation(
       'AWAITING_RESOURCE_RECOMMENDATION',
       'AWAITING_DISPATCHER_DECISION',
       'RECOMMENDATION_READY',
+      'ESCALATED_NO_ELIGIBLE_RESOURCE',
+      'NO_ELIGIBLE_RESOURCE',
     ]);
     if (preAssignStates.has(mission.current_state) && isKnownMissionState(mission.current_state)) {
       await assertAndApplyMissionTransition(tx, {

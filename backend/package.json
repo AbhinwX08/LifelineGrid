@@ -13,6 +13,9 @@
     "test:watch": "vitest",
     "db:migrate": "tsx src/db/cli.ts migrate",
     "db:seed": "tsx src/db/cli.ts seed",
+    "db:seed:demo-capacity": "tsx src/db/cli.ts seed:demo-capacity",
+    "db:renew:demo-readiness": "tsx src/db/cli.ts renew:demo-readiness",
+    "demo:reset-happy-path": "tsx src/db/cli.ts demo:reset-happy-path",
     "db:reset": "tsx src/db/cli.ts reset",
     "db:status": "tsx src/db/cli.ts status"
   },

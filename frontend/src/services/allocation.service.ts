@@ -48,6 +48,11 @@ export interface RecommendationCandidateItem {
   distanceBasis: string | null;
   routeConfidence: string | null;
   readinessFreshnessState: TrustnetPassportStatus;
+  passportExpiry?: string | null;
+  shiftNextCheckinDue?: string | null;
+  liveRevalidationPassed?: boolean;
+  liveExclusionReasons?: string[];
+  liveReserveBreached?: boolean;
   capabilityMatchStatus: string | null;
   coverageImpactLevel: string | null;
   remainingEligibleAfter: number | null;
@@ -81,6 +86,8 @@ export interface RecommendationSnapshot {
   evaluatedAt: string;
   expiresAt: string | null;
   isExpired: boolean;
+  isSnapshotStale?: boolean;
+  staleReason?: string | null;
   coverageSummary: DistrictCoverageItem[];
   candidates: RecommendationCandidateItem[];
 }

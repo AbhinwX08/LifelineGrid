@@ -88,16 +88,27 @@ adminGovernanceRouter.get('/trustnet/evidence', requirePermissions('admin.trustn
   sendSuccess(res, 200, { evidence: await listTrustnetEvidenceOversight(db, principal.tenantId) });
 });
 
-adminGovernanceRouter.get('/audit', requirePermissions('admin.audit.read'), async (req, res) => {
-  const db = await requireDb();
-  const principal = getPrincipal(res)!;
-  const rows = await searchAuditEvents(db, principal.tenantId, {
-    entityId: typeof req.query['entityId'] === 'string' ? req.query['entityId'] : undefined,
-    action: typeof req.query['action'] === 'string' ? req.query['action'] : undefined,
-    limit: req.query['limit'] ? Number(req.query['limit']) : undefined,
-  });
-  sendSuccess(res, 200, { events: rows });
-});
+adminGovernanceRouter.get(
+  '/audit',
+  requirePermissions('admin.audit.read'),
+  validateRequest({
+    query: z.object({
+      entityId: z.string().trim().min(1).max(160).optional(),
+      action: z.string().trim().min(1).max(120).optional(),
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+    }),
+  }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const rows = await searchAuditEvents(db, principal.tenantId, {
+      entityId: typeof req.query['entityId'] === 'string' ? req.query['entityId'] : undefined,
+      action: typeof req.query['action'] === 'string' ? req.query['action'] : undefined,
+      limit: req.query['limit'] !== undefined ? Number(req.query['limit']) : undefined,
+    });
+    sendSuccess(res, 200, { events: rows });
+  }
+);
 
 adminGovernanceRouter.get('/audit/export', requirePermissions('admin.audit.export'), async (req, res) => {
   const db = await requireDb();

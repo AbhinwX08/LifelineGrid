@@ -33,10 +33,41 @@ import {
   streamChatOrchestrator,
 } from './orchestrator/index.js';
 
-const chatbotsRateLimiter = createRateLimiter({
-  name: 'chatbots-rag',
+const chatbotsReadRateLimiter = createRateLimiter({
+  name: 'chatbots-read',
   windowMs: 60_000,
-  limit: 40,
+  limit: 180,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many chatbot requests. Please wait a moment and try again.',
+    },
+  },
+  keyGenerator: (req, res) => {
+    const principal = getPrincipal(res);
+    if (principal) return `u:${principal.tenantId}:${principal.userId}`;
+    return `ip:${req.socket.remoteAddress ?? req.ip ?? 'unknown'}`;
+  },
+});
+
+const chatbotsAskRateLimiter = createRateLimiter({
+  name: 'chatbots-ask',
+  windowMs: 60_000,
+  limit: 60,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'You are sending messages too quickly. Please wait a few seconds and retry.',
+    },
+  },
+  keyGenerator: (req, res) => {
+    const principal = getPrincipal(res);
+    const botId = typeof req.params?.assistantId === 'string' ? req.params.assistantId : 'global';
+    if (principal) return `u:${principal.tenantId}:${principal.userId}:${botId}`;
+    return `ip:${req.socket.remoteAddress ?? req.ip ?? 'unknown'}:${botId}`;
+  },
 });
 
 const ConversationParamSchema = AssistantIdParamSchema.extend({
@@ -64,7 +95,7 @@ export const chatbotsRouter = Router();
 chatbotsRouter.use(
   requireAuth,
   requireRoles('PATIENT', 'DISPATCHER', 'AMBULANCE_CREW', 'HOSPITAL', 'CLINICIAN', 'ADMIN'),
-  chatbotsRateLimiter
+  chatbotsReadRateLimiter
 );
 
 /**
@@ -147,6 +178,7 @@ chatbotsRouter.get(
 chatbotsRouter.post(
   '/:assistantId/ask',
   requireCsrf,
+  chatbotsAskRateLimiter,
   validateRequest({ params: AssistantIdParamSchema, body: KbAskRequestSchema }),
   async (req, res) => {
     const principal = getPrincipal(res)!;
@@ -165,6 +197,7 @@ chatbotsRouter.post(
 chatbotsRouter.post(
   '/:assistantId/stream',
   requireCsrf,
+  chatbotsAskRateLimiter,
   validateRequest({ params: AssistantIdParamSchema, body: KbAskRequestSchema }),
   async (req, res) => {
     const principal = getPrincipal(res)!;

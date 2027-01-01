@@ -6,7 +6,7 @@ import { AppError, Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
-import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
+import { OptionalPaginationQuerySchema, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   assertNoClientTenantOverride,
   resolvePublicTenant,
@@ -71,12 +71,12 @@ missionsRouter.post('/', requireCsrf, validateRequest({ body: CreateMissionSchem
   sendSuccess(res, result.deduplicated ? 200 : 201, result);
 });
 
-missionsRouter.get('/', async (req, res) => {
+missionsRouter.get('/', validateRequest({ query: OptionalPaginationQuerySchema }), async (req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
   const missions = await listAccessibleMissions(db, principal, {
-    limit: req.query['limit'] ? Number(req.query['limit']) : undefined,
-    offset: req.query['offset'] ? Number(req.query['offset']) : undefined,
+    limit: req.query['limit'] !== undefined ? Number(req.query['limit']) : undefined,
+    offset: req.query['offset'] !== undefined ? Number(req.query['offset']) : undefined,
     state: typeof req.query['state'] === 'string' ? req.query['state'] : undefined,
   });
   sendSuccess(res, 200, { missions });
@@ -272,15 +272,19 @@ missionsRouter.post(
   }
 );
 
-missionsRouter.get('/:missionId/timeline', async (req, res) => {
-  const db = await requireDb();
-  const principal = getPrincipal(res)!;
-  const timeline = await getMissionTimeline(db, principal, String(req.params['missionId']), {
-    limit: req.query['limit'] ? Number(req.query['limit']) : undefined,
-    offset: req.query['offset'] ? Number(req.query['offset']) : undefined,
-  });
-  sendSuccess(res, 200, { timeline });
-});
+missionsRouter.get(
+  '/:missionId/timeline',
+  validateRequest({ query: OptionalPaginationQuerySchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const timeline = await getMissionTimeline(db, principal, String(req.params['missionId']), {
+      limit: req.query['limit'] !== undefined ? Number(req.query['limit']) : undefined,
+      offset: req.query['offset'] !== undefined ? Number(req.query['offset']) : undefined,
+    });
+    sendSuccess(res, 200, { timeline });
+  }
+);
 
 missionsRouter.post(
   '/:missionId/events',

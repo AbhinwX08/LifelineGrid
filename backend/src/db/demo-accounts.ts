@@ -1,4 +1,5 @@
 import type { UserRole, WorkspaceType } from '../common/types/roles.js';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 export type SeededAccountStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'SUSPENDED';
 
@@ -12,8 +13,7 @@ export interface AuthoritativeDemoAccount {
   primaryForWorkspace?: WorkspaceType;
 }
 
-export const DEFAULT_DEMO_SEED_PASSWORD =
-  process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+export const DEFAULT_DEMO_SEED_PASSWORD = resolveDemoSeedPassword();
 
 export const AUTHORITATIVE_DEMO_ACCOUNTS: ReadonlyArray<AuthoritativeDemoAccount> = [
   {
@@ -131,6 +131,38 @@ export const AUTHORITATIVE_DEMO_ACCOUNTS: ReadonlyArray<AuthoritativeDemoAccount
     subRole: 'ED Coordinator',
     status: 'ACTIVE',
     primaryForWorkspace: 'HOSPITAL',
+  },
+  {
+    email: 'ed.citycentral@demo.lifeline.test',
+    displayName: 'City Central ED Coordinator [DEMO]',
+    primaryRole: 'HOSPITAL',
+    workspaces: ['HOSPITAL'],
+    subRole: 'ED Coordinator',
+    status: 'ACTIVE',
+  },
+  {
+    email: 'ed.greenfield@demo.lifeline.test',
+    displayName: 'Greenfield ED Coordinator [DEMO]',
+    primaryRole: 'HOSPITAL',
+    workspaces: ['HOSPITAL'],
+    subRole: 'ED Coordinator',
+    status: 'ACTIVE',
+  },
+  {
+    email: 'ed.eastvale@demo.lifeline.test',
+    displayName: 'Eastvale Trauma Coordinator [DEMO]',
+    primaryRole: 'HOSPITAL',
+    workspaces: ['HOSPITAL'],
+    subRole: 'Trauma Desk Coordinator',
+    status: 'ACTIVE',
+  },
+  {
+    email: 'ed.oakridge@demo.lifeline.test',
+    displayName: 'Oakridge Urgent Care Desk [DEMO]',
+    primaryRole: 'HOSPITAL',
+    workspaces: ['HOSPITAL'],
+    subRole: 'Urgent Care Coordinator',
+    status: 'ACTIVE',
   },
   {
     email: 'hospital.admin@demo.lifeline.test',

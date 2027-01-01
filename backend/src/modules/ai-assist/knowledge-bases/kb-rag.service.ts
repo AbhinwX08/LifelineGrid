@@ -91,7 +91,9 @@ function scoreEntry(
   let score = 0;
 
   // Substring phrase overlap against canonical question
-  if (entry.normQuestion.includes(normQuery) || normQuery.includes(entry.normQuestion)) {
+  const hasSubstringOverlap =
+    entry.normQuestion.includes(normQuery) || normQuery.includes(entry.normQuestion);
+  if (hasSubstringOverlap) {
     score += 0.38;
   }
 
@@ -99,25 +101,47 @@ function scoreEntry(
   let qHits = 0;
   let kwHits = 0;
   let bodyHits = 0;
+  let coreExactOrPrefixHits = 0;
   for (const tok of queryTokens) {
-    if (tokenMatchesSet(tok, entry.questionTokens)) qHits += 1;
-    if (tokenMatchesSet(tok, entry.keywordTokens)) kwHits += 1;
-    if (tokenMatchesSet(tok, entry.bodyTokens)) bodyHits += 1;
+    const qMatched = tokenMatchesSet(tok, entry.questionTokens);
+    const kwMatched = tokenMatchesSet(tok, entry.keywordTokens);
+    const bodyMatched = tokenMatchesSet(tok, entry.bodyTokens);
+    if (qMatched) qHits += 1;
+    if (kwMatched) kwHits += 1;
+    if (bodyMatched) bodyHits += 1;
+    if (qMatched || kwMatched) coreExactOrPrefixHits += 1;
   }
   const denom = queryTokens.length;
+
+  // Explicit keyword phrase hit bonus (strong semantic anchor in curated KBs)
+  let phraseHits = 0;
+  let multiWordPhraseHits = 0;
+  for (const phrase of entry.keywordPhrases) {
+    if (phrase.length >= 3 && normQuery.includes(phrase)) {
+      phraseHits += 1;
+      if (phrase.includes(' ')) multiWordPhraseHits += 1;
+    }
+  }
+
+  // Reject unrelated off-topic queries that only share generic bigram noise or 1 incidental word
+  // (e.g., "recipe for chocolate chip cookies" matching "cookies", or "stock market ... next quarter" matching "next").
+  // Avoid rejecting legitimate long multi-part questions solely because their token count is large.
+  const hasStrongAnchor = hasSubstringOverlap || multiWordPhraseHits >= 1;
+  if (
+    !hasStrongAnchor &&
+    (coreExactOrPrefixHits === 0 ||
+      (denom >= 4 && coreExactOrPrefixHits <= 1 && bodyHits <= 1) ||
+      (denom >= 5 && coreExactOrPrefixHits <= 1))
+  ) {
+    return { rawScore: 0, clampedScore: 0, exactQuestionMatch: false };
+  }
+
   score += 0.42 * (qHits / denom);
   score += 0.28 * (kwHits / denom);
   score += 0.14 * (bodyHits / denom);
 
-  // Explicit keyword phrase hit bonus (strong semantic anchor in curated KBs)
-  let phraseHits = 0;
-  for (const phrase of entry.keywordPhrases) {
-    if (phrase.length >= 3 && normQuery.includes(phrase)) {
-      phraseHits += 1;
-    }
-  }
   if (phraseHits > 0) {
-    score += Math.min(0.24, phraseHits * 0.12);
+    score += Math.min(0.24, multiWordPhraseHits * 0.14 + (phraseHits - multiWordPhraseHits) * 0.1);
   }
 
   // Fuzzy character-bigram Dice similarity against question + keywords

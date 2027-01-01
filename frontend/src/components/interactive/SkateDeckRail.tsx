@@ -1012,7 +1012,7 @@ export function SkateDeckRail({
               data-deck={i}
               data-front={facing || undefined}
               tabIndex={i === (active ?? focusIndex) ? 0 : -1}
-              aria-label={`${item.name} — ${item.series ?? ''}`}
+              aria-label={`${item.name} — ${item.series ?? ''}${item.tag ? ` — ${item.tag}` : ''} — ${labels.open}`}
               aria-describedby={`${uid}-caption`}
               aria-pressed={facing}
               className="group absolute left-0 cursor-pointer rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23c7b7]"

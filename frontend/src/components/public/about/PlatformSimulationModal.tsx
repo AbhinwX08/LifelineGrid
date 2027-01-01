@@ -279,7 +279,7 @@ function RealSimulationVideoPlayer({
             src={SIMULATION_VIDEO_SRC}
             playsInline
             preload="metadata"
-            aria-label="Lifeline Grid platform simulation video"
+            title="Lifeline Grid platform simulation video"
             onClick={togglePlay}
             onLoadedMetadata={(e) => {
               const v = e.currentTarget;
@@ -335,7 +335,7 @@ function RealSimulationVideoPlayer({
               aria-live="polite"
               className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30"
             >
-              <Loader2 className="h-9 w-9 animate-spin text-[#27e8f2]" aria-label="Loading video" />
+              <Loader2 className="h-9 w-9 animate-spin text-[#27e8f2]" aria-hidden="true" />
             </div>
           ) : null}
 

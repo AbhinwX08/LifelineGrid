@@ -65,6 +65,7 @@ export interface CrewActiveMission {
   isActive: boolean;
   versionNumber: number;
   assignmentStatus: string;
+  declineNote?: string | null;
   jurisdictionCode: string;
   categoryName: string | null;
   reportedSeverity: string | null;
@@ -121,13 +122,17 @@ export interface CrewActiveMission {
 
 export interface CrewWorkspacePayload {
   capturedAt: string;
+  authorizedVehicles?: Array<{ ambulanceId: string; vehicleCode: string }>;
   crew: {
     crewMemberId: string | null;
     displayName: string;
+    email?: string;
     certificationRole: string;
     credentialReference: string | null;
     memberStatus: string;
     operatorName: string;
+    organizationId?: string | null;
+    organizationName?: string;
     crewCode: string | null;
     shiftLabel: string | null;
   };
@@ -190,14 +195,141 @@ export interface CrewWorkspacePayload {
   };
 }
 
+export interface RelayCrewOptionDto {
+  crewMemberId: string;
+  userId: string;
+  crewId: string;
+  crewCode: string | null;
+  displayName: string;
+  certificationRole: string;
+  memberStatus: string;
+  accountStatus: string;
+  email: string | null;
+  demoEligible: boolean;
+  blockedReason: string | null;
+  isAuthorizedForCurrentUser: boolean;
+}
+
+export interface RelayFleetVehicleDto {
+  ambulanceId: string;
+  vehicleCode: string;
+  registrationReference: string | null;
+  category: string;
+  categoryDisplayName: string;
+  operatorName: string;
+  organizationId: string;
+  organizationName: string;
+  zoneName: string | null;
+  operationalStatus: string;
+  readinessState: string | null;
+  trustnetStatus: string;
+  passportExpiry: string | null;
+  checkinStatus: string;
+  nextCheckinDue: string | null;
+  isCheckinExpired: boolean;
+  hasBlockingMaintenance: boolean;
+  hasActiveAssignment: boolean;
+  activeAssignmentStatus: string | null;
+  activeMissionCode?: string | null;
+  activeMissionState?: string | null;
+  isDemo: boolean;
+  crewCount: number;
+  crewOptions: RelayCrewOptionDto[];
+  crewConfigured: boolean;
+  crewCode: string | null;
+  crewMemberName: string | null;
+  crewRole: string | null;
+  crewAccountStatus: string | null;
+  crewDisplayEmail: string | null;
+  crewMappingIssue: string | null;
+  isAuthorizedForCurrentUser: boolean;
+  eligibilitySummary:
+    | 'READY_AVAILABLE'
+    | 'ASSIGNED_ACTIVE'
+    | 'SUSPENDED_OR_OOS'
+    | 'READINESS_BLOCKED'
+    | 'MAINTENANCE_BLOCKED'
+    | 'CREW_UNCONFIGURED';
+  updatedAt: string;
+}
+
+export interface RelayFleetListResponse {
+  capturedAt: string;
+  demoModeEnabled: boolean;
+  totalCount: number;
+  vehicles: RelayFleetVehicleDto[];
+  dataProvenance: string;
+}
+
+export interface RelayVehicleCrewIdentityDto {
+  ambulanceId: string;
+  vehicleCode: string;
+  category: string;
+  categoryDisplayName: string;
+  operatorName: string;
+  organizationId: string;
+  organizationName: string;
+  zoneName: string | null;
+  operationalStatus: string;
+  trustnetStatus: string;
+  isDemo: boolean;
+  crewCount: number;
+  crewOptions: RelayCrewOptionDto[];
+  selectedCrewMemberId: string | null;
+  crewConfigured: boolean;
+  crewCode: string | null;
+  crewMemberName: string | null;
+  crewRole: string | null;
+  crewAccountStatus: string | null;
+  crewDisplayEmail: string | null;
+  blockedReason: string | null;
+  demoModeEnabled: boolean;
+  isAuthorizedForCurrentUser: boolean;
+}
+
+export async function fetchRelayFleetVehiclesApi(
+  signal?: AbortSignal
+): Promise<RelayFleetListResponse> {
+  const res = await apiGet<RelayFleetListResponse>('/fleet/relay/vehicles', signal);
+  return res.data;
+}
+
+export async function fetchRelayVehicleCrewIdentityApi(
+  ambulanceId: string,
+  signal?: AbortSignal,
+  crewMemberId?: string | null
+): Promise<RelayVehicleCrewIdentityDto> {
+  const qs = crewMemberId ? `?crewMemberId=${encodeURIComponent(crewMemberId)}` : '';
+  const res = await apiGet<RelayVehicleCrewIdentityDto>(
+    `/fleet/relay/vehicles/${encodeURIComponent(ambulanceId)}/crew-identity${qs}`,
+    signal
+  );
+  return res.data;
+}
+
 export async function fetchCrewWorkspaceApi(signal?: AbortSignal): Promise<CrewWorkspacePayload> {
   const res = await apiGet<CrewWorkspacePayload>('/fleet/me/workspace', signal);
   return res.data;
 }
 
+export async function fetchVehicleBoundCrewWorkspaceApi(
+  ambulanceId: string,
+  signal?: AbortSignal
+): Promise<CrewWorkspacePayload> {
+  const res = await apiGet<CrewWorkspacePayload>(
+    `/fleet/ambulances/${encodeURIComponent(ambulanceId)}/workspace`,
+    signal
+  );
+  return res.data;
+}
+
 export async function sendCrewMissionNoteApi(
   missionId: string,
-  payload: { body: string; kind: 'CONTROL_MESSAGE' | 'SUPPORT_REQUEST' | 'HANDOVER_NOTE' }
+  payload: {
+    body: string;
+    kind: 'CONTROL_MESSAGE' | 'SUPPORT_REQUEST' | 'HANDOVER_NOTE';
+    ambulanceId?: string;
+  }
 ) {
   const res = await apiPost<{
     note: CrewMissionNote;
@@ -241,6 +373,17 @@ export async function fetchMyAmbulanceMaintenanceApi(
   signal?: AbortSignal
 ): Promise<AmbulanceMaintenanceHistoryDto> {
   const res = await apiGet<AmbulanceMaintenanceHistoryDto>('/fleet/me/maintenance', signal);
+  return res.data;
+}
+
+export async function fetchVehicleBoundMaintenanceApi(
+  ambulanceId: string,
+  signal?: AbortSignal
+): Promise<AmbulanceMaintenanceHistoryDto> {
+  const res = await apiGet<AmbulanceMaintenanceHistoryDto>(
+    `/fleet/ambulances/${encodeURIComponent(ambulanceId)}/maintenance`,
+    signal
+  );
   return res.data;
 }
 

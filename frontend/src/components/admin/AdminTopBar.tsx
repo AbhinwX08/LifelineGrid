@@ -538,10 +538,10 @@ export function AdminTopBar({
               setSettingsOpen(false);
               setStatusOpen(false);
             }}
-            aria-label="Admin profile menu"
             aria-expanded={menuOpen}
             className="flex cursor-pointer items-center gap-2 rounded-full border border-[#17445b] bg-[#092337] py-1 pr-2.5 pl-1 transition-colors hover:border-[#27e8f2]/50"
           >
+            <span className="sr-only">Admin profile menu: </span>
             <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#27e8f2]/50 bg-[#0d2b40] font-display text-[11px] font-bold text-[#eaf7fc]">
               SA
             </span>

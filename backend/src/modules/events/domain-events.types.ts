@@ -188,6 +188,13 @@ export function isEventAuthorizedForRecipient(
   // Mission-scoped events for AMBULANCE_CREW / HOSPITAL / CLINICIAN
   if (event.channelScope === 'MISSION') {
     if (event.visibilityScope === 'INTERNAL') return false;
+    // Strict cross-vehicle isolation: AMBULANCE_CREW must be explicitly assigned to the
+    // mission (via authorizedMissionIds), never widened merely by sharing an EMS operator org.
+    if (recipient.role === 'AMBULANCE_CREW') {
+      return Boolean(
+        event.careMissionId && recipient.authorizedMissionIds?.has(event.careMissionId)
+      );
+    }
     if (event.targetOrgId && recipient.organizationIds.includes(event.targetOrgId)) {
       return true;
     }

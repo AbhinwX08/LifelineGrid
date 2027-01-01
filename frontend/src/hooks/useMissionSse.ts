@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clientEnv } from '../config/env';
 import { useOptionalAuth } from '../context/AuthContext';
+import { appendWorkspaceQueryParam } from '../utils/active-workspace-scope';
 import {
   subscribeMissionSse,
   type SseConnectionState,
@@ -11,10 +12,9 @@ export type { SseConnectionState, SseMissionEvent };
 
 function resolveSseUrl(missionId: string): string {
   const path = `/missions/${encodeURIComponent(missionId)}/stream`;
-  if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
-    return `/api/v1${path}`;
-  }
-  return `${clientEnv.apiBaseUrl}${path}`;
+  const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
+  const base = !configuredBase ? `/api/v1${path}` : `${clientEnv.apiBaseUrl}${path}`;
+  return appendWorkspaceQueryParam(base);
 }
 
 /**

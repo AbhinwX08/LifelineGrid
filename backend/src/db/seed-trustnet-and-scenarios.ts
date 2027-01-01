@@ -21,17 +21,18 @@ export async function seedTrustnetAndScenarios(tx: DatabaseClient): Promise<void
   }
 
   const sources = [
-    ['SRC-CREW-APP', 'Crew Mobile Check-In [DEMO]', 'CREW_APP', 'PRIMARY'],
-    ['SRC-OPS-PORTAL', 'Operator Dispatch Portal [DEMO]', 'OPERATOR_PORTAL', 'SECONDARY'],
-    ['SRC-HOSP-PORTAL', 'Hospital Operations Desk [DEMO]', 'HOSPITAL_PORTAL', 'PRIMARY'],
-    ['SRC-INSPECTOR', 'Field Compliance Inspector [DEMO]', 'INSPECTOR', 'PRIMARY'],
-    ['SRC-DOC-REG', 'Demo Compliance Registry', 'DOCUMENT_REGISTRY', 'PRIMARY'],
+    ['SRC-CREW-APP', 'Crew Mobile Check-In [SIMULATED DEMO]', 'CREW_APP', 'PRIMARY'],
+    ['SRC-OPS-PORTAL', 'Operator Dispatch Portal [SIMULATED DEMO]', 'OPERATOR_PORTAL', 'SECONDARY'],
+    ['SRC-HOSP-PORTAL', 'Hospital Operations Desk [SIMULATED DEMO]', 'HOSPITAL_PORTAL', 'PRIMARY'],
+    ['SRC-INSPECTOR', 'Field Compliance Inspector [SIMULATED DEMO]', 'INSPECTOR', 'PRIMARY'],
+    ['SRC-DOC-REG', 'Simulated Compliance Registry (Not Real Authority)', 'DOCUMENT_REGISTRY', 'PRIMARY'],
   ] as const;
 
   for (const [code, name, kind, tier] of sources) {
     await tx.query(
       `INSERT INTO verification_sources (id, code, source_name, source_kind, trust_tier, is_active)
-       VALUES ($1, $2, $3, $4, $5, TRUE) ON CONFLICT (code) DO NOTHING`,
+       VALUES ($1, $2, $3, $4, $5, TRUE)
+       ON CONFLICT (code) DO UPDATE SET source_name = EXCLUDED.source_name`,
       [deterministicUuid(`vsrc:${code}`), code, name, kind, tier]
     );
   }
@@ -67,28 +68,28 @@ export async function seedTrustnetAndScenarios(tx: DatabaseClient): Promise<void
   // 12+ TRUSTNET Resource Evidence Records covering ALL 5 states
   const evidenceRows = [
     // AMB-A1: failed equipment + suspended/out of service
-    ['ev:a1:equip', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambA1, 'EQUIPMENT_CHECKLIST', 'SRC-CREW-APP', SEED_IDS.userCrewA1, 'SUSPENDED_OUT_OF_SERVICE', -30, 690, 'Defibrillator failed check; unit suspended from dispatch.'],
-    ['ev:a1:doc', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambA1, 'VEHICLE_DOCUMENT', 'SRC-DOC-REG', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -1440, 41760, 'Demo vehicle documents valid.'],
+    ['ev:a1:equip', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambA1, 'EQUIPMENT_CHECKLIST', 'SRC-CREW-APP', SEED_IDS.userCrewA1, 'SUSPENDED_OUT_OF_SERVICE', -30, 690, '[SIMULATED DEMO] Defibrillator failed check; unit suspended from dispatch.'],
+    ['ev:a1:doc', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambA1, 'VEHICLE_DOCUMENT', 'SRC-DOC-REG', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -1440, 41760, '[SIMULATED DEMO] Vehicle document fixture valid (not real registry).'],
     // AMB-B2: STALE crew duty confirmation
-    ['ev:b2:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambB2, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewB2, 'STALE', -180, -120, 'Crew duty confirmation exceeded 60-minute freshness policy.'],
-    ['ev:b2:doc', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambB2, 'VEHICLE_DOCUMENT', 'SRC-DOC-REG', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -2880, 40320, 'Vehicle permit current.'],
+    ['ev:b2:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambB2, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewB2, 'STALE', -180, -120, '[SIMULATED DEMO] Crew duty confirmation exceeded 60-minute freshness policy.'],
+    ['ev:b2:doc', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambB2, 'VEHICLE_DOCUMENT', 'SRC-DOC-REG', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -2880, 40320, '[SIMULATED DEMO] Vehicle permit fixture current (not real registry).'],
     // AMB-C3: fully verified current (Scenario 1 winner)
-    ['ev:c3:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewC3, 'VERIFIED_CURRENT', -20, 40, 'Crew lead confirmed on duty.'],
-    ['ev:c3:equip', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'EQUIPMENT_CHECKLIST', 'SRC-CREW-APP', SEED_IDS.userCrewC3, 'VERIFIED_CURRENT', -40, 680, 'All ALS equipment passed check.'],
-    ['ev:c3:ready', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'VEHICLE_READINESS', 'SRC-OPS-PORTAL', SEED_IDS.userDispatcher, 'VERIFIED_CURRENT', -35, 205, 'Fuel & vehicle inspection ready.'],
+    ['ev:c3:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewC3, 'VERIFIED_CURRENT', -20, 40, '[SIMULATED DEMO] Crew lead shift fixture on duty (not live verification).'],
+    ['ev:c3:equip', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'EQUIPMENT_CHECKLIST', 'SRC-CREW-APP', SEED_IDS.userCrewC3, 'VERIFIED_CURRENT', -40, 680, '[SIMULATED DEMO] ALS equipment checklist fixture passed.'],
+    ['ev:c3:ready', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC3, 'VEHICLE_READINESS', 'SRC-OPS-PORTAL', SEED_IDS.userDispatcher, 'VERIFIED_CURRENT', -35, 205, '[SIMULATED DEMO] Fuel & vehicle inspection fixture ready.'],
     // AMB-C4: verified current (Scenario 2)
-    ['ev:c4:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC4, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewC4, 'VERIFIED_CURRENT', -25, 35, 'ICU crew confirmed active.'],
+    ['ev:c4:crew', SEED_IDS.orgOpMetro, 'AMBULANCE', SEED_IDS.ambC4, 'CREW_DUTY', 'SRC-CREW-APP', SEED_IDS.userCrewC4, 'VERIFIED_CURRENT', -25, 35, '[SIMULATED DEMO] ICU crew shift fixture active (not live verification).'],
     // AMB-H1: REPORTED (not independently verified)
-    ['ev:h1:ready', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH1, 'VEHICLE_READINESS', 'SRC-OPS-PORTAL', SEED_IDS.userOpHorizonMgr, 'REPORTED', -50, 190, 'Operator self-reported unit ready; pending verification.'],
+    ['ev:h1:ready', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH1, 'VEHICLE_READINESS', 'SRC-OPS-PORTAL', SEED_IDS.userOpHorizonMgr, 'REPORTED', -50, 190, '[SIMULATED DEMO] Operator self-reported unit ready; pending verification.'],
     // AMB-H2: SUSPENDED_OUT_OF_SERVICE
-    ['ev:h2:doc', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH2, 'VEHICLE_DOCUMENT', 'SRC-INSPECTOR', SEED_IDS.userAdmin, 'SUSPENDED_OUT_OF_SERVICE', -720, -10, 'Compliance permit review pending; vehicle suspended.'],
+    ['ev:h2:doc', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH2, 'VEHICLE_DOCUMENT', 'SRC-INSPECTOR', SEED_IDS.userAdmin, 'SUSPENDED_OUT_OF_SERVICE', -720, -10, '[SIMULATED DEMO] Compliance permit review pending; vehicle suspended.'],
     // AMB-H3: UNKNOWN
-    ['ev:h3:equip', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH3, 'EQUIPMENT_CHECKLIST', 'SRC-OPS-PORTAL', SEED_IDS.userOpHorizonMgr, 'UNKNOWN', null, null, 'No equipment checklist submitted for current shift.'],
+    ['ev:h3:equip', SEED_IDS.orgOpHorizon, 'AMBULANCE', SEED_IDS.ambH3, 'EQUIPMENT_CHECKLIST', 'SRC-OPS-PORTAL', SEED_IDS.userOpHorizonMgr, 'UNKNOWN', null, null, '[SIMULATED DEMO] No equipment checklist submitted for current shift.'],
     // Hospitals capability & availability evidence
-    ['ev:hosp-ng:avail', SEED_IDS.orgHospNorthgate, 'HOSPITAL', SEED_IDS.hospNorthgate, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', SEED_IDS.userHospNorthgate, 'VERIFIED_CURRENT', -10, 20, 'Critical care beds reported full (0 ICU slots).'],
-    ['ev:hosp-rv:cap', SEED_IDS.orgHospRiverview, 'HOSPITAL', SEED_IDS.hospRiverview, 'HOSPITAL_CAPABILITY', 'SRC-INSPECTOR', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -720, 9360, 'Tertiary & Critical Care capabilities verified.'],
-    ['ev:hosp-rv:avail', SEED_IDS.orgHospRiverview, 'HOSPITAL', SEED_IDS.hospRiverview, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', SEED_IDS.userHospRiverview, 'VERIFIED_CURRENT', -8, 22, '5 critical care beds observed open at reference clock.'],
-    ['ev:hosp-oak:avail', SEED_IDS.orgHospOakridge, 'HOSPITAL', SEED_IDS.hospOakridge, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', null, 'STALE', -120, -90, 'Clinic availability observation expired (>30m policy).'],
+    ['ev:hosp-ng:avail', SEED_IDS.orgHospNorthgate, 'HOSPITAL', SEED_IDS.hospNorthgate, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', SEED_IDS.userHospNorthgate, 'VERIFIED_CURRENT', -10, 20, '[SIMULATED DEMO] Critical care beds fixture full (0 ICU slots; not live HMIS).'],
+    ['ev:hosp-rv:cap', SEED_IDS.orgHospRiverview, 'HOSPITAL', SEED_IDS.hospRiverview, 'HOSPITAL_CAPABILITY', 'SRC-INSPECTOR', SEED_IDS.userAdmin, 'VERIFIED_CURRENT', -720, 9360, '[SIMULATED DEMO] Tertiary & Critical Care capability fixture (not real authority).'],
+    ['ev:hosp-rv:avail', SEED_IDS.orgHospRiverview, 'HOSPITAL', SEED_IDS.hospRiverview, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', SEED_IDS.userHospRiverview, 'VERIFIED_CURRENT', -8, 22, '[SIMULATED DEMO] 5 critical care beds fixture open (not live HMIS).'],
+    ['ev:hosp-oak:avail', SEED_IDS.orgHospOakridge, 'HOSPITAL', SEED_IDS.hospOakridge, 'FACILITY_AVAILABILITY', 'SRC-HOSP-PORTAL', null, 'STALE', -120, -90, '[SIMULATED DEMO] Clinic availability observation expired (>30m policy).'],
   ] as const;
 
   for (const [key, orgId, rKind, rId, etCode, srcCode, verifier, state, verifiedOff, expiresOff, summary] of evidenceRows) {
@@ -99,7 +100,10 @@ export async function seedTrustnetAndScenarios(tx: DatabaseClient): Promise<void
          verification_source_id, policy_id, assertion_summary, verification_state,
          verified_by_user_id, verified_at, expires_at, review_due_at, audit_reference, created_at
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14,$15)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO UPDATE SET
+         assertion_summary = EXCLUDED.assertion_summary
+       WHERE resource_evidence.tenant_id = $2
+         AND resource_evidence.audit_reference LIKE 'AUDIT-EV:%'`,
       [
         evId,
         SEED_IDS.tenantDemo,

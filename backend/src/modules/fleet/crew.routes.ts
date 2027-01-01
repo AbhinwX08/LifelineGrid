@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import { getAmbulanceMaintenanceHistory } from './ambulance-maintenance.service.js';
+import {
+  assertCrewAuthorizedForAmbulance,
+  getAuthorizedCrewAmbulanceCodes,
+} from './relay-fleet.service.js';
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
@@ -25,6 +29,7 @@ async function requireDb(): Promise<DatabaseClient> {
 const CrewMissionNoteSchema = z.object({
   body: z.string().trim().min(3, 'Message must be at least 3 characters.').max(1500),
   kind: z.enum(['CONTROL_MESSAGE', 'SUPPORT_REQUEST', 'HANDOVER_NOTE']).default('CONTROL_MESSAGE'),
+  ambulanceId: z.string().trim().min(1).max(64).optional(),
 });
 
 interface CrewContextRow {
@@ -36,6 +41,7 @@ interface CrewContextRow {
   operator_id: string;
   operator_name: string;
   organization_id: string;
+  organization_name: string | null;
   crew_id: string | null;
   crew_code: string | null;
   shift_label: string | null;
@@ -53,8 +59,15 @@ interface CrewContextRow {
 async function resolveCrewContext(
   db: DatabaseClient,
   tenantId: string,
-  userId: string
+  userId: string,
+  targetAmbulanceId?: string
 ): Promise<CrewContextRow | null> {
+  const params: unknown[] = [tenantId, userId];
+  let ambulanceFilter = '';
+  if (targetAmbulanceId) {
+    params.push(targetAmbulanceId);
+    ambulanceFilter = `AND ac.is_active = TRUE AND ac.ambulance_id = $3`;
+  }
   const res = await db.query<CrewContextRow>(
     `SELECT
        cm.id AS crew_member_id,
@@ -65,6 +78,7 @@ async function resolveCrewContext(
        ao.id AS operator_id,
        ao.operator_name,
        ao.organization_id,
+       o.name AS organization_name,
        ac.id AS crew_id,
        ac.crew_code,
        ac.shift_label,
@@ -79,15 +93,17 @@ async function resolveCrewContext(
        az.name AS zone_name
      FROM crew_members cm
      JOIN ambulance_operators ao ON ao.id = cm.operator_id
+     LEFT JOIN organizations o ON o.id = ao.organization_id
      LEFT JOIN ambulance_crews ac ON ac.id = cm.crew_id
      LEFT JOIN ambulances a ON a.id = ac.ambulance_id AND a.tenant_id = $1
      LEFT JOIN ambulance_types at ON at.id = a.ambulance_type_id
      LEFT JOIN ambulance_service_zones az ON az.id = a.service_zone_id
      WHERE cm.user_id = $2
        AND ao.tenant_id = $1
+       ${ambulanceFilter}
      ORDER BY ac.is_active DESC NULLS LAST, cm.created_at DESC
      LIMIT 1`,
-    [tenantId, userId]
+    params
   );
   return res.rows[0] ?? null;
 }
@@ -95,11 +111,15 @@ async function resolveCrewContext(
 export const fleetCrewRouter = Router();
 fleetCrewRouter.use(requireAuth, requireRoles('AMBULANCE_CREW'));
 
-// GET /api/v1/fleet/me/workspace — strictly scoped to logged-in crew member's unit & assigned mission
-fleetCrewRouter.get('/me/workspace', async (_req, res) => {
-  const db = await requireDb();
-  const principal = getPrincipal(res)!;
-  const ctx = await resolveCrewContext(db, principal.tenantId, principal.userId);
+async function buildCrewWorkspacePayload(
+  db: DatabaseClient,
+  principal: NonNullable<ReturnType<typeof getPrincipal>>,
+  targetAmbulanceId?: string
+) {
+  const [ctx, authorizedVehicles] = await Promise.all([
+    resolveCrewContext(db, principal.tenantId, principal.userId, targetAmbulanceId),
+    getAuthorizedCrewAmbulanceCodes(db, principal.tenantId, principal.userId),
+  ]);
 
   const [teamRes, shiftRes, passportRes, issuesRes, latestLocRes, missionsRes, notifRes] =
     await Promise.all([
@@ -165,6 +185,7 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
             updated_at: string;
             created_at: string;
             assignment_status: string;
+            decline_note: string | null;
             category_name: string | null;
             reported_severity: string | null;
             zone_name: string | null;
@@ -200,6 +221,7 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
                cm.updated_at,
                cm.created_at,
                aa.assignment_status,
+               aa.decline_note,
                ic.display_name AS category_name,
                er.reported_severity,
                az.name AS zone_name,
@@ -249,7 +271,12 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
              WHERE aa.ambulance_id = $1
                AND cm.tenant_id = $2
              ORDER BY
-               CASE WHEN cm.current_state IN ('CLOSED','CANCELLED','MISSION_COMPLETED','MISSION_CANCELLED') THEN 1 ELSE 0 END,
+               CASE
+                 WHEN aa.assignment_status IN ('OFFERED','ACCEPTED','EN_ROUTE_TO_PICKUP','AT_PICKUP','TRANSPORTING','AT_HOSPITAL')
+                  AND cm.current_state NOT IN ('CLOSED','CANCELLED','MISSION_COMPLETED','MISSION_CANCELLED','ESCALATED_NO_ELIGIBLE_RESOURCE','NO_ELIGIBLE_RESOURCE')
+                 THEN 0
+                 ELSE 1
+               END,
                cm.updated_at DESC
              LIMIT 10`,
             [ctx.ambulance_id, principal.tenantId]
@@ -266,12 +293,28 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
       ),
     ]);
 
+  const ACTIVE_ASSIGNMENT_STATUSES = new Set([
+    'OFFERED',
+    'ACCEPTED',
+    'EN_ROUTE_TO_PICKUP',
+    'AT_PICKUP',
+    'TRANSPORTING',
+    'AT_HOSPITAL',
+  ]);
+  const INACTIVE_MISSION_STATES = new Set([
+    'CLOSED',
+    'CANCELLED',
+    'MISSION_COMPLETED',
+    'MISSION_CANCELLED',
+    'ESCALATED_NO_ELIGIBLE_RESOURCE',
+    'NO_ELIGIBLE_RESOURCE',
+  ]);
   const mappedMissions = missionsRes.rows.map((m) => ({
     ...m,
     canonicalStage: toCanonicalStage(m.current_state),
-    isActive: !['CLOSED', 'CANCELLED', 'MISSION_COMPLETED', 'MISSION_CANCELLED'].includes(
-      m.current_state
-    ),
+    isActive:
+      ACTIVE_ASSIGNMENT_STATUSES.has(m.assignment_status) &&
+      !INACTIVE_MISSION_STATES.has(m.current_state),
   }));
 
   const activeMission = mappedMissions.find((m) => m.isActive) ?? mappedMissions[0] ?? null;
@@ -326,26 +369,33 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
     handover = hoRes.rows[0] ?? null;
   }
 
-  sendSuccess(res, 200, {
+  return {
     capturedAt: new Date().toISOString(),
+    authorizedVehicles,
     crew: ctx
       ? {
           crewMemberId: ctx.crew_member_id,
           displayName: ctx.display_name,
+          email: principal.email,
           certificationRole: ctx.certification_role,
           credentialReference: ctx.credential_reference,
           memberStatus: ctx.member_status,
           operatorName: ctx.operator_name,
+          organizationId: ctx.organization_id,
+          organizationName: ctx.organization_name ?? ctx.operator_name,
           crewCode: ctx.crew_code,
           shiftLabel: ctx.shift_label,
         }
       : {
           crewMemberId: null,
           displayName: principal.displayName,
+          email: principal.email,
           certificationRole: 'AMBULANCE_CREW',
           credentialReference: null,
           memberStatus: 'ACTIVE',
           operatorName: principal.memberships[0]?.organizationName ?? 'Ambulance Operator',
+          organizationId: principal.organizationId ?? null,
+          organizationName: principal.memberships[0]?.organizationName ?? 'Ambulance Operator',
           crewCode: null,
           shiftLabel: null,
         },
@@ -388,6 +438,7 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
           isActive: activeMission.isActive,
           versionNumber: activeMission.version_number,
           assignmentStatus: activeMission.assignment_status,
+          declineNote: activeMission.decline_note ?? null,
           jurisdictionCode: activeMission.jurisdiction_code,
           categoryName: activeMission.category_name,
           reportedSeverity: activeMission.reported_severity,
@@ -450,7 +501,30 @@ fleetCrewRouter.get('/me/workspace', async (_req, res) => {
       externalMessagingConfigured: false,
       map3dEnabled: false,
     },
-  });
+  };
+}
+
+// GET /api/v1/fleet/me/workspace — strictly scoped to logged-in crew member's unit & assigned mission
+fleetCrewRouter.get('/me/workspace', async (_req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const payload = await buildCrewWorkspacePayload(db, principal);
+  sendSuccess(res, 200, payload);
+});
+
+// GET /api/v1/fleet/ambulances/:ambulanceId/workspace — strict vehicle-bound crew workspace
+fleetCrewRouter.get('/ambulances/:ambulanceId/workspace', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const ambulanceParam = String(req.params['ambulanceId'] ?? '');
+  const bound = await assertCrewAuthorizedForAmbulance(
+    db,
+    principal.tenantId,
+    principal.userId,
+    ambulanceParam
+  );
+  const payload = await buildCrewWorkspacePayload(db, principal, bound.ambulanceId);
+  sendSuccess(res, 200, payload);
 });
 
 // POST /api/v1/fleet/me/missions/:missionId/notes — append-only care-team message / support request
@@ -462,6 +536,15 @@ fleetCrewRouter.post(
     const db = await requireDb();
     const principal = getPrincipal(res)!;
     const missionId = String(req.params['missionId'] ?? '');
+
+    if (req.body.ambulanceId) {
+      await assertCrewAuthorizedForAmbulance(
+        db,
+        principal.tenantId,
+        principal.userId,
+        req.body.ambulanceId
+      );
+    }
 
     // Verify crew member is genuinely assigned to this mission in the same tenant
     const authCheck = await db.query<{ id: string }>(
@@ -554,6 +637,26 @@ fleetCrewRouter.get('/me/maintenance', async (req, res) => {
   const limit = Number(req.query['limit'] ?? 50);
   const offset = Number(req.query['offset'] ?? 0);
   const data = await getAmbulanceMaintenanceHistory(db, principal.tenantId, ambulanceId, {
+    limit: Number.isFinite(limit) ? limit : 50,
+    offset: Number.isFinite(offset) ? offset : 0,
+  });
+  sendSuccess(res, 200, data);
+});
+
+// GET /api/v1/fleet/ambulances/:ambulanceId/maintenance — strict vehicle-bound maintenance history
+fleetCrewRouter.get('/ambulances/:ambulanceId/maintenance', async (req, res) => {
+  const db = await requireDb();
+  const principal = getPrincipal(res)!;
+  const ambulanceParam = String(req.params['ambulanceId'] ?? '');
+  const bound = await assertCrewAuthorizedForAmbulance(
+    db,
+    principal.tenantId,
+    principal.userId,
+    ambulanceParam
+  );
+  const limit = Number(req.query['limit'] ?? 50);
+  const offset = Number(req.query['offset'] ?? 0);
+  const data = await getAmbulanceMaintenanceHistory(db, principal.tenantId, bound.ambulanceId, {
     limit: Number.isFinite(limit) ? limit : 50,
     offset: Number.isFinite(offset) ? offset : 0,
   });

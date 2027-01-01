@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { fetchReadiness } from '../../services/health.service';
+import { useApiConnectivity } from '../../hooks/useApiConnectivity';
 import { LifelineLogo } from '../brand/LifelineLogo';
 import { BottomNavBar } from '../ui/bottom-nav-bar';
 import {
@@ -26,22 +26,9 @@ export function PublicHeader() {
     const initial = hash.replace(/^#/, '');
     return isValidPublicSectionId(initial) ? initial : 'home';
   });
-  const [statusLabel, setStatusLabel] = useState<'Platform Info' | 'API Connected' | 'Degraded'>('Platform Info');
+  const apiConn = useApiConnectivity();
   const clickLockUntilRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchReadiness(controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setStatusLabel(res.database.status === 'connected' ? 'API Connected' : 'Degraded');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatusLabel('Platform Info');
-      });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -158,11 +145,21 @@ export function PublicHeader() {
   );
 
   const statusTone =
-    statusLabel === 'API Connected'
+    apiConn.state === 'connected'
       ? 'border-[#236a57] bg-[#10352f] text-[#85e9c2]'
-      : statusLabel === 'Degraded'
+      : apiConn.state === 'degraded'
         ? 'border-[#9a5700]/60 bg-[#3a2408] text-[#ffd38f]'
-        : 'border-[#263b52] bg-[#101e30] text-[#bdccda]';
+        : apiConn.state === 'unavailable'
+          ? 'border-[#ff4d61]/55 bg-[#2a1219] text-[#ff9aa6]'
+          : 'border-[#263b52] bg-[#101e30] text-[#bdccda]';
+  const dotTone =
+    apiConn.state === 'connected'
+      ? 'bg-[#48d6a0] shadow-[0_0_8px_rgba(72,214,160,0.8)]'
+      : apiConn.state === 'degraded'
+        ? 'bg-[#ffb547]'
+        : apiConn.state === 'unavailable'
+          ? 'bg-[#ff4d61]'
+          : 'bg-[#91a5b8] animate-pulse';
 
   return (
     <>
@@ -209,20 +206,29 @@ export function PublicHeader() {
             />
           </div>
 
-          {/* Right: real status + Get Started CTA */}
-          <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
-            <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold xl:px-3 xl:text-xs sm:inline-flex ${statusTone}`}>
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  statusLabel === 'API Connected'
-                    ? 'bg-[#48d6a0] shadow-[0_0_8px_rgba(72,214,160,0.8)]'
-                    : statusLabel === 'Degraded'
-                      ? 'bg-[#ffb547]'
-                      : 'bg-[#91a5b8]'
-                }`}
-                aria-hidden="true"
-              />
-              <span>{statusLabel}</span>
+          {/* Right: live API connectivity indicator + Get Started CTA */}
+          <div className="flex shrink-0 items-center gap-2 xl:gap-3">
+            <button
+              type="button"
+              onClick={apiConn.recheck}
+              title={`${apiConn.detail} Click to re-check.`}
+              aria-label={`${apiConn.label}. ${apiConn.detail}`}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-bold transition-colors sm:px-2.5 sm:text-[11px] xl:px-3 xl:text-xs ${statusTone}`}
+            >
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`} aria-hidden="true" />
+              <span className="max-sm:sr-only">{apiConn.label}</span>
+              <span className="sm:hidden" aria-hidden="true">
+                {apiConn.state === 'connected'
+                  ? 'API'
+                  : apiConn.state === 'degraded'
+                    ? 'Deg'
+                    : apiConn.state === 'unavailable'
+                      ? 'Off'
+                      : '…'}
+              </span>
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {apiConn.announcement}
             </span>
 
             <Link

@@ -21,7 +21,7 @@ const GREETING_RE =
   /^(?:hi|hello|hey|namaste|sat\s*sri\s*akal|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|ok|okay)[!.\s]*$/i;
 
 const DETAIL_RE =
-  /\b(?:more\s+detail(?:s|ed)?|explain\s+(?:further|in\s+detail|more|deeply)|step[\s-]by[\s-]step|elaborate|full\s+explanation|how\s+does\s+(?:it|that)\s+work\s+in\s+detail)\b/i;
+  /\b(?:more\s+detail(?:s|ed)?|explain\s+(?:further|in\s+detail|more|deeply)|walk\s+me\s+through|step[\s-]by[\s-]step|elaborate|full\s+explanation|how\s+does\s+(?:it|that)\s+work\s+in\s+detail)\b/i;
 
 const CONCISE_RE =
   /\b(?:brief(?:ly)?|short(?:ly)?|tldr|tl;dr|quick\s+summary|in\s+one\s+(?:line|sentence)|simply|plain\s+terms?)\b/i;

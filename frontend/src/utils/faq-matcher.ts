@@ -2,12 +2,20 @@ import { LIFELINE_FAQ_ENTRIES, type FaqEntry } from '../data/faq.data';
 
 export type FaqMatchResult =
   | { kind: 'MATCH'; entry: FaqEntry; followUp?: FaqEntry }
+  | { kind: 'GREETING'; message: string }
   | { kind: 'AMBIGUOUS'; candidates: FaqEntry[]; message: string }
   | { kind: 'SAFETY_MEDICAL'; message: string }
   | { kind: 'SAFETY_ACTION_REFUSED'; message: string }
   | { kind: 'SAFETY_PRIVACY_REFUSED'; message: string }
   | { kind: 'EMPTY'; message: string }
   | { kind: 'FALLBACK'; message: string };
+
+export const FAQ_GREETING_MESSAGE =
+  'Hello! I can answer basic questions about LifelineGrid’s documented features, workflows, Care Mission IDs, and limitations. What would you like to know? (For real emergencies, call 112 or 108.)';
+
+const GREETING_PATTERNS = [
+  /^(hi|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks|thank\s+you|ok|okay)[!.\s]*$/i,
+];
 
 export const FAQ_FALLBACK_MESSAGE =
   'I can currently answer basic questions about LifelineGrid’s documented features and workflows. Please try asking about emergency requests, ambulance coordination, hospital referrals, Care Mission IDs, offline support, or project limitations.';
@@ -86,6 +94,11 @@ export function matchFaqQuestion(
   }
   if (PRIVACY_PATTERNS.some((re) => re.test(bounded))) {
     return { kind: 'SAFETY_PRIVACY_REFUSED', message: FAQ_PRIVACY_REFUSED_MESSAGE };
+  }
+
+  // 1b. Friendly greeting handling (never fall back to an error-like message for "Hi" / "Hello")
+  if (GREETING_PATTERNS.some((re) => re.test(trimmed))) {
+    return { kind: 'GREETING', message: FAQ_GREETING_MESSAGE };
   }
 
   // 2. Exact question or exact variation match

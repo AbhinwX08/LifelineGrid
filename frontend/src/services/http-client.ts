@@ -1,5 +1,6 @@
 import { clientEnv } from '../config/env';
 import type { ApiErrorEnvelope, ApiSuccessEnvelope } from '../types/api';
+import { detectRouteWorkspace, readScopedCsrfToken } from '../utils/active-workspace-scope';
 
 export class ApiClientError extends Error {
   public readonly statusCode: number;
@@ -11,12 +12,6 @@ export class ApiClientError extends Error {
     this.statusCode = statusCode;
     this.code = code;
   }
-}
-
-function readCookie(name: string): string | null {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
-  return match && match[1] ? decodeURIComponent(match[1]) : null;
 }
 
 function resolveApiUrl(path: string): string {
@@ -85,8 +80,12 @@ function buildRequestHeaders(
   if (hasJsonBody) {
     headers['Content-Type'] = 'application/json';
   }
+  const activeWs = detectRouteWorkspace();
+  if (activeWs) {
+    headers['X-Lifeline-Workspace'] = activeWs;
+  }
   if (method !== 'GET') {
-    const csrf = readCookie('lg_csrf');
+    const csrf = readScopedCsrfToken(activeWs);
     if (csrf) {
       headers['X-CSRF-Token'] = csrf;
     }

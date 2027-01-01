@@ -132,7 +132,13 @@ export function OneTapShiftCheckInCard() {
               <p className="text-lg font-bold text-white">
                 Is {shift.vehicle_code} stocked and ready?
               </p>
-              {shift.passport_status ? <TrustnetStatusBadge status={shift.passport_status} /> : null}
+              {shift.passport_status ? (
+                <TrustnetStatusBadge
+                  status={shift.passport_status}
+                  sourceChannel="SIMULATION"
+                  isSimulated
+                />
+              ) : null}
             </div>
             <p className="mt-1 text-xs text-[var(--color-ink-inverse-muted)]">
               Crew acknowledgement verifies shift readiness only — it does not replace independent

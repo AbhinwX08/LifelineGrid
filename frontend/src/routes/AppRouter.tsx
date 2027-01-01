@@ -1,10 +1,11 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { LoadingState } from '../components/ui/LoadingState';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { LandingPage } from '../pages/LandingPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { resolveRouteDocumentTitle } from '../utils/route-title';
 import {
   AccessDeniedPage,
   PendingApprovalPage,
@@ -39,11 +40,25 @@ const DispatcherDashboardPage = lazy(() =>
 const HospitalDashboardPage = lazy(() =>
   import('../pages/HospitalDashboardPage').then((m) => ({ default: m.HospitalDashboardPage }))
 );
+const HospitalDirectoryPage = lazy(() =>
+  import('../pages/HospitalDirectoryPage').then((m) => ({ default: m.HospitalDirectoryPage }))
+);
+const HospitalFacilitySignupPage = lazy(() =>
+  import('../pages/HospitalFacilitySignupPage').then((m) => ({
+    default: m.HospitalFacilitySignupPage,
+  }))
+);
 const ClinicianDashboardPage = lazy(() =>
   import('../pages/ClinicianDashboardPage').then((m) => ({ default: m.ClinicianDashboardPage }))
 );
 const AmbulanceDashboardPage = lazy(() =>
   import('../pages/AmbulanceDashboardPage').then((m) => ({ default: m.AmbulanceDashboardPage }))
+);
+const RelayFleetSelectionPage = lazy(() =>
+  import('../pages/RelayFleetSelectionPage').then((m) => ({ default: m.RelayFleetSelectionPage }))
+);
+const RelayCrewSignupPage = lazy(() =>
+  import('../pages/RelayCrewSignupPage').then((m) => ({ default: m.RelayCrewSignupPage }))
 );
 const AdminDashboardPage = lazy(() =>
   import('../pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
@@ -57,9 +72,18 @@ function RouteFallback() {
   );
 }
 
+function RouteTitleSync() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    document.title = resolveRouteDocumentTitle(pathname, search);
+  }, [pathname, search]);
+  return null;
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <RouteTitleSync />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route element={<PublicLayout />}>
@@ -83,6 +107,30 @@ export function AppRouter() {
             />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
+
+          {/* Phase 2 RELAY dynamic fleet selection & vehicle-specific crew sign-in */}
+          <Route path="/relay/fleet" element={<RelayFleetSelectionPage />} />
+          <Route path="/relay/signup/:ambulanceId" element={<RelayCrewSignupPage />} />
+          <Route
+            path="/relay/ambulance/:ambulanceId/*"
+            element={
+              <ProtectedRoute requiredWorkspace="AMBULANCE">
+                <AmbulanceDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* HAVEN Multi-Hospital Directory, Facility Sign-In & Facility-Specific Workspaces */}
+          <Route path="/hospital/directory" element={<HospitalDirectoryPage />} />
+          <Route path="/hospital/signup/:facilityCode" element={<HospitalFacilitySignupPage />} />
+          <Route
+            path="/hospital/:facilityCode/*"
+            element={
+              <ProtectedRoute requiredWorkspace="HOSPITAL">
+                <HospitalDashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Six independent, server-authorized operational workspaces */}
           <Route

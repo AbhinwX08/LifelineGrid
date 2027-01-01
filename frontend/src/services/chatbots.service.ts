@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost } from './http-client';
+import { detectRouteWorkspace, readScopedCsrfToken } from '../utils/active-workspace-scope';
 
 export type AssistantId =
   | 'AST_PATIENT'
@@ -154,11 +155,6 @@ export interface StoredConversationMessage {
   createdAt: string;
 }
 
-function readCsrfCookie(): string | null {
-  const match = document.cookie.match(/(?:^|; )lg_csrf=([^;]*)/);
-  return match && match[1] ? decodeURIComponent(match[1]) : null;
-}
-
 export async function fetchMyAssistantApi(signal?: AbortSignal): Promise<MyAssistantPayload> {
   const res = await apiGet<MyAssistantPayload>('/chatbots/me', signal);
   return res.data;
@@ -235,7 +231,9 @@ export async function streamAssistantApi(
     'Content-Type': 'application/json',
     Accept: 'text/event-stream',
   };
-  const csrf = readCsrfCookie();
+  const activeWs = detectRouteWorkspace();
+  if (activeWs) headers['X-Lifeline-Workspace'] = activeWs;
+  const csrf = readScopedCsrfToken(activeWs);
   if (csrf) headers['X-CSRF-Token'] = csrf;
 
   const response = await fetch(`${base}/chatbots/${assistantId}/stream`, {
@@ -247,12 +245,19 @@ export async function streamAssistantApi(
   });
 
   if (!response.ok) {
-    let errMsg = `Assistant request failed (HTTP ${response.status}).`;
+    let errMsg =
+      response.status === 429
+        ? 'Too many requests right now. Please wait a few seconds and retry.'
+        : `Assistant request failed (HTTP ${response.status}).`;
     try {
-      const json = (await response.json()) as { error?: { message?: string } };
-      if (json.error?.message) errMsg = json.error.message;
+      const rawText = await response.text();
+      if (rawText) {
+        const json = JSON.parse(rawText) as { error?: { message?: string }; message?: string };
+        if (json.error?.message) errMsg = json.error.message;
+        else if (typeof json.message === 'string' && json.message.trim()) errMsg = json.message;
+      }
     } catch {
-      // Keep fallback status message
+      // Keep status-aware fallback message when response body is plain text (e.g., proxy 429/502)
     }
     throw new Error(errMsg);
   }

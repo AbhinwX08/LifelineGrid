@@ -1,14 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ShieldBan } from 'lucide-react';
 import type { RecommendationCandidateItem } from '../../services/allocation.service';
-import { formatIstDateTime } from '../../utils/datetime';
 import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+import { AmbulanceEligibilityTable } from './AmbulanceEligibilityTable';
 import {
-  findGatesByCodes,
   getPrimaryExclusion,
   getRowPrimaryStatus,
   getVerificationMeta,
-  humanizeExclusionCode,
   summarizeExcludedCounts,
   type TruthStateFilter,
 } from './excludedPresenter';
@@ -58,10 +56,10 @@ export function ExcludedCandidatesPanel({
         <div>
           <h3 className="flex items-center gap-2 font-display text-sm font-extrabold text-[#eaf7fc]">
             <ShieldBan className="h-4 w-4 text-[#ff6b7d]" aria-hidden="true" />
-            <span>Excluded Candidates — Blocked Before Ranking</span>
+            <span>Edge Case / Failure Testing — Excluded Resources</span>
           </h3>
           <p className="mt-0.5 text-[11px] text-[#89a8ba]">
-            Verification confirms evidence freshness only — verified units remain ineligible when crew, equipment, or operational gates fail.
+            Blocked before ranking during safety checks. Preserved separately from happy-path demo units.
           </p>
         </div>
         <span className="rounded-full border border-[#ff4d61]/35 bg-[#ff4d61]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#ff9aa6]">
@@ -147,26 +145,6 @@ export function ExcludedCandidatesPanel({
                 const verifyMeta = getVerificationMeta(c.readinessFreshnessState);
                 const { primaryLabel, remainingCount } = getPrimaryExclusion(c.exclusionCodes);
 
-                const crewGates = findGatesByCodes(c, [
-                  'CREW_DUTY_READY',
-                  'CREW_SHIFT_INACTIVE',
-                  'CREW_READINESS_STALE',
-                ]);
-                const equipGates = findGatesByCodes(c, [
-                  'REQUIRED_EQUIPMENT',
-                  'EQUIPMENT_NOT_READY',
-                ]);
-                const verifyGates = findGatesByCodes(c, [
-                  'EVIDENCE_FRESHNESS',
-                  'AUTHORIZED_OPERATOR',
-                ]);
-                const opsGates = findGatesByCodes(c, [
-                  'OPERATIONAL_STATE_AVAILABLE',
-                  'VEHICLE_CATEGORY_MATCH',
-                  'RESOURCE_SUSPENDED',
-                  'RESOURCE_ALREADY_ASSIGNED',
-                ]);
-
                 return (
                   <Fragment key={c.candidateId}>
                     <tr className="transition-colors hover:bg-[#082236]">
@@ -229,161 +207,33 @@ export function ExcludedCandidatesPanel({
                     {isOpen ? (
                       <tr id={`excluded-detail-${c.candidateId}`} className="bg-[#051827]">
                         <td colSpan={4} className="p-3.5">
-                          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                            {/* A. Resource Identity */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#7ef2f7]">
-                                A. Resource Identity
-                              </h4>
-                              <dl className="mt-2 space-y-1 text-[11px]">
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-[#7fa0b3]">Unit ID</dt>
-                                  <dd className="font-mono font-semibold text-[#eaf7fc]">{c.vehicleCode}</dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-[#7fa0b3]">Category</dt>
-                                  <dd className="font-mono text-[#eaf7fc]">{c.ambulanceTypeCode}</dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-[#7fa0b3]">Organisation</dt>
-                                  <dd className="truncate text-right text-[#eaf7fc]">{c.operatorName}</dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-[#7fa0b3]">Truth State</dt>
-                                  <dd className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold ${verifyMeta.toneClass}`}>
-                                    {c.readinessFreshnessState}
-                                  </dd>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <dt className="text-[#7fa0b3]">Home Zone</dt>
-                                  <dd className="font-mono text-[#eaf7fc]">{c.homeZoneCode ?? 'Unavailable'}</dd>
-                                </div>
-                              </dl>
-                            </div>
-
-                            {/* B. Eligibility Assessment */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#ff9aa6]">
-                                B. Eligibility Assessment
-                              </h4>
-                              <p className="mt-2 text-[11px] font-semibold text-[#ff9aa6]">
-                                Dispatch eligibility: Ineligible (blocked before ranking)
-                              </p>
-                              <div className="mt-2 flex flex-wrap gap-1">
-                                {c.exclusionCodes.map((code) => (
-                                  <span
-                                    key={code}
-                                    title={humanizeExclusionCode(code)}
-                                    className="rounded border border-[#ff4d61]/35 bg-[#ff4d61]/12 px-1.5 py-0.5 font-mono text-[9.5px] text-[#fca5a5]"
-                                  >
-                                    {code}
-                                  </span>
-                                ))}
+                          <div className="space-y-3">
+                            <div className="grid gap-2 rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
+                              <div>
+                                <p className="text-[10px] text-[#7fa0b3]">Provider</p>
+                                <p className="font-semibold text-[#eaf7fc]">
+                                  {c.operatorName.replace(/\s*\[DEMO\]/gi, '')}
+                                </p>
                               </div>
-                              {c.exclusionReason ? (
-                                <p className="mt-2 text-[10.5px] leading-relaxed text-[#9eb8c7]">
-                                  {c.exclusionReason}
-                                </p>
-                              ) : null}
+                              <div>
+                                <p className="text-[10px] text-[#7fa0b3]">Vehicle Category</p>
+                                <p className="font-mono font-semibold text-[#eaf7fc]">{c.ambulanceTypeCode}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] text-[#7fa0b3]">Home District</p>
+                                <p className="font-mono text-[#eaf7fc]">{c.homeZoneCode ?? 'Unavailable'}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] text-[#7fa0b3]">Verification Status</p>
+                                <p className="font-semibold text-[#eaf7fc]">{verifyMeta.label}</p>
+                              </div>
                             </div>
-
-                            {/* C. Crew Readiness */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#fde68a]">
-                                C. Crew Readiness
-                              </h4>
-                              {crewGates.length === 0 ? (
-                                <p className="mt-2 text-[10.5px] text-[#7fa0b3]">
-                                  No crew readiness gate failure recorded.
-                                </p>
-                              ) : (
-                                <ul className="mt-2 space-y-1.5 text-[10.5px]">
-                                  {crewGates.map((g) => (
-                                    <li key={g.gateCode}>
-                                      <span className={`font-mono font-bold ${g.passed ? 'text-[#7ef2d4]' : 'text-[#fde68a]'}`}>
-                                        {g.passed ? 'PASS' : 'FAIL'} · {g.gateCode}
-                                      </span>
-                                      <p className="text-[#9eb8c7]">{g.detail}</p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-
-                            {/* D. Equipment Readiness */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#fde68a]">
-                                D. Equipment Readiness
-                              </h4>
-                              {equipGates.length === 0 ? (
-                                <p className="mt-2 text-[10.5px] text-[#7fa0b3]">
-                                  No equipment readiness gate failure recorded.
-                                </p>
-                              ) : (
-                                <ul className="mt-2 space-y-1.5 text-[10.5px]">
-                                  {equipGates.map((g) => (
-                                    <li key={g.gateCode}>
-                                      <span className={`font-mono font-bold ${g.passed ? 'text-[#7ef2d4]' : 'text-[#fde68a]'}`}>
-                                        {g.passed ? 'PASS' : 'FAIL'} · {g.gateCode}
-                                      </span>
-                                      <p className="text-[#9eb8c7]">{g.detail}</p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-
-                            {/* E. TRUSTNET Verification */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#7ef2d4]">
-                                E. TRUSTNET Verification
-                              </h4>
-                              <p className="mt-2 text-[10.5px] text-[#9eb8c7]">
-                                Status: <strong className="text-[#eaf7fc]">{verifyMeta.label}</strong> ({c.readinessFreshnessState})
-                              </p>
-                              <p className="mt-0.5 font-mono text-[10px] text-[#7fa0b3]">
-                                Evaluated: {formatIstDateTime(evaluatedAt)}
-                              </p>
-                              {verifyGates.length > 0 ? (
-                                <ul className="mt-2 space-y-1.5 text-[10.5px]">
-                                  {verifyGates.map((g) => (
-                                    <li key={g.gateCode}>
-                                      <span className={`font-mono font-bold ${g.passed ? 'text-[#7ef2d4]' : 'text-[#fde68a]'}`}>
-                                        {g.passed ? 'PASS' : 'FAIL'} · {g.gateCode}
-                                      </span>
-                                      <p className="text-[#9eb8c7]">{g.detail}</p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : null}
-                            </div>
-
-                            {/* F. Operational Availability */}
-                            <div className="rounded-lg border border-[#17445b]/70 bg-[#04121e] p-3">
-                              <h4 className="font-mono text-[10px] font-bold uppercase text-[#7ef2f7]">
-                                F. Operational Availability
-                              </h4>
-                              <p className="mt-2 text-[10.5px] text-[#9eb8c7]">
-                                Cross-district: <strong className="text-[#eaf7fc]">{c.isCrossDistrict ? 'Yes' : 'No'}</strong>
-                                {c.capabilityMatchStatus ? ` · Capability: ${c.capabilityMatchStatus}` : ''}
-                              </p>
-                              {opsGates.length === 0 ? (
-                                <p className="mt-1.5 text-[10.5px] text-[#7fa0b3]">
-                                  No additional operational restriction gate recorded.
-                                </p>
-                              ) : (
-                                <ul className="mt-2 space-y-1.5 text-[10.5px]">
-                                  {opsGates.map((g) => (
-                                    <li key={g.gateCode}>
-                                      <span className={`font-mono font-bold ${g.passed ? 'text-[#7ef2d4]' : 'text-[#ff9aa6]'}`}>
-                                        {g.passed ? 'PASS' : 'FAIL'} · {g.gateCode}
-                                      </span>
-                                      <p className="text-[#9eb8c7]">{g.detail}</p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
+                            <AmbulanceEligibilityTable
+                              candidate={c}
+                              evaluatedAt={evaluatedAt}
+                              theme="dark"
+                              compact
+                            />
                           </div>
                         </td>
                       </tr>

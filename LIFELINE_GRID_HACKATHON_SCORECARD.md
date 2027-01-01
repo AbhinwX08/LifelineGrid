@@ -1,0 +1,14 @@
+# LIFELINE GRID — Internal Hackathon Evaluation Scorecard
+
+> **Disclaimer:** This rubric is an **internal engineering and product estimate**, **NOT** an official hackathon judging rubric or prediction of competition placement. Actual results depend on official criteria, competing submissions, and jury decisions.
+
+| Evaluation Category | Weight | Score (/10) | Weighted (/100) | Evidence Supporting Score | Main Weaknesses | Path to 9.5–10 |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Problem understanding and product value | 15% | **9.0** | **13.50** | Clear emergency coordination framing, eligibility-first dispatch, TRUSTNET truth states, closed-loop referrals | Official problem statement not checked in repo | Tailor demo narrative tightly to official rubric |
+| UI/UX and overall product quality | 15% | **8.4** | **12.60** | `0` Axe violations (`wcag2a/aa/21a/21aa`), `0px` overflow across 5 viewports × 21 routes, 3D directories, polished dashboards | `1,269` unique hex colors; dedicated Dashboard Simplification pass pending | Run visual cleanup pass + consolidate tokens |
+| Backend and technical architecture | 15% | **9.0** | **13.50** | Express 5 + PG 16/PostGIS + Redis 8, `36` up/down migrations, `434` FKs, `98` transactions, outbox + SSE, `0` npm vulns | 13 backend files >1,000 lines; `schema_migrations` row `0035` drift; no OpenAPI | Split large modules, sync row `0035`, generate OpenAPI |
+| Core emergency-response workflows | 20% | **9.1** | **18.20** | Verified 27-stage `MIRA→VECTOR→RELAY→HAVEN→CLARITY→SENTINEL` journey, strict state machine, handover lock (`409`) | External 112/hospital/GPS feeds simulated | Keep live demo fast and scripted cleanly |
+| Integration and data consistency | 15% | **9.0** | **13.50** | Live `CM-2027-SYN-F54B18` matches across PG, Dispatcher, Admin Timeline (`28` events); Command Centre == PG counts; `DEF-P3-INT-01/02` fixed | `/fleet/relay/scores` `49.30 ms` write-on-GET; HAVEN vitals `404` poll noise | Debounce score snapshot writes; handle missing vitals cleanly |
+| Security, reliability, and testing | 10% | **8.8** | **8.80** | `0` secrets, `0` vulns, HS256 JWT + PG session check + CSRF + RBAC + redaction, `80/80` runnable backend + `38/38` frontend tests | 6 PG/Redis-gated tests unrun live; backup/restore drill not executed | Run gated tests in CI Postgres/Redis + backup drill |
+| Demonstration and documentation readiness | 10% | **8.0** | **8.00** | Reproducible demo seed, clear disclosures, 16 audit/validation docs generated | `README.md` counts outdated (`20` vs `36` migrations); 2 older E2E specs stale | Refresh `README.md` & update 2 E2E specs |
+| **TOTAL (Weighted Estimate)** | **100%** | — | **88.1 / 100** | Verified across Parts 1–4 audits & live checks | See `LIFELINE_GRID_FINAL_DEFECT_AND_RISK_REGISTER.md` | Execute Round 2 roadmap |

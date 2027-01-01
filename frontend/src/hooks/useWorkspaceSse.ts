@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clientEnv } from '../config/env';
 import { useOptionalAuth } from '../context/AuthContext';
+import { appendWorkspaceQueryParam } from '../utils/active-workspace-scope';
 import {
   subscribeWorkspaceSse,
   type WorkspaceDomainEvent,
@@ -11,10 +12,8 @@ export type { WorkspaceDomainEvent, WorkspaceSseState };
 
 function resolveWorkspaceEventsUrl(): string {
   const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
-  if (!configuredBase) {
-    return '/api/v1/events/stream';
-  }
-  return `${clientEnv.apiBaseUrl}/events/stream`;
+  const base = !configuredBase ? '/api/v1/events/stream' : `${clientEnv.apiBaseUrl}/events/stream`;
+  return appendWorkspaceQueryParam(base);
 }
 
 /**
@@ -52,8 +51,9 @@ export function useWorkspaceSse(
     }
 
     let active = true;
+    const workspaceType = auth?.user?.activeWorkspace;
     const unsubscribe = subscribeWorkspaceSse(
-      { userId, baseUrl: resolveWorkspaceEventsUrl() },
+      { userId, baseUrl: resolveWorkspaceEventsUrl(), workspaceType },
       {
         onEvent: (event) => {
           if (!active) return;

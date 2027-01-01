@@ -24,15 +24,25 @@ function makeEvent(overrides: Partial<DomainEventEnvelope>): DomainEventEnvelope
 }
 
 describe('Prompt 2 — Six-Dashboard SSE Event Authorization', () => {
-  it('delivers mission.assigned to idle AMBULANCE_CREW in the assigned operator org even before missionId is in authorizedMissionIds', () => {
+  it('blocks MISSION-scoped mission.assigned from idle AMBULANCE_CREW not explicitly assigned to the mission (strict cross-vehicle isolation)', () => {
     const event = makeEvent({});
     expect(
       isEventAuthorizedForRecipient(event, {
         tenantId: 'tenant-1',
-        userId: 'crew-alpha-1',
+        userId: 'crew-alpha-unassigned',
         role: 'AMBULANCE_CREW',
         organizationIds: ['org-ems-alpha'],
-        authorizedMissionIds: new Set(), // Idle crew: missionId === null
+        authorizedMissionIds: new Set(), // Idle / different vehicle in same EMS org
+      })
+    ).toBe(false);
+
+    expect(
+      isEventAuthorizedForRecipient(event, {
+        tenantId: 'tenant-1',
+        userId: 'crew-alpha-assigned',
+        role: 'AMBULANCE_CREW',
+        organizationIds: ['org-ems-alpha'],
+        authorizedMissionIds: new Set(['mission-new-99']),
       })
     ).toBe(true);
   });

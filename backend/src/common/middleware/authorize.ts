@@ -2,7 +2,11 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { Errors } from '../errors/app-error.js';
 import type { UserRole, WorkspaceType } from '../types/roles.js';
-import { CSRF_COOKIE_NAME } from '../../modules/auth/auth.tokens.js';
+import {
+  CSRF_COOKIE_NAME,
+  getWorkspaceCookieNames,
+  resolveRequestWorkspace,
+} from '../../modules/auth/auth.tokens.js';
 import { getPrincipal } from './authenticate.js';
 
 /**
@@ -84,7 +88,14 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
     return;
   }
 
-  const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
+  const scopedWs =
+    (res.locals['cookieWorkspace'] as WorkspaceType | null | undefined) ??
+    resolveRequestWorkspace(req);
+  const scopedCsrf = scopedWs ? req.cookies?.[getWorkspaceCookieNames(scopedWs).csrf] : undefined;
+  const cookieToken =
+    typeof scopedCsrf === 'string' && scopedCsrf.length > 0
+      ? scopedCsrf
+      : req.cookies?.[CSRF_COOKIE_NAME];
   const headerToken = req.header('x-csrf-token');
 
   if (

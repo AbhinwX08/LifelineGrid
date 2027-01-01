@@ -12,6 +12,17 @@ export async function loginApi(email: string, password: string): Promise<LoginRe
   return res.data;
 }
 
+export async function demoLoginApi(params: {
+  workspaceType?: WorkspaceType;
+  email?: string;
+  expectedAmbulanceId?: string;
+  expectedCrewMemberId?: string;
+  expectedFacilityCode?: string;
+}): Promise<LoginResponse> {
+  const res = await apiPost<LoginResponse>('/auth/demo-login', params);
+  return res.data;
+}
+
 export async function logoutApi(): Promise<void> {
   await apiPost('/auth/logout', {});
 }

@@ -1,7 +1,8 @@
 import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, X, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
+import { openWorkspaceInNewTab } from '../../utils/open-workspace-tab';
 
 export interface FolderPreviewItem {
   id: string;
@@ -94,6 +95,7 @@ interface FolderLightboxProps {
   folderTitle: string;
   folderBrand: string;
   ctaTo: string;
+  openInNewTab?: boolean;
   items: readonly FolderPreviewItem[];
   currentIndex: number;
   isOpen: boolean;
@@ -108,6 +110,7 @@ const FolderLightbox: React.FC<FolderLightboxProps> = ({
   folderTitle,
   folderBrand,
   ctaTo,
+  openInNewTab = false,
   items,
   currentIndex,
   isOpen,
@@ -296,14 +299,28 @@ const FolderLightbox: React.FC<FolderLightboxProps> = ({
             </div>
           </div>
 
-          <Link
-            to={ctaTo}
-            onClick={handleClose}
-            className="lg-pub-cta-violet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold no-underline"
-          >
-            <span>Open {folderTitle}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          {openInNewTab ? (
+            <a
+              href={ctaTo}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleClose}
+              aria-label={`Open ${folderTitle} in a new tab`}
+              className="lg-pub-cta-violet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold no-underline"
+            >
+              <span>Open {folderTitle}</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : (
+            <Link
+              to={ctaTo}
+              onClick={handleClose}
+              className="lg-pub-cta-violet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold no-underline"
+            >
+              <span>Open {folderTitle}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -341,6 +358,8 @@ export interface AnimatedFolderProps {
   brand: string;
   badgeClass?: string;
   ctaTo: string;
+  openInNewTab?: boolean;
+  assistantLabel?: string;
   items: readonly FolderPreviewItem[];
   gradient?: string;
   theme?: AnimatedFolderTheme;
@@ -365,6 +384,8 @@ export function AnimatedFolder({
   brand,
   badgeClass,
   ctaTo,
+  openInNewTab = false,
+  assistantLabel,
   items,
   gradient = 'linear-gradient(135deg, #276a91 0%, #164b70 100%)',
   theme,
@@ -376,6 +397,7 @@ export function AnimatedFolder({
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [btnHovered, setBtnHovered] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [sourceRect, setSourceRect] = useState<DOMRect | null>(null);
   const [hiddenCardId, setHiddenCardId] = useState<string | null>(null);
@@ -425,11 +447,7 @@ export function AnimatedFolder({
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={isOpen}
-        aria-label={`${title} (${brand}) — ${isOpen ? 'collapse' : 'expand'} workspace folder`}
+      <article
         onMouseEnter={() => {
           setIsHovered(true);
           setIsOpen(true);
@@ -438,17 +456,8 @@ export function AnimatedFolder({
           setIsHovered(false);
           setIsOpen(false);
         }}
-        onClick={() => setIsOpen((prev) => !prev)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setIsOpen((prev) => !prev);
-          } else if (e.key === 'Escape') {
-            setIsOpen(false);
-          }
-        }}
         className={cn(
-          'group relative flex min-h-[252px] cursor-pointer flex-col items-center justify-between rounded-2xl border px-5 pt-6 pb-5 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]',
+          'group relative flex min-h-[252px] flex-col items-center justify-between rounded-2xl border px-5 pt-6 pb-5 text-center',
           activeVisual ? 'z-30' : 'z-0',
           className
         )}
@@ -547,7 +556,7 @@ export function AnimatedFolder({
           />
         </div>
 
-        {/* 3D Folder Assembly */}
+        {/* 3D Folder Assembly — interactive toggle button kept strictly sibling to PreviewCards & Link */}
         <div
           className="relative z-10 flex h-[142px] w-[190px] items-center justify-center pt-5"
           style={{
@@ -555,45 +564,7 @@ export function AnimatedFolder({
             transition: reducedMotion ? 'none' : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
-          {/* Ambient ground shadow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-3 h-4 w-32 rounded-full blur-md"
-            style={{
-              background: 'rgba(2, 6, 14, 0.72)',
-              opacity: activeVisual ? 0.92 : 0.68,
-              transform: activeVisual ? 'scale(1.06)' : 'scale(1)',
-              transition: reducedMotion ? 'none' : 'opacity 300ms ease, transform 300ms ease',
-            }}
-          />
-
-          {/* Back flap */}
-          <div
-            className="absolute h-[84px] w-[124px] rounded-xl border border-white/20 shadow-md"
-            style={{
-              background: folderGradient,
-              filter: 'brightness(0.8)',
-              transformOrigin: 'bottom center',
-              transform: isOpen ? 'rotateX(-20deg) scaleY(1.04)' : 'rotateX(0deg) scaleY(1)',
-              transition: reducedMotion ? 'none' : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1)',
-              zIndex: 10,
-            }}
-          />
-          {/* Top translucent tab */}
-          <div
-            className="absolute h-3.5 w-12 rounded-t-md border-x border-t border-white/25"
-            style={{
-              background: tabColor,
-              top: 'calc(50% - 42px - 10px)',
-              left: 'calc(50% - 62px + 12px)',
-              transformOrigin: 'bottom center',
-              transform: isOpen ? 'rotateX(-28deg) translateY(-2px)' : 'rotateX(0deg)',
-              transition: reducedMotion ? 'none' : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1)',
-              zIndex: 10,
-            }}
-          />
-
-          {/* Emerging Preview Cards */}
+          {/* Emerging Preview Cards (siblings — never nested inside the folder toggle button) */}
           <div
             className="absolute"
             style={{ top: '54%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 20 }}
@@ -616,52 +587,107 @@ export function AnimatedFolder({
             ))}
           </div>
 
-          {/* Front flap — luminous glass gradient + upper-edge highlight + centered emblem */}
-          <div
-            className="absolute flex h-[84px] w-[124px] items-center justify-center overflow-hidden rounded-xl border"
-            style={{
-              background: folderGradient,
-              borderColor: activeVisual ? highlightColor : `${highlightColor}88`,
-              boxShadow: `0 14px 28px -8px rgba(2,6,14,0.88), 0 0 22px -6px ${folderGlow}, inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(0,0,0,0.22)`,
-              top: 'calc(50% - 42px + 14px)',
-              transformOrigin: 'bottom center',
-              transform: isOpen ? 'rotateX(34deg) translateY(10px)' : 'rotateX(0deg)',
-              transition: reducedMotion
-                ? 'none'
-                : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1), border-color 280ms ease, box-shadow 280ms ease',
-              zIndex: 30,
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={`${title} (${brand}) — ${isOpen ? 'collapse' : 'expand'} workspace folder preview`}
+            onClick={() => setIsOpen((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setIsOpen(false);
+              }
             }}
+            className="relative flex h-full w-full cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#35d6c3]"
+            style={{ zIndex: 30 }}
           >
-            {/* Top glossy glass sheen */}
+            {/* Ambient ground shadow */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[55%]"
+              className="pointer-events-none absolute bottom-3 h-4 w-32 rounded-full blur-md"
               style={{
-                background:
-                  'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 65%, transparent 100%)',
+                background: 'rgba(2, 6, 14, 0.72)',
+                opacity: activeVisual ? 0.92 : 0.68,
+                transform: activeVisual ? 'scale(1.06)' : 'scale(1)',
+                transition: reducedMotion ? 'none' : 'opacity 300ms ease, transform 300ms ease',
               }}
             />
-            {/* Bright upper-edge highlight line */}
+
+            {/* Back flap */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-0 h-[1.5px] rounded-full"
+              className="absolute h-[84px] w-[124px] rounded-xl border border-white/20 shadow-md"
               style={{
-                background: `linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.85) 50%, transparent 100%)`,
+                background: folderGradient,
+                filter: 'brightness(0.8)',
+                transformOrigin: 'bottom center',
+                transform: isOpen ? 'rotateX(-20deg) scaleY(1.04)' : 'rotateX(0deg) scaleY(1)',
+                transition: reducedMotion ? 'none' : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1)',
+                zIndex: 10,
               }}
             />
-            {/* Centered glowing icon emblem */}
-            {FolderIcon ? (
-              <FolderIcon
+            {/* Top translucent tab */}
+            <div
+              aria-hidden="true"
+              className="absolute h-3.5 w-12 rounded-t-md border-x border-t border-white/25"
+              style={{
+                background: tabColor,
+                top: 'calc(50% - 42px - 10px)',
+                left: 'calc(50% - 62px + 12px)',
+                transformOrigin: 'bottom center',
+                transform: isOpen ? 'rotateX(-28deg) translateY(-2px)' : 'rotateX(0deg)',
+                transition: reducedMotion ? 'none' : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1)',
+                zIndex: 10,
+              }}
+            />
+
+            {/* Front flap — luminous glass gradient + upper-edge highlight + centered emblem */}
+            <div
+              aria-hidden="true"
+              className="absolute flex h-[84px] w-[124px] items-center justify-center overflow-hidden rounded-xl border"
+              style={{
+                background: folderGradient,
+                borderColor: activeVisual ? highlightColor : `${highlightColor}88`,
+                boxShadow: `0 14px 28px -8px rgba(2,6,14,0.88), 0 0 22px -6px ${folderGlow}, inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(0,0,0,0.22)`,
+                top: 'calc(50% - 42px + 14px)',
+                transformOrigin: 'bottom center',
+                transform: isOpen ? 'rotateX(34deg) translateY(10px)' : 'rotateX(0deg)',
+                transition: reducedMotion
+                  ? 'none'
+                  : 'transform 560ms cubic-bezier(0.16, 1, 0.3, 1), border-color 280ms ease, box-shadow 280ms ease',
+                zIndex: 30,
+              }}
+            >
+              {/* Top glossy glass sheen */}
+              <div
                 aria-hidden="true"
-                className="relative z-10 h-10 w-10"
-                strokeWidth={1.85}
+                className="pointer-events-none absolute inset-x-0 top-0 h-[55%]"
                 style={{
-                  color: iconColor,
-                  filter: `drop-shadow(0 0 10px ${highlightColor}cc)`,
+                  background:
+                    'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 65%, transparent 100%)',
                 }}
               />
-            ) : null}
-          </div>
+              {/* Bright upper-edge highlight line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2 top-0 h-[1.5px] rounded-full"
+                style={{
+                  background: `linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.85) 50%, transparent 100%)`,
+                }}
+              />
+              {/* Centered glowing icon emblem */}
+              {FolderIcon ? (
+                <FolderIcon
+                  aria-hidden="true"
+                  className="relative z-10 h-10 w-10"
+                  strokeWidth={1.85}
+                  style={{
+                    color: iconColor,
+                    filter: `drop-shadow(0 0 10px ${highlightColor}cc)`,
+                  }}
+                />
+              ) : null}
+            </div>
+          </button>
         </div>
 
         {/* Folder Metadata & Direct Workspace Link (no subtitle/description below title) */}
@@ -676,42 +702,102 @@ export function AnimatedFolder({
             {title}
           </h3>
 
-          <div className="mt-3.5 flex items-center justify-center">
-            <Link
-              to={ctaTo}
-              onClick={(e) => e.stopPropagation()}
-              onMouseEnter={() => setBtnHovered(true)}
-              onMouseLeave={() => setBtnHovered(false)}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-full border px-4 text-[11.5px] font-semibold no-underline backdrop-blur-sm active:scale-[0.98]"
-              style={{
-                backgroundColor: btnHovered ? btnHoverBg : btnBg,
-                color: btnHovered ? btnHoverFg : btnFg,
-                borderColor: btnHovered ? btnHoverBorder : btnBorder,
-                boxShadow: btnHovered
-                  ? `0 0 20px -4px ${btnHoverBorder}aa, inset 0 1px 0 rgba(255,255,255,0.2)`
-                  : '0 6px 16px -6px rgba(2,6,14,0.65), inset 0 1px 0 rgba(255,255,255,0.12)',
-                transition: reducedMotion
-                  ? 'none'
-                  : 'background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 160ms ease',
-              }}
-            >
-              <span>Open Workspace</span>
-              <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 transition-transform duration-200"
-                style={{
-                  transform: !reducedMotion && btnHovered ? 'translateX(2px)' : 'translateX(0)',
+          <div className="mt-3.5 flex flex-col items-center justify-center gap-1.5">
+            {openInNewTab ? (
+              <a
+                href={ctaTo}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open Dashboard — ${assistantLabel ? `${assistantLabel} ` : ''}${title} in a new tab`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const opened = openWorkspaceInNewTab(ctaTo);
+                  setPopupBlocked(!opened);
                 }}
-                aria-hidden="true"
-              />
-            </Link>
+                onMouseEnter={() => setBtnHovered(true)}
+                onMouseLeave={() => setBtnHovered(false)}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-full border px-4 text-[11.5px] font-semibold no-underline backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#35d6c3] active:scale-[0.98]"
+                style={{
+                  backgroundColor: btnHovered ? btnHoverBg : btnBg,
+                  color: btnHovered ? btnHoverFg : btnFg,
+                  borderColor: btnHovered ? btnHoverBorder : btnBorder,
+                  boxShadow: btnHovered
+                    ? `0 0 20px -4px ${btnHoverBorder}aa, inset 0 1px 0 rgba(255,255,255,0.2)`
+                    : '0 6px 16px -6px rgba(2,6,14,0.65), inset 0 1px 0 rgba(255,255,255,0.12)',
+                  transition: reducedMotion
+                    ? 'none'
+                    : 'background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 160ms ease',
+                }}
+              >
+                <span>Open Dashboard</span>
+                <ExternalLink
+                  className="h-3 w-3 shrink-0 transition-transform duration-200"
+                  style={{
+                    transform: !reducedMotion && btnHovered ? 'translate(1px, -1px)' : 'translate(0, 0)',
+                  }}
+                  aria-hidden="true"
+                />
+              </a>
+            ) : (
+              <Link
+                to={ctaTo}
+                onMouseEnter={() => setBtnHovered(true)}
+                onMouseLeave={() => setBtnHovered(false)}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-full border px-4 text-[11.5px] font-semibold no-underline backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#35d6c3] active:scale-[0.98]"
+                style={{
+                  backgroundColor: btnHovered ? btnHoverBg : btnBg,
+                  color: btnHovered ? btnHoverFg : btnFg,
+                  borderColor: btnHovered ? btnHoverBorder : btnBorder,
+                  boxShadow: btnHovered
+                    ? `0 0 20px -4px ${btnHoverBorder}aa, inset 0 1px 0 rgba(255,255,255,0.2)`
+                    : '0 6px 16px -6px rgba(2,6,14,0.65), inset 0 1px 0 rgba(255,255,255,0.12)',
+                  transition: reducedMotion
+                    ? 'none'
+                    : 'background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 160ms ease',
+                }}
+              >
+                <span>Open Dashboard</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 transition-transform duration-200"
+                  style={{
+                    transform: !reducedMotion && btnHovered ? 'translateX(2px)' : 'translateX(0)',
+                  }}
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+            {openInNewTab ? (
+              <span className="font-mono text-[9.5px] tracking-wide text-[#9db8c9]">
+                {assistantLabel ? `${assistantLabel} · ` : ''}Opens in new tab
+              </span>
+            ) : null}
+            {popupBlocked ? (
+              <p
+                role="alert"
+                className="mt-1 rounded-lg border border-[#ffb547]/50 bg-[#2a1d06]/90 px-2.5 py-1.5 text-[10.5px] text-[#ffe1a6]"
+              >
+                Pop-up blocked by browser.{' '}
+                <a
+                  href={ctaTo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPopupBlocked(false)}
+                  className="font-bold underline underline-offset-2 hover:text-white"
+                >
+                  Click here to open in a new tab
+                </a>
+                .
+              </p>
+            ) : null}
           </div>
         </div>
-      </div>
+      </article>
 
       <FolderLightbox
         folderTitle={title}
         folderBrand={brand}
         ctaTo={ctaTo}
+        openInNewTab={openInNewTab}
         items={items}
         currentIndex={selectedIndex ?? 0}
         isOpen={selectedIndex !== null}

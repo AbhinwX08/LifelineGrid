@@ -66,7 +66,7 @@ describe('Six-Workspace Login Repair & Demo Account Parity Matrix', () => {
 
   it('logs in every active demo account cleanly and grants authorized workspace overview', async () => {
     const activeAccounts = AUTHORITATIVE_DEMO_ACCOUNTS.filter((a) => a.status === 'ACTIVE');
-    expect(activeAccounts.length).toBe(19);
+    expect(activeAccounts.length).toBe(23);
 
     for (const acct of activeAccounts) {
       const loginRes = await request(app).post('/api/v1/auth/login').send({

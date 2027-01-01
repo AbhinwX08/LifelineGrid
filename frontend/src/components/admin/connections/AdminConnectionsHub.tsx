@@ -192,7 +192,6 @@ export function AdminConnectionsHub({
                   key={node.id}
                   type="button"
                   data-connection-node="true"
-                  aria-label={node.ariaLabel}
                   aria-expanded={isSelected}
                   onClick={() => handleToggleNode(node.id)}
                   style={{
@@ -214,17 +213,16 @@ export function AdminConnectionsHub({
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     {isAlertNode ? (
-                      <span
-                        className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-[#061826] bg-[#e11d48] px-1 font-mono text-[9px] font-bold text-white"
-                        aria-label={`${alertStats.total} active alerts`}
-                      >
+                      <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full border border-[#061826] bg-[#e11d48] px-1 font-mono text-[9px] font-bold text-white">
                         {alertStats.total > 99 ? '99+' : alertStats.total}
+                        <span className="sr-only"> active alerts</span>
                       </span>
                     ) : null}
                   </span>
                   <span className="max-w-full truncate text-[11px] font-semibold text-[#eaf7fc]">
                     {node.shortLabel}
                   </span>
+                  <span className="sr-only"> — {node.ariaLabel}</span>
                 </button>
               );
             })}
@@ -274,7 +272,7 @@ export function AdminConnectionsHub({
                   key={node.id}
                   type="button"
                   data-connection-node="true"
-                  aria-label={node.ariaLabel}
+                  aria-label={`${node.shortLabel}${isAlertNode ? `, ${alertStats.total} active alerts` : ''} — ${node.ariaLabel}`}
                   aria-expanded={isSelected}
                   onClick={() => handleToggleNode(node.id)}
                   className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${

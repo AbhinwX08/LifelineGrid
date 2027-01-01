@@ -3,12 +3,14 @@ import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssista
 import { CrewMaintenancePanel } from '../components/crew/CrewMaintenancePanel';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
 import { formatIstDateTime } from '../utils/datetime';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowLeft,
   BriefcaseMedical,
   CheckCircle2,
   ClipboardList,
+  MapPin,
   MessageSquare,
   Send,
   Settings,
@@ -20,9 +22,11 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useMissionSse } from '../hooks/useMissionSse';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
+import { ApiClientError } from '../services/http-client';
 import { fetchReadiness } from '../services/health.service';
 import {
   fetchCrewWorkspaceApi,
+  fetchVehicleBoundCrewWorkspaceApi,
   sendCrewMissionNoteApi,
   type CrewWorkspacePayload,
 } from '../services/crew.service';
@@ -39,11 +43,11 @@ import {
 } from '../services/trustnet.service';
 import { CrewSidebar, type CrewSectionId } from '../components/crew/CrewSidebar';
 import { CrewTopBar, type CrewConnectionLabel } from '../components/crew/CrewTopBar';
-import { CrewMissionKpiRibbon } from '../components/crew/CrewMissionKpiRibbon';
+import { CrewPrimaryActionBar } from '../components/crew/CrewPrimaryActionBar';
 import { CrewBodyAndVitalsPanel } from '../components/crew/CrewBodyAndVitalsPanel';
 import { CrewMissionMapPanel } from '../components/crew/CrewMissionMapPanel';
 import { RouteIntelligencePanel } from '../components/routing/RouteIntelligencePanel';
-import { CrewBottomRow } from '../components/crew/CrewBottomRow';
+import { CrewSecondaryDrawer } from '../components/crew/CrewSecondaryDrawer';
 import { CrewClinicalCoordinationPanel } from '../components/crew/CrewClinicalCoordinationPanel';
 import type { PatientVitalsLatestPayload } from '../services/vitals.service';
 import '../styles/crew-dashboard.css';
@@ -51,6 +55,7 @@ import '../styles/crew-dashboard.css';
 export function AmbulanceDashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { ambulanceId } = useParams<{ ambulanceId?: string }>();
 
   const [activeSection, setActiveSection] = useState<CrewSectionId>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,6 +65,7 @@ export function AmbulanceDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [vehicleAccessDenied, setVehicleAccessDenied] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [apiHealthy, setApiHealthy] = useState<'ok' | 'degraded' | 'down'>('ok');
 
@@ -78,24 +84,42 @@ export function AmbulanceDashboardPage() {
   const [commText, setCommText] = useState('');
   const [commKind, setCommKind] = useState<'CONTROL_MESSAGE' | 'SUPPORT_REQUEST' | 'HANDOVER_NOTE'>('CONTROL_MESSAGE');
 
-  const loadWorkspace = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const [ws, ready] = await Promise.all([
-        fetchCrewWorkspaceApi(signal),
-        fetchReadiness(signal).catch(() => null),
-      ]);
-      if (signal?.aborted) return;
-      setWorkspace(ws);
-      setError(null);
-      setApiHealthy(!ready ? 'degraded' : ready.database.status === 'connected' ? 'ok' : 'degraded');
-    } catch (err) {
-      if (signal?.aborted) return;
-      setApiHealthy('down');
-      setError(err instanceof Error ? err.message : 'Unable to load ambulance crew workspace.');
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
+  const loadWorkspace = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const [ws, ready] = await Promise.all([
+          ambulanceId
+            ? fetchVehicleBoundCrewWorkspaceApi(ambulanceId, signal)
+            : fetchCrewWorkspaceApi(signal),
+          fetchReadiness(signal).catch(() => null),
+        ]);
+        if (signal?.aborted) return;
+        setWorkspace(ws);
+        setVehicleAccessDenied(null);
+        setError(null);
+        setApiHealthy(!ready ? 'degraded' : ready.database.status === 'connected' ? 'ok' : 'degraded');
+      } catch (err) {
+        if (signal?.aborted) return;
+        if (
+          err instanceof ApiClientError &&
+          (err.statusCode === 403 || err.statusCode === 404) &&
+          ambulanceId
+        ) {
+          // NEVER silently fall back to another vehicle (e.g. AMB-C3).
+          setWorkspace(null);
+          setVehicleAccessDenied(err.message);
+          setError(null);
+          setApiHealthy('ok');
+        } else {
+          setApiHealthy('down');
+          setError(err instanceof Error ? err.message : 'Unable to load ambulance crew workspace.');
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [ambulanceId]
+  );
 
   const missionId = workspace?.activeMission?.id ?? null;
 
@@ -242,7 +266,13 @@ export function AmbulanceDashboardPage() {
     const id = workspace?.activeMission?.id;
     if (!id || commText.trim().length < 3) return;
     await runAction('In-app message recorded (external SMS/email not configured).', async () => {
-      await sendCrewMissionNoteApi(id, { body: commText.trim(), kind: commKind });
+      await sendCrewMissionNoteApi(id, {
+        body: commText.trim(),
+        kind: commKind,
+        ...(workspace?.vehicle?.vehicleCode
+          ? { ambulanceId: workspace.vehicle.vehicleCode }
+          : {}),
+      });
       setCommText('');
     });
   }
@@ -269,6 +299,9 @@ export function AmbulanceDashboardPage() {
         <CrewTopBar
           connectionState={connectionLabel}
           crewName={workspace?.crew.displayName ?? user?.displayName ?? 'Crew Member'}
+          crewEmail={workspace?.crew.email ?? user?.email ?? null}
+          crewRole={workspace?.crew.certificationRole ?? null}
+          organizationName={workspace?.crew.organizationName ?? workspace?.crew.operatorName ?? null}
           teamCode={workspace?.crew.crewCode ?? null}
           vehicleCode={workspace?.vehicle?.vehicleCode ?? null}
           unreadNotifications={unreadCount}
@@ -307,36 +340,87 @@ export function AmbulanceDashboardPage() {
             </div>
           ) : null}
 
-          {loading || !workspace ? (
+          {vehicleAccessDenied ? (
+            <section
+              role="alert"
+              data-testid="relay-vehicle-access-denied"
+              className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#ff4d61]/50 bg-[#2a161c]/85 p-6 text-[#fecdd3]"
+            >
+              <div className="flex items-center gap-2.5">
+                <ShieldAlert className="h-6 w-6 shrink-0 text-[#ff7888]" aria-hidden="true" />
+                <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
+                  Vehicle Access Denied
+                </h2>
+              </div>
+              <p className="text-sm">{vehicleAccessDenied}</p>
+              <p className="text-xs text-[#f3cdd2]">
+                Your session is strictly bound to its server-assigned ambulance. RELAY will never switch to another vehicle automatically.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to="/relay/fleet"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#077d73] px-4 py-2 text-xs font-bold text-white no-underline hover:brightness-110"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Return to Fleet Selection
+                </Link>
+              </div>
+            </section>
+          ) : loading || !workspace ? (
             <div className="space-y-4" role="status" aria-label="Loading Ambulance Crew Dashboard">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {[0, 1, 2, 3].map((idx) => (
-                  <div
-                    key={idx}
-                    className="lg-crew-panel min-h-[96px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none"
-                  />
-                ))}
+              <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+                <div className="lg-crew-panel min-h-[132px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none lg:col-span-7" />
+                <div className="lg-crew-panel min-h-[132px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none lg:col-span-5" />
               </div>
-              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,0.98fr)_minmax(0,1.22fr)]">
-                <div className="lg-crew-panel min-h-[420px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
-                <div className="lg-crew-panel min-h-[420px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
+              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
+                <div className="lg-crew-panel min-h-[480px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none xl:col-span-7" />
+                <div className="lg-crew-panel min-h-[420px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none xl:col-span-5" />
               </div>
-              <div className="lg-crew-panel min-h-[168px] animate-pulse rounded-2xl bg-[#082033]/70 motion-reduce:animate-none" />
             </div>
           ) : activeSection === 'home' ? (
-            /* 1. FIELD HOME — mirrors Screenshot 2 reference hierarchy */
+            /* 1. REDESIGNED COMPACT OPERATIONAL COCKPIT */
             <div className="space-y-4">
-              <CrewMissionKpiRibbon
+              {/* Prominent Primary Actions Above the Fold */}
+              <CrewPrimaryActionBar
                 mission={mission}
-                vehicleCode={workspace.vehicle?.vehicleCode ?? null}
-                operationalStatus={workspace.vehicle?.operationalStatus ?? null}
-                onOpenMission={() => setActiveSection('mission')}
-                onOpenMap={() => setActiveSection('navigation')}
-                onOpenCrew={() => setActiveSection('settings')}
+                workspace={workspace}
+                actionBusy={actionBusy}
+                onAcknowledge={() =>
+                  mission &&
+                  void runAction('Mission assignment acknowledged.', () =>
+                    acknowledgeMissionApi(mission.id)
+                  )
+                }
+                onTransition={(nextState) =>
+                  mission &&
+                  void runAction(`Mission transitioned to ${nextState}.`, () =>
+                    transitionMissionApi(mission.id, {
+                      nextState,
+                      expectedVersion: mission.versionNumber,
+                    })
+                  )
+                }
+                onArrival={() =>
+                  mission &&
+                  void runAction('Arrival at receiving hospital confirmed.', () =>
+                    recordArrivalApi(mission.id)
+                  )
+                }
+                onInitiateHandover={() =>
+                  mission &&
+                  void runAction('Handover initiated; awaiting hospital acknowledgement.', () =>
+                    initiateHandoverApi(mission.id)
+                  )
+                }
+                onShiftReadyYes={() => void handleShiftYes()}
+                onShiftReadyNo={() => setIssueOpen(true)}
+                onOpenEscalate={() => setEscalateOpen(true)}
+                onOpenMissionDetails={() => setActiveSection('mission')}
               />
 
-              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,0.98fr)_minmax(0,1.22fr)]">
-                <div id="crew-vitals-panel" className="min-w-0">
+              {/* Two-Column Main Area: Enlarged Anatomy LEFT (7/12) + Compact Map & Location RIGHT (5/12) */}
+              <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-12">
+                <div id="crew-vitals-panel" className="min-w-0 xl:col-span-7">
                   <CrewBodyAndVitalsPanel
                     mission={mission}
                     onViewPatientDetails={() => setActiveSection('patient')}
@@ -344,12 +428,60 @@ export function AmbulanceDashboardPage() {
                   />
                 </div>
 
-                <CrewMissionMapPanel mission={mission} vehicle={workspace.vehicle} compact />
+                <div className="min-w-0 space-y-3 xl:col-span-5">
+                  <CrewMissionMapPanel mission={mission} vehicle={workspace.vehicle} compact />
+
+                  {/* Compact Location Summary beneath the short landscape map */}
+                  <section
+                    aria-label="Compact location summary"
+                    className="lg-crew-panel space-y-2.5 rounded-2xl border border-[#17445b] bg-[#0b2030]/95 p-3.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="flex items-center gap-1.5 font-display text-xs font-bold text-[#eaf7fc]">
+                        <MapPin className="h-3.5 w-3.5 text-[#27e8f2]" aria-hidden="true" />
+                        Location Summary
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('navigation')}
+                        className="cursor-pointer font-mono text-[10px] font-bold text-[#7ef2f7] hover:underline"
+                      >
+                        Full Map →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="min-w-0 rounded-lg border border-[#17445b]/70 bg-[#061826] px-2.5 py-2">
+                        <p className="font-mono text-[9px] uppercase text-[#8ba7b8]">Vehicle Unit</p>
+                        <p className="truncate font-mono font-bold text-[#eaf7fc]">
+                          {workspace.vehicle?.vehicleCode ?? 'Unassigned'}
+                        </p>
+                        <p className="truncate font-mono text-[10px] text-[#9eb8c7]">
+                          {workspace.vehicle?.latitude != null && workspace.vehicle?.longitude != null
+                            ? `${workspace.vehicle.latitude.toFixed(4)}, ${workspace.vehicle.longitude.toFixed(4)}`
+                            : 'Coords unavailable'}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-lg border border-[#17445b]/70 bg-[#061826] px-2.5 py-2">
+                        <p className="font-mono text-[9px] uppercase text-[#8ba7b8]">Incident / Pickup</p>
+                        <p className="truncate font-semibold text-[#eaf7fc]">
+                          {mission?.pickup.locationLabel?.replace(/\s*\[DEMO\]/gi, '') ?? 'Awaiting dispatch'}
+                        </p>
+                        <p className="truncate text-[10px] text-[#9eb8c7]">
+                          {mission?.zoneName?.replace(/\s*\[DEMO\]/gi, '') ??
+                            workspace.vehicle?.zoneName?.replace(/\s*\[DEMO\]/gi, '') ??
+                            '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                </div>
               </div>
 
-              <CrewBottomRow
+              {/* Progressive Disclosure Drawer (Timeline, Crew 3D, Orbital, TRUSTNET Evidence, Maintenance, Diagnostics) */}
+              <CrewSecondaryDrawer
                 mission={mission}
                 workspace={workspace}
+                ambulanceId={ambulanceId ?? workspace.vehicle?.vehicleCode ?? null}
                 vitals={latestVitals}
                 actionBusy={actionBusy}
                 onAcknowledge={() =>
@@ -755,9 +887,11 @@ export function AmbulanceDashboardPage() {
             </div>
           )}
 
-          <div className="mt-4">
-            <CrewMaintenancePanel />
-          </div>
+          {activeSection !== 'home' && !vehicleAccessDenied ? (
+            <div className="mt-4">
+              <CrewMaintenancePanel ambulanceId={ambulanceId ?? workspace?.vehicle?.vehicleCode ?? null} />
+            </div>
+          ) : null}
         </main>
       </div>
 

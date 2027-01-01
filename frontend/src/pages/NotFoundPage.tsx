@@ -6,7 +6,7 @@ export function NotFoundPage() {
       <p className="font-mono text-xs font-medium text-[var(--color-coral-ink)]">HTTP 404</p>
       <h1 className="mt-2 text-2xl font-bold text-[var(--color-navy)]">Page not found</h1>
       <p className="mt-2 text-sm text-[var(--color-ink-muted)]">
-        The requested route does not exist in the Lifeline Grid Phase 1 foundation.
+        The requested route does not exist in Lifeline Grid.
       </p>
       <Link
         to="/"

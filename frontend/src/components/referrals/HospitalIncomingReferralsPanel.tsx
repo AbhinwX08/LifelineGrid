@@ -29,6 +29,7 @@ import { formatCategoryLabel } from '../trustnet/trustnetPresentation';
 import { InfiniteHighlightSweep, SweepText } from '../ui/infinite-highlight-sweep';
 import { LoadingState } from '../ui/LoadingState';
 import { ReferralStatusBadge } from './ReferralStatusBadge';
+import { HospitalReferralWithdrawalControl } from '../lifecycle/HospitalReferralWithdrawalControl';
 
 const DECLINE_REASONS = [
   { code: 'SERVICE_NOT_AVAILABLE', label: 'Service unavailable' },
@@ -452,6 +453,13 @@ export function HospitalIncomingReferralsPanel() {
                             {step.label}
                           </button>
                         ))}
+                        <HospitalReferralWithdrawalControl
+                          referralId={r.id}
+                          versionNumber={r.versionNumber}
+                          onWithdrawn={() => {
+                            if (hospital) void loadQueue(hospital.id);
+                          }}
+                        />
                       </div>
                     ) : null}
                   </div>

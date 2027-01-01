@@ -17,6 +17,14 @@ import {
 } from '../../services/allocation.service';
 import type { MapMission } from '../../services/command-centre.service';
 import { formatIstTime } from '../../utils/datetime';
+import { AmbulanceEligibilityTable } from '../allocation/AmbulanceEligibilityTable';
+import {
+  buildAmbulanceSignals,
+  buildCoverageImpactLabel,
+  formatReadableEta,
+  signalToneClasses,
+  summarizeGateCounts,
+} from '../allocation/ambulancePresenter';
 import { Ambulance3DViewer, type AmbulanceVisualStatus } from './Ambulance3DViewer';
 
 interface DispatcherRecommendationCardProps {
@@ -303,18 +311,33 @@ export function DispatcherRecommendationCard({
             <div className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1">
               <dt className="text-[#7fa0b3]">ETA</dt>
               <dd className="font-mono font-semibold text-[#eaf7fc]">
-                {focusedCandidate.etaMaxSeconds != null
-                  ? `~${Math.max(1, Math.round(focusedCandidate.etaMaxSeconds / 60))}m ${focusedCandidate.isSimulatedEta ? 'SIM' : 'EST'}`
-                  : 'Unavailable'}
+                {formatReadableEta(focusedCandidate).label}
               </dd>
             </div>
             <div className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2 py-1">
-              <dt className="text-[#7fa0b3]">TRUSTNET</dt>
+              <dt className="text-[#7fa0b3]">Checks</dt>
               <dd className="truncate font-mono font-semibold text-[#7ef2d4]">
-                {focusedCandidate.readinessFreshnessState}
+                {summarizeGateCounts(focusedCandidate).label}
               </dd>
             </div>
           </dl>
+
+          {/* Compact plain-language status strip */}
+          <div className="flex flex-wrap gap-1">
+            {buildAmbulanceSignals(focusedCandidate, {
+              snapshotStale: Boolean(activeSnapshot?.isExpired || activeSnapshot?.isSnapshotStale),
+            })
+              .filter((s) => ['crew', 'evidence', 'equipment', 'coverage'].includes(s.key))
+              .map((sig) => (
+                <span
+                  key={sig.key}
+                  title={sig.detail}
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${signalToneClasses(sig.tone, 'dark')}`}
+                >
+                  {sig.label}
+                </span>
+              ))}
+          </div>
 
           <button
             type="button"
@@ -322,36 +345,80 @@ export function DispatcherRecommendationCard({
             aria-expanded={detailsOpen}
             className="flex w-full cursor-pointer items-center justify-between text-[10px] font-semibold text-[#7cd4e0] hover:text-white"
           >
-            <span>Why this unit?</span>
+            <span>{detailsOpen ? 'Hide eligibility checks' : 'View eligibility checks'}</span>
             {detailsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </button>
 
           {detailsOpen ? (
-            <div className="rounded-lg border border-[#17445b] bg-[#041421] p-2 text-[10px] text-[#a9c2d0]">
-              <p>{focusedCandidate.recommendationExplanation ?? 'Passed all mandatory readiness gates.'}</p>
-              <p className="mt-1 font-mono text-[9px] text-[#7fa0b3]">
-                Coverage: {focusedCandidate.reserveBreached ? 'Reserve Warning' : 'Within Reserve'}
-              </p>
+            <AmbulanceEligibilityTable
+              candidate={focusedCandidate}
+              evaluatedAt={activeSnapshot?.evaluatedAt}
+              algorithmVersion={activeSnapshot?.algorithmVersion}
+              policyVersion={activeSnapshot?.policyVersion}
+              theme="dark"
+              compact
+            />
+          ) : null}
+
+          {activeSnapshot && (activeSnapshot.isExpired || activeSnapshot.isSnapshotStale) ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#ffb547]/45 bg-[#ffb547]/15 px-2.5 py-1.5 text-[10px] text-[#ffd38f]"
+            >
+              <span>{activeSnapshot.staleReason ?? 'Snapshot expired — re-evaluate before dispatch.'}</span>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleEvaluate()}
+                className="cursor-pointer rounded bg-[#0e4255] px-2 py-0.5 font-bold text-white hover:brightness-110 disabled:opacity-50"
+              >
+                Re-Evaluate
+              </button>
             </div>
           ) : null}
 
           {confirmStep ? (
-            <div className="space-y-1.5 rounded-lg border border-[#27e8f2]/45 bg-[#062436] p-2">
-              <p className="text-[10px] font-semibold text-[#eaf7fc]">
-                Authorize assigning{' '}
-                <strong className="font-mono text-[#27e8f2]">
-                  {focusedCandidate.vehicleCode}
-                </strong>{' '}
-                to{' '}
-                <strong className="font-mono text-[#27e8f2]">
-                  {selectedMission.missionCode}
-                </strong>
-                ?
+            <div className="space-y-2 rounded-lg border border-[#27e8f2]/45 bg-[#062436] p-2.5 text-[10px]">
+              <p className="font-bold text-[#eaf7fc]">
+                Assignment Review — Normal Dispatch
+              </p>
+              <dl className="grid grid-cols-2 gap-1.5 text-[9.5px]">
+                <div>
+                  <dt className="text-[#7fa0b3]">Ambulance</dt>
+                  <dd className="font-mono font-bold text-[#27e8f2]">
+                    {focusedCandidate.vehicleCode} ({focusedCandidate.ambulanceTypeCode})
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#7fa0b3]">Mission</dt>
+                  <dd className="font-mono font-bold text-[#eaf7fc]">{selectedMission.missionCode}</dd>
+                </div>
+                <div>
+                  <dt className="text-[#7fa0b3]">Eligibility</dt>
+                  <dd className="font-semibold text-[#7ef2d4]">{summarizeGateCounts(focusedCandidate).label}</dd>
+                </div>
+                <div>
+                  <dt className="text-[#7fa0b3]">ETA</dt>
+                  <dd className="font-mono text-[#eaf7fc]">{formatReadableEta(focusedCandidate).label}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[#7fa0b3]">District Reserve Impact</dt>
+                  <dd className="text-[#eaf7fc]">{buildCoverageImpactLabel(focusedCandidate)}</dd>
+                </div>
+              </dl>
+              <p className="text-[9.5px] text-[#9eb8c7]">
+                Creates an authorized assignment offer. Crew must acknowledge in RELAY.
               </p>
               <div className="flex gap-1.5">
                 <button
                   type="button"
-                  disabled={confirming || focusedCandidate.reserveBreached}
+                  disabled={
+                    confirming ||
+                    focusedCandidate.reserveBreached ||
+                    focusedCandidate.liveRevalidationPassed === false ||
+                    activeSnapshot?.isExpired ||
+                    Boolean(activeSnapshot?.isSnapshotStale)
+                  }
                   onClick={() => void handleConfirmDispatch()}
                   className="lg-dispatch-btn-cyan inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-extrabold disabled:opacity-50"
                 >
@@ -370,11 +437,23 @@ export function DispatcherRecommendationCard({
           ) : (
             <button
               type="button"
-              disabled={confirming || focusedCandidate.reserveBreached}
+              disabled={
+                confirming ||
+                focusedCandidate.reserveBreached ||
+                focusedCandidate.liveRevalidationPassed === false ||
+                activeSnapshot?.isExpired ||
+                Boolean(activeSnapshot?.isSnapshotStale)
+              }
               onClick={() => setConfirmStep(true)}
               className="lg-dispatch-btn-cyan inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span>Review &amp; Confirm Dispatch</span>
+              <span>
+                {focusedCandidate.liveRevalidationPassed === false || activeSnapshot?.isExpired
+                  ? 'Re-Evaluate Required'
+                  : focusedCandidate.reserveBreached
+                    ? 'Reserve Warning — Open Incidents'
+                    : 'Review & Confirm Dispatch'}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}

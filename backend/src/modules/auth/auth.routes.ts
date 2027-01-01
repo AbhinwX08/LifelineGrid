@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDatabaseClient } from '../../config/database.js';
+import { env } from '../../config/env.js';
 import { Errors } from '../../common/errors/app-error.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth, resolveOptionalPrincipal } from '../../common/middleware/authenticate.js';
@@ -18,6 +19,7 @@ import {
   confirmPasswordReset,
   createUserInvitation,
   getWorkspaceOverviewData,
+  loginDemoAccount,
   loginWithPassword,
   logoutSession,
   requestPasswordReset,
@@ -25,10 +27,14 @@ import {
   switchWorkspace,
 } from './auth.service.js';
 import {
+  ACCESS_COOKIE_NAME,
   clearAuthCookies,
   generateOpaqueToken,
+  getWorkspaceCookieNames,
   REFRESH_COOKIE_NAME,
+  resolveRequestWorkspace,
   setAuthCookies,
+  verifyAccessToken,
 } from './auth.tokens.js';
 
 const LoginSchema = z.object({
@@ -105,6 +111,72 @@ async function requireDb() {
 // -----------------------------------------------------------------------------
 export const authRouter = Router();
 
+const DemoLoginSchema = z
+  .object({
+    workspaceType: z.enum(WORKSPACE_TYPES).optional(),
+    email: z.string().trim().toLowerCase().email().optional(),
+    expectedAmbulanceId: z.string().trim().min(1).max(64).optional(),
+    expectedCrewMemberId: z.string().uuid().optional(),
+    expectedFacilityCode: z.string().trim().min(2).max(64).optional(),
+  })
+  .strict()
+  .refine((v) => Boolean(v.workspaceType || v.email), {
+    message: 'Provide workspaceType or demo email.',
+  });
+
+const demoLoginLimiter = createRateLimiter({
+  name: 'auth-demo-login',
+  windowMs: 60_000,
+  limit: 60,
+});
+
+// Server-authoritative demo-mode capability check (never exposes passwords or secrets).
+authRouter.get('/demo-mode', (_req, res) => {
+  const demoModeEnabled = env.NODE_ENV !== 'production';
+  sendSuccess(res, 200, {
+    demoModeEnabled,
+    accountsCatalogAvailable: demoModeEnabled,
+    oneClickDemoLoginSupported: demoModeEnabled,
+    passwordAutofillSupported: false,
+  });
+});
+
+// Non-production, allow-listed one-click demo session initializer (zero passwords exposed).
+authRouter.post(
+  '/demo-login',
+  demoLoginLimiter,
+  validateRequest({ body: DemoLoginSchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const result = await loginDemoAccount(db, {
+      workspaceType: req.body.workspaceType,
+      email: req.body.email,
+      expectedAmbulanceId: req.body.expectedAmbulanceId,
+      expectedCrewMemberId: req.body.expectedCrewMemberId,
+      expectedFacilityCode: req.body.expectedFacilityCode,
+      ipAddress: req.ip,
+      userAgent: req.header('user-agent'),
+    });
+
+    setAuthCookies(
+      res,
+      {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        csrfToken: result.csrfToken,
+      },
+      result.user.activeWorkspace
+    );
+
+    sendSuccess(res, 200, {
+      redirectTo: result.redirectTo,
+      requiresWorkspaceSelection: result.requiresWorkspaceSelection,
+      csrfToken: result.csrfToken,
+      user: result.user,
+    });
+  }
+);
+
 authRouter.post('/login', validateRequest({ body: LoginSchema }), async (req, res) => {
   const db = await requireDb();
   const result = await loginWithPassword(db, {
@@ -114,11 +186,15 @@ authRouter.post('/login', validateRequest({ body: LoginSchema }), async (req, re
     userAgent: req.header('user-agent'),
   });
 
-  setAuthCookies(res, {
-    accessToken: result.accessToken,
-    refreshToken: result.refreshToken,
-    csrfToken: result.csrfToken,
-  });
+  setAuthCookies(
+    res,
+    {
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      csrfToken: result.csrfToken,
+    },
+    result.user.activeWorkspace
+  );
 
   sendSuccess(res, 200, {
     redirectTo: result.redirectTo,
@@ -129,7 +205,14 @@ authRouter.post('/login', validateRequest({ body: LoginSchema }), async (req, re
 });
 
 authRouter.post('/refresh', async (req, res) => {
-  const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+  const requestedWs = resolveRequestWorkspace(req);
+  const scopedRefresh = requestedWs
+    ? req.cookies?.[getWorkspaceCookieNames(requestedWs).refresh]
+    : undefined;
+  const rawRefresh =
+    typeof scopedRefresh === 'string' && scopedRefresh.length >= 16
+      ? scopedRefresh
+      : req.cookies?.[REFRESH_COOKIE_NAME];
   if (typeof rawRefresh !== 'string' || rawRefresh.length < 16) {
     throw Errors.unauthorized('Refresh token cookie missing.');
   }
@@ -139,11 +222,15 @@ authRouter.post('/refresh', async (req, res) => {
     userAgent: req.header('user-agent'),
   });
 
-  setAuthCookies(res, {
-    accessToken: rotated.accessToken,
-    refreshToken: rotated.refreshToken,
-    csrfToken: rotated.csrfToken,
-  });
+  setAuthCookies(
+    res,
+    {
+      accessToken: rotated.accessToken,
+      refreshToken: rotated.refreshToken,
+      csrfToken: rotated.csrfToken,
+    },
+    rotated.activeWorkspace
+  );
 
   sendSuccess(res, 200, {
     refreshed: true,
@@ -153,11 +240,28 @@ authRouter.post('/refresh', async (req, res) => {
   });
 });
 
-authRouter.post('/logout', requireAuth, requireCsrf, async (_req, res) => {
+authRouter.post('/logout', requireAuth, requireCsrf, async (req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
   await logoutSession(db, principal);
-  clearAuthCookies(res);
+
+  const requestedWs = resolveRequestWorkspace(req);
+  let clearDefault = !requestedWs;
+  if (requestedWs) {
+    const defaultToken = req.cookies?.[ACCESS_COOKIE_NAME];
+    if (typeof defaultToken === 'string' && defaultToken.length > 0) {
+      try {
+        const claims = await verifyAccessToken(defaultToken);
+        clearDefault = claims.sid === principal.sessionId;
+      } catch {
+        clearDefault = true;
+      }
+    }
+  }
+  clearAuthCookies(res, {
+    workspaceType: requestedWs ?? principal.workspaceType,
+    clearDefault,
+  });
   sendSuccess(res, 200, { loggedOut: true });
 });
 
@@ -313,10 +417,21 @@ workspacesRouter.post(
     const principal = getPrincipal(res)!;
     const switched = await switchWorkspace(db, principal, req.body);
 
-    const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const requestedWs = resolveRequestWorkspace(req);
+    const scopedRefresh = requestedWs
+      ? req.cookies?.[getWorkspaceCookieNames(requestedWs).refresh]
+      : undefined;
+    const refreshToken =
+      typeof scopedRefresh === 'string' && scopedRefresh.length > 0
+        ? scopedRefresh
+        : req.cookies?.[REFRESH_COOKIE_NAME];
     const csrfToken = req.header('x-csrf-token') || generateOpaqueToken(24);
     if (typeof refreshToken === 'string' && refreshToken.length > 0) {
-      setAuthCookies(res, { accessToken: switched.accessToken, refreshToken, csrfToken });
+      setAuthCookies(
+        res,
+        { accessToken: switched.accessToken, refreshToken, csrfToken },
+        req.body.workspaceType
+      );
     }
 
     sendSuccess(res, 200, {

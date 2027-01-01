@@ -39,6 +39,8 @@ type StageKey = (typeof CANONICAL_STAGES)[number]['key'];
 
 function resolveStageIndex(canonicalStage: string): number {
   switch (canonicalStage) {
+    case 'NO_ELIGIBLE_RESOURCE':
+      return -1;
     case 'CREATED':
     case 'AWAITING_ALLOCATION':
     case 'RESOURCE_RECOMMENDED':
@@ -302,11 +304,12 @@ export function CrewBottomRow({
 
   // Default expanded panel to the active stage on load or mission switch so there's zero dead space
   useEffect(() => {
-    if (!mission) {
+    if (!mission || !mission.isActive) {
       setSelectedStageKey(null);
       return;
     }
-    const activeStage = CANONICAL_STAGES[resolveStageIndex(mission.canonicalStage)]?.key ?? 'RESOURCE_ASSIGNED';
+    const idx = resolveStageIndex(mission.canonicalStage);
+    const activeStage = idx >= 0 ? (CANONICAL_STAGES[idx]?.key ?? 'RESOURCE_ASSIGNED') : null;
     setSelectedStageKey(activeStage);
   }, [mission?.id, mission?.canonicalStage]);
 
@@ -514,11 +517,13 @@ export function CrewBottomRow({
         {/* Permitted live backend transition actions */}
         {mission && mission.isActive ? (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-[#17445b]/80 pt-3">
-            {mission.assignmentStatus === 'OFFERED' ||
-            (['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(
-              mission.currentState
+            {!['CANCELLED', 'DECLINED', 'COMPLETED', 'ACCEPTED'].includes(
+              mission.assignmentStatus
             ) &&
-              mission.assignmentStatus !== 'ACCEPTED') ? (
+            (mission.assignmentStatus === 'OFFERED' ||
+              ['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(
+                mission.currentState
+              )) ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -598,20 +603,52 @@ export function CrewBottomRow({
 
             {mission.assignmentStatus !== 'OFFERED' &&
             ['ARRIVED_AT_HOSPITAL', 'ARRIVED_AT_FACILITY', 'AT_RECEIVING_FACILITY'].includes(mission.currentState) ? (
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={onInitiateHandover}
-                className="cursor-pointer rounded-lg border border-[#ffb547]/55 bg-[#ffb547]/20 px-3 py-1.5 text-xs font-bold text-[#ffd38f] hover:bg-[#ffb547]/30 disabled:opacity-50"
-              >
-                Initiate Handover
-              </button>
+              (() => {
+                const refStatus = mission.destination?.referralStatus?.toUpperCase() ?? null;
+                const accepted =
+                  refStatus === 'ACCEPTED' || refStatus === 'HANDOVER_ACKNOWLEDGED';
+                return (
+                  <button
+                    type="button"
+                    disabled={actionBusy || !accepted}
+                    title={
+                      accepted
+                        ? 'Initiate standard hospital handover'
+                        : `Requires explicitly ACCEPTED referral (current: ${refStatus ?? 'NONE'}).`
+                    }
+                    onClick={onInitiateHandover}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
+                      accepted
+                        ? 'cursor-pointer border-[#ffb547]/55 bg-[#ffb547]/20 text-[#ffd38f] hover:bg-[#ffb547]/30'
+                        : 'border-[#64748b]/45 bg-[#1e293b]/45 text-[#94a3b8]'
+                    }`}
+                  >
+                    {accepted ? 'Initiate Handover' : `Handover Locked (${refStatus ?? 'NO REFERRAL'})`}
+                  </button>
+                );
+              })()
             ) : null}
           </div>
         ) : mission ? (
-          <div className="mt-3 flex items-center gap-2 border-t border-[#17445b]/80 pt-2.5 text-[11px] text-[#7ef2d4]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Mission state: {mission.currentState.replaceAll('_', ' ')}</span>
+          <div
+            className={`mt-3 flex items-center gap-2 border-t border-[#17445b]/80 pt-2.5 text-[11px] ${
+              mission.assignmentStatus === 'CANCELLED' || mission.canonicalStage === 'NO_ELIGIBLE_RESOURCE'
+                ? 'text-[#ffd38f]'
+                : 'text-[#7ef2d4]'
+            }`}
+          >
+            {mission.assignmentStatus === 'CANCELLED' || mission.canonicalStage === 'NO_ELIGIBLE_RESOURCE' ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {mission.assignmentStatus === 'CANCELLED'
+                ? mission.declineNote === 'ALLOCATION_TIMEOUT'
+                  ? `Assignment offer timed out (120s without crew acknowledgement) · Mission state: ${mission.currentState.replaceAll('_', ' ')}. Awaiting dispatcher reassignment.`
+                  : `Assignment cancelled for this vehicle · Mission state: ${mission.currentState.replaceAll('_', ' ')}.`
+                : `Mission state: ${mission.currentState.replaceAll('_', ' ')}`}
+            </span>
           </div>
         ) : null}
       </section>
@@ -640,9 +677,13 @@ export function CrewBottomRow({
               <strong>
                 {workspace.teamMembers.length > 0
                   ? workspace.teamMembers
-                      .map((m) => m.display_name.replace(/\s*\[DEMO\]/gi, '').split(' ')[0])
-                      .join(' / ')
-                  : workspace.crew.displayName.replace(/\s*\[DEMO\]/gi, '')}
+                      .map((m) =>
+                        m.display_name
+                          .replace(/\s*\[DEMO\]/gi, '')
+                          .trim()
+                      )
+                      .join(' · ')
+                  : workspace.crew.displayName.replace(/\s*\[DEMO\]/gi, '').trim()}
               </strong>
             </p>
             <p className="font-mono text-[10px] text-[#91a7b6]">

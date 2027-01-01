@@ -18,6 +18,16 @@ function formatIssues(error: z.ZodError) {
 const UuidSchema = z.string().uuid();
 
 /**
+ * Reusable query schema for optional numeric pagination parameters.
+ * Rejects non-numeric / NaN / negative values with HTTP 400 instead of letting
+ * NaN reach PostgreSQL LIMIT/OFFSET clauses (500 INTERNAL_ERROR).
+ */
+export const OptionalPaginationQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(10_000).optional(),
+  offset: z.coerce.number().int().min(0).max(100_000).optional(),
+});
+
+/**
  * Reusable Express param middleware validating that a path parameter is a well-formed UUID
  * before any database query or SQL `::uuid` cast runs.
  */

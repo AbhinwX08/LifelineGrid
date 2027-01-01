@@ -668,6 +668,16 @@ export async function sweepTimedOutAssignments(
         };
       }
 
+      const orgRes = await tx.query<{ organization_id: string }>(
+        `SELECT ao.organization_id
+         FROM ambulances a
+         JOIN ambulance_operators ao ON ao.id = a.operator_id
+         WHERE a.id = $1
+         LIMIT 1`,
+        [row.ambulance_id]
+      );
+      const timedOutOrgId = orgRes.rows[0]?.organization_id ?? null;
+
       await tx.query(
         `UPDATE ambulances
          SET operational_status = 'AVAILABLE', updated_at = $2
@@ -692,6 +702,7 @@ export async function sweepTimedOutAssignments(
         channelScope: 'MISSION',
         visibilityScope: 'CARE_TEAM',
         careMissionId: row.care_mission_id,
+        targetOrgId: timedOutOrgId,
         payload: {
           missionId: row.care_mission_id,
           assignmentId: row.id,

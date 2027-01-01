@@ -10,6 +10,7 @@ import { HospitalOrbitalNavigation } from './HospitalOrbitalNavigation';
 
 interface HospitalBottomRowProps {
   hospitalName: string;
+  isSimulatedData?: boolean;
   departments: HospitalDepartmentCapacity[];
   capabilities: HospitalCapabilityRow[];
   services?: HospitalServiceRow[];
@@ -27,6 +28,7 @@ interface HospitalBottomRowProps {
  */
 export function HospitalBottomRow({
   hospitalName,
+  isSimulatedData,
   departments,
   capabilities,
   services = [],
@@ -43,6 +45,7 @@ export function HospitalBottomRow({
     >
       <HospitalDepartmentOverviewPanel
         departments={departments}
+        isSimulatedData={isSimulatedData}
         onSelectDepartment={onSelectDepartment}
         onViewAnalytics={() => onNavigate('reports')}
       />

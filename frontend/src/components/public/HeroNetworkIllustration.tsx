@@ -12,7 +12,7 @@ const NODES = [
   { label: 'Patients', short: 'Patients', to: '/patient', icon: UserRound, x: 210, y: 20, w: 140, lineX: 280, lineY: 72 },
   { label: 'Dispatchers', short: 'Dispatchers', to: '/dispatcher', icon: Radio, x: 390, y: 112, w: 154, lineX: 390, lineY: 138 },
   { label: 'Ambulance Crews', short: 'Crews', to: '/ambulance', icon: Truck, x: 374, y: 282, w: 176, lineX: 374, lineY: 308 },
-  { label: 'Hospitals', short: 'Hospitals', to: '/hospital', icon: Building2, x: 208, y: 368, w: 144, lineX: 280, lineY: 368 },
+  { label: 'Hospitals', short: 'Hospitals', to: '/hospital/directory', icon: Building2, x: 208, y: 368, w: 144, lineX: 280, lineY: 368 },
   { label: 'Clinicians', short: 'Clinicians', to: '/clinician', icon: Stethoscope, x: 26, y: 282, w: 152, lineX: 178, lineY: 308 },
   { label: 'Administrators', short: 'Admins', to: '/admin', icon: ShieldCheck, x: 10, y: 112, w: 164, lineX: 174, lineY: 138 },
 ] as const;

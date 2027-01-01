@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEMO_ACCESS_PASSWORD,
   DEMO_ACCOUNTS_CATALOG,
+  isDemoQuickFillEnabled,
   matchesWorkspaceAccount,
 } from '../../frontend/src/config/demo-accounts';
 import type { LoginResponse, WorkspaceType } from '../../frontend/src/types/auth';
@@ -94,7 +95,9 @@ describe('LG-002: Login workspace context utilities', () => {
   });
 
   it('summarizes authorized workspaces cleanly and covers all six workspaces in demo catalog', () => {
-    expect(DEMO_ACCESS_PASSWORD).toBe('LifelineDemo!2026');
+    expect(DEMO_ACCESS_PASSWORD).toBe('');
+    expect(isDemoQuickFillEnabled({ PROD: true, DEV: false, MODE: 'production' })).toBe(false);
+    expect(isDemoQuickFillEnabled({ PROD: false, DEV: true, MODE: 'development' })).toBe(true);
     const summary = getAuthorizedWorkspaceSummary([
       { workspaceType: 'DISPATCHER' },
       { workspaceType: 'CLINICIAN' },

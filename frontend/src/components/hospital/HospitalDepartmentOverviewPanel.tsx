@@ -33,6 +33,7 @@ const SEGMENT_HEX: Record<CapacityDisplayStatus, string> = {
 
 interface HospitalDepartmentOverviewPanelProps {
   departments: HospitalDepartmentCapacity[];
+  isSimulatedData?: boolean;
   onSelectDepartment?: (departmentId: string) => void;
   onViewAnalytics: () => void;
 }
@@ -221,9 +222,15 @@ function DepartmentDonutStage({
 
 export function HospitalDepartmentOverviewPanel({
   departments,
+  isSimulatedData,
   onSelectDepartment,
   onViewAnalytics,
 }: HospitalDepartmentOverviewPanelProps) {
+  const showSimulatedBadge =
+    Boolean(isSimulatedData) ||
+    departments.some((d) =>
+      /SIMULAT|DEMO/i.test((d as { capacity_source?: string | null }).capacity_source ?? '')
+    );
   const [viewMode, setViewMode] = useState<ViewMode>('ring');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [sortMode, setSortMode] = useState<SortMode>('utilization');
@@ -296,6 +303,14 @@ export function HospitalDepartmentOverviewPanel({
             <span className="rounded-full border border-[#17445b] bg-[#061a2b] px-2 py-0.5 font-mono text-[9px] font-semibold text-[#8df4f9]">
               {reporting.reportingDepartments}/{reporting.totalConfigured} reporting
             </span>
+            {showSimulatedBadge ? (
+              <span
+                title="Synthetic demonstration bed counts — not live hospital-confirmed availability."
+                className="rounded-full border border-[#ffb547]/45 bg-[#2a2114]/75 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[#ffd38f]"
+              >
+                SIMULATED · DEMO DATA
+              </span>
+            ) : null}
             {reporting.staleDepartments > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#ffb547]/45 bg-[#ffb547]/15 px-2 py-0.5 font-mono text-[9px] font-bold text-[#ffd38f]">
                 <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />

@@ -6,7 +6,7 @@ import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { createRateLimiter } from '../../common/middleware/rate-limit.js';
-import { requireUuidParam, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
+import { OptionalPaginationQuerySchema, requireUuidParam, validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import {
   listReferralTokenHistory,
   revokeReferralToken,
@@ -287,20 +287,24 @@ export const hospitalReferralsRouter = Router();
 hospitalReferralsRouter.use(requireAuth);
 hospitalReferralsRouter.param('hospitalId', validateUuidParam('hospitalId'));
 
-hospitalReferralsRouter.get('/:hospitalId/incoming-referrals', async (req, res) => {
-  const db = await requireDb();
-  const principal = getPrincipal(res)!;
-  const sortRaw = typeof req.query['sort'] === 'string' ? req.query['sort'] : 'NEWEST';
-  const sort =
-    sortRaw === 'OLDEST_PENDING' || sortRaw === 'ETA' ? sortRaw : 'NEWEST';
-  const referrals = await listHospitalIncomingReferrals(db, principal, param(req, 'hospitalId'), {
-    status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
-    sort,
-    limit: req.query['limit'] ? Number(req.query['limit']) : undefined,
-    offset: req.query['offset'] ? Number(req.query['offset']) : undefined,
-  });
-  sendSuccess(res, 200, { referrals });
-});
+hospitalReferralsRouter.get(
+  '/:hospitalId/incoming-referrals',
+  validateRequest({ query: OptionalPaginationQuerySchema }),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const sortRaw = typeof req.query['sort'] === 'string' ? req.query['sort'] : 'NEWEST';
+    const sort =
+      sortRaw === 'OLDEST_PENDING' || sortRaw === 'ETA' ? sortRaw : 'NEWEST';
+    const referrals = await listHospitalIncomingReferrals(db, principal, param(req, 'hospitalId'), {
+      status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
+      sort,
+      limit: req.query['limit'] !== undefined ? Number(req.query['limit']) : undefined,
+      offset: req.query['offset'] !== undefined ? Number(req.query['offset']) : undefined,
+    });
+    sendSuccess(res, 200, { referrals });
+  }
+);
 
 // Mounted at /api/v1/referrals
 export const referralsRouter = Router();

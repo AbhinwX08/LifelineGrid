@@ -35,24 +35,40 @@ const STATUS_META: Record<
 export function TrustnetStatusBadge({
   status,
   tone = 'light',
+  sourceChannel,
+  isSimulated,
 }: {
   status: TrustnetPassportStatus | string;
   tone?: 'light' | 'dark';
+  sourceChannel?: string | null;
+  isSimulated?: boolean;
 }) {
   const normalized = normalizeTrustnetStatus(status);
   const meta = STATUS_META[normalized] ?? STATUS_META.UNKNOWN;
   const darkPill = TRUSTNET_STATUS_PILL_STYLE[normalized] ?? TRUSTNET_STATUS_PILL_STYLE.UNKNOWN;
   const label = TRUSTNET_STATUS_LABEL[normalized];
+  const synthetic =
+    Boolean(isSimulated) ||
+    Boolean(sourceChannel && /SIMULAT|DEMO/i.test(sourceChannel));
   const Icon = meta.icon;
   return (
     <span
-      title={`Status code: ${status}`}
+      title={
+        synthetic
+          ? `Scenario state: ${status} · SIMULATED DEMO provenance (not independent real-world verification)`
+          : `Status code: ${status}`
+      }
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
         tone === 'dark' ? darkPill.pill : meta.className
       }`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{label}</span>
+      {synthetic ? (
+        <span className="rounded bg-black/20 px-1 py-0.25 font-mono text-[9px] font-bold uppercase tracking-wide">
+          DEMO
+        </span>
+      ) : null}
     </span>
   );
 }

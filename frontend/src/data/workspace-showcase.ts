@@ -168,7 +168,7 @@ export const WORKSPACE_SHOWCASE_ITEMS: readonly WorkspaceShowcaseItem[] = [
     modalSummary:
       'Built for field responsiveness: One-Tap Shift Check-In backed by TRUSTNET, active mission transitions, structured clinical packet updates linked directly to authorized clinicians, and unobstructed emergency escalation controls.',
     ctaLabel: 'Explore Ambulance Workspace',
-    ctaTo: '/login?workspace=AMBULANCE',
+    ctaTo: '/relay/fleet',
     tag: 'Field Ops',
     accentHex: '#64DDB0',
     secondaryHex: '#A0F0D0',

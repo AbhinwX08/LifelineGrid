@@ -11,11 +11,11 @@ export interface LiveDataSnapshot {
 }
 
 const LIVE_QUERY_PATTERNS = [
-  /\b(?:my\s+(?:current|latest|active)\s+(?:care\s+)?mission|status\s+of\s+my\s+(?:mission|request))\b/i,
-  /\b(?:how\s+many|current\s+(?:count|number|total)|right\s+now|currently|live\s+(?:count|status|snapshot|db|database))\b.{0,40}\b(?:missions?|ambulances?|hospitals?|organizations?|orgs?|referrals?|beds?|users?|migrations?|verified|tables?|active)\b/i,
-  /\b(?:what\s+is\s+(?:my|our)\s+(?:current|active)\s+(?:shift|unit|referral|bed|capacity|mission))\b/i,
+  /\b(?:my\s+(?:current|latest|active|assigned)\s+(?:care\s+)?(?:mission|assignment|ambulance|unit)|status\s+of\s+my\s+(?:mission|request|assignment))\b/i,
+  /\b(?:how\s+many|current\s+(?:count|number|total)|right\s+now|currently|live\s+(?:count|status|snapshot|db|database))\b.{0,40}\b(?:missions?|ambulances?|hospitals?|organizations?|orgs?|referrals?|beds?|users?|migrations?|verified|tables?|active|dlq|dead[\s-]letter|outbox)\b/i,
+  /\b(?:what\s+is\s+(?:my|our)\s+(?:current|active)\s+(?:shift|unit|referral|bed|capacity|mission|assignment))\b/i,
   /\b(?:our\s+incoming\s+referrals?|how\s+many\s+pending\s+referrals?)\b/i,
-  /\b(?:current\s+database\s+status|database\s+snapshot|system\s+snapshot|live\s+counts?)\b/i,
+  /\b(?:current\s+database\s+status|database\s+snapshot|system\s+snapshot|live\s+counts?|outbox\s+health)\b/i,
 ];
 
 export function isLiveDataQuery(message: string): boolean {
@@ -224,6 +224,8 @@ export async function fetchAuthorizedLiveSnapshot(
         total_ambulances: number;
         total_referrals: number;
         total_conversations: number;
+        dlq_events: number;
+        pending_outbox: number;
       }>(
         `SELECT
            (SELECT COUNT(*)::int FROM schema_migrations) AS migrations,
@@ -233,16 +235,18 @@ export async function fetchAuthorizedLiveSnapshot(
            (SELECT COUNT(*)::int FROM hospitals WHERE tenant_id = $1) AS total_hospitals,
            (SELECT COUNT(*)::int FROM ambulances WHERE tenant_id = $1) AS total_ambulances,
            (SELECT COUNT(*)::int FROM referral_requests rr JOIN care_missions cm ON cm.id = rr.care_mission_id WHERE cm.tenant_id = $1) AS total_referrals,
-           (SELECT COUNT(*)::int FROM chatbot_conversations WHERE tenant_id = $1) AS total_conversations`,
+           (SELECT COUNT(*)::int FROM chatbot_conversations WHERE tenant_id = $1) AS total_conversations,
+           (SELECT COUNT(*)::int FROM domain_outbox_events WHERE tenant_id = $1 AND published_at IS NULL AND attempts >= 5) AS dlq_events,
+           (SELECT COUNT(*)::int FROM domain_outbox_events WHERE tenant_id = $1 AND published_at IS NULL AND attempts < 5) AS pending_outbox`,
         [principal.tenantId]
       );
       const r = res.rows[0]!;
       return {
-        sourceLabel: 'schema_migrations / core ecosystem aggregates (synthetic DB)',
+        sourceLabel: 'schema_migrations / core ecosystem aggregates / domain_outbox_events (synthetic DB)',
         capturedAt,
         isSyntheticEnv: true,
         facts: { ...r },
-        summaryText: `**Live ecosystem snapshot (synthetic DB):** ${r.migrations} schema migrations applied, ${r.active_missions} active Care Missions (${r.total_missions} total), ${r.total_orgs} organizations (${r.total_hospitals} hospitals), ${r.total_ambulances} ambulances, ${r.total_referrals} referrals, and ${r.total_conversations} persisted chatbot threads.`,
+        summaryText: `**Live ecosystem snapshot (synthetic DB):** ${r.migrations} schema migrations applied, ${r.active_missions} active Care Missions (${r.total_missions} total), ${r.total_orgs} organizations (${r.total_hospitals} hospitals), ${r.total_ambulances} ambulances, ${r.total_referrals} referrals, ${r.pending_outbox} pending outbox events (${r.dlq_events} dead-letter), and ${r.total_conversations} persisted chatbot threads.`,
       };
     }
 

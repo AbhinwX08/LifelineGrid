@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, Wrench } from 'lucide-react';
 import {
   fetchMyAmbulanceMaintenanceApi,
+  fetchVehicleBoundMaintenanceApi,
   type AmbulanceMaintenanceHistoryDto,
 } from '../../services/crew.service';
 
-export function CrewMaintenancePanel() {
+export function CrewMaintenancePanel({ ambulanceId }: { ambulanceId?: string | null } = {}) {
   const [data, setData] = useState<AmbulanceMaintenanceHistoryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +15,9 @@ export function CrewMaintenancePanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchMyAmbulanceMaintenanceApi(signal);
+      const res = ambulanceId
+        ? await fetchVehicleBoundMaintenanceApi(ambulanceId, signal)
+        : await fetchMyAmbulanceMaintenanceApi(signal);
       if (!signal?.aborted) setData(res);
     } catch (err) {
       if (!signal?.aborted) {
@@ -23,7 +26,7 @@ export function CrewMaintenancePanel() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [ambulanceId]);
 
   useEffect(() => {
     const controller = new AbortController();

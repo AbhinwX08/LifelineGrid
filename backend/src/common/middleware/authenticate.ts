@@ -2,26 +2,45 @@ import type { NextFunction, Request, Response } from 'express';
 import { Errors } from '../errors/app-error.js';
 import type { AuthenticatedPrincipal } from '../types/roles.js';
 import { getDatabaseClient } from '../../config/database.js';
-import { ACCESS_COOKIE_NAME, verifyAccessToken } from '../../modules/auth/auth.tokens.js';
+import {
+  ACCESS_COOKIE_NAME,
+  getWorkspaceCookieNames,
+  resolveRequestWorkspace,
+  verifyAccessToken,
+} from '../../modules/auth/auth.tokens.js';
+import type { WorkspaceType } from '../types/roles.js';
 import { loadPrincipalForSession } from '../../modules/auth/auth.service.js';
 
 export function getPrincipal(res: Response): AuthenticatedPrincipal | undefined {
   return res.locals['principal'] as AuthenticatedPrincipal | undefined;
 }
 
-function extractAccessToken(req: Request): { token: string | null; authSource: 'cookie' | 'bearer' | null } {
+function extractAccessToken(req: Request): {
+  token: string | null;
+  authSource: 'cookie' | 'bearer' | null;
+  cookieWorkspace: WorkspaceType | null;
+} {
   const authHeader = req.header('authorization');
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();
-    return { token: token || null, authSource: 'bearer' };
+    return { token: token || null, authSource: 'bearer', cookieWorkspace: null };
+  }
+
+  const requestedWs = resolveRequestWorkspace(req);
+  if (requestedWs) {
+    const scopedName = getWorkspaceCookieNames(requestedWs).access;
+    const scopedToken = req.cookies?.[scopedName];
+    if (typeof scopedToken === 'string' && scopedToken.length > 0) {
+      return { token: scopedToken, authSource: 'cookie', cookieWorkspace: requestedWs };
+    }
   }
 
   const cookieToken = req.cookies?.[ACCESS_COOKIE_NAME];
   if (typeof cookieToken === 'string' && cookieToken.length > 0) {
-    return { token: cookieToken, authSource: 'cookie' };
+    return { token: cookieToken, authSource: 'cookie', cookieWorkspace: null };
   }
 
-  return { token: null, authSource: null };
+  return { token: null, authSource: null, cookieWorkspace: null };
 }
 
 /**
@@ -36,7 +55,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  const { token, authSource } = extractAccessToken(req);
+  const { token, authSource, cookieWorkspace } = extractAccessToken(req);
   if (!token) {
     next(Errors.unauthorized('Authentication required.'));
     return;
@@ -66,6 +85,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     });
     res.locals['principal'] = principal;
     res.locals['authSource'] = authSource;
+    res.locals['cookieWorkspace'] = cookieWorkspace;
     next();
   } catch (error) {
     next(error);

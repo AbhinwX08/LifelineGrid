@@ -9,8 +9,7 @@ import {
   SEED_IDS,
   SIM_CLOCK,
 } from './seed-ids.js';
-
-const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 // Deterministic PRNG (mulberry32) so reruns generate identical distributions & records.
 function rng(seed: number): () => number {
@@ -281,7 +280,7 @@ export async function seedScale10xDataset(tx: DatabaseClient): Promise<Record<st
 
   const startedAt = Date.now();
   const rand = rng(2026122701);
-  const demoPasswordHash = await hashPassword(DEMO_PASSWORD);
+  const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
   const counts: Record<string, number> = {};
   const bump = (k: string, n = 1) => {
     counts[k] = (counts[k] ?? 0) + n;

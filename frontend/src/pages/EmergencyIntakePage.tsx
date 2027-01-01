@@ -23,6 +23,22 @@ const CATEGORIES = [
   { code: 'OTHER_EMERGENCY', label: 'Other emergency' },
 ] as const;
 
+type SimulatedZoneKey = 'NONE' | 'URBAN_CENTRAL' | 'EAST_CORRIDOR' | 'NORTH_RURAL' | 'CUSTOM';
+
+const SIMULATED_ZONE_OPTIONS: ReadonlyArray<{
+  key: SimulatedZoneKey;
+  label: string;
+  latitude: number | null;
+  longitude: number | null;
+  isRuralArea: boolean;
+}> = [
+  { key: 'NONE', label: 'Landmark only (no coordinates — ETA unavailable)', latitude: null, longitude: null, isRuralArea: true },
+  { key: 'URBAN_CENTRAL', label: 'Urban Central District (12.9716, 77.5946 · simulated)', latitude: 12.9716, longitude: 77.5946, isRuralArea: false },
+  { key: 'EAST_CORRIDOR', label: 'East Corridor District (12.9890, 77.6380 · simulated)', latitude: 12.989, longitude: 77.638, isRuralArea: false },
+  { key: 'NORTH_RURAL', label: 'North Rural Sector (13.0280, 77.5840 · simulated)', latitude: 13.028, longitude: 77.584, isRuralArea: true },
+  { key: 'CUSTOM', label: 'Custom synthetic coordinates (not real GPS)', latitude: null, longitude: null, isRuralArea: false },
+];
+
 type IntakeState = 'DRAFT' | 'SUBMITTED' | 'MISSION_CREATED' | 'UNABLE_TO_SUBMIT';
 
 export function EmergencyIntakePage() {
@@ -40,6 +56,9 @@ export function EmergencyIntakePage() {
   const [landmarkDescription, setLandmarkDescription] = useState('');
   const [callbackReference, setCallbackReference] = useState('');
   const [operationalNotes, setOperationalNotes] = useState('');
+  const [simZoneKey, setSimZoneKey] = useState<SimulatedZoneKey>('NONE');
+  const [customLat, setCustomLat] = useState('');
+  const [customLng, setCustomLng] = useState('');
   const [privacyAccepted, setPrivacyAccepted] = useState(true);
   const [intakeState, setIntakeState] = useState<IntakeState>('DRAFT');
   const [idempotencyKey] = useState(() => `intake-${crypto.randomUUID()}`);
@@ -75,6 +94,49 @@ export function EmergencyIntakePage() {
       setError('Please enter both a location/area and a recognizable landmark.');
       return;
     }
+
+    const selectedZone = SIMULATED_ZONE_OPTIONS.find((z) => z.key === simZoneKey) ?? SIMULATED_ZONE_OPTIONS[0]!;
+    let resolvedLat: number | null = selectedZone?.latitude ?? null;
+    let resolvedLng: number | null = selectedZone?.longitude ?? null;
+
+    if (simZoneKey === 'CUSTOM') {
+      const parsedLat = Number(customLat.trim());
+      const parsedLng = Number(customLng.trim());
+      if (
+        !customLat.trim() ||
+        !customLng.trim() ||
+        Number.isNaN(parsedLat) ||
+        Number.isNaN(parsedLng) ||
+        parsedLat < -90 ||
+        parsedLat > 90 ||
+        parsedLng < -180 ||
+        parsedLng > 180
+      ) {
+        setError('Enter valid synthetic latitude (-90 to 90) and longitude (-180 to 180), or choose Landmark only.');
+        return;
+      }
+      resolvedLat = parsedLat;
+      resolvedLng = parsedLng;
+    }
+
+    const hasSimulatedCoords = resolvedLat !== null && resolvedLng !== null;
+    const locationPayload = hasSimulatedCoords
+      ? {
+          locationLabel: locationLabel.trim(),
+          landmarkDescription: landmarkDescription.trim(),
+          latitude: resolvedLat,
+          longitude: resolvedLng,
+          locationConfidence: 'MEDIUM' as const,
+          locationSource: 'SIMULATION' as const,
+          isRuralArea: selectedZone?.isRuralArea ?? false,
+        }
+      : {
+          locationLabel: locationLabel.trim(),
+          landmarkDescription: landmarkDescription.trim(),
+          locationConfidence: 'LOW' as const,
+          locationSource: 'LANDMARK_ONLY' as const,
+          isRuralArea: true,
+        };
     setSubmitting(true);
     setIntakeState('SUBMITTED');
     setError(null);
@@ -88,13 +150,7 @@ export function EmergencyIntakePage() {
         }>('/missions', {
           categoryCode,
           source: 'PATIENT_PORTAL',
-          location: {
-            locationLabel: locationLabel.trim(),
-            landmarkDescription: landmarkDescription.trim(),
-            locationConfidence: 'LOW',
-            locationSource: 'LANDMARK_ONLY',
-            isRuralArea: true,
-          },
+          location: locationPayload,
           callbackReference: callbackReference.trim() || undefined,
           operationalNotes: operationalNotes.trim() || undefined,
           idempotencyKey,
@@ -115,13 +171,7 @@ export function EmergencyIntakePage() {
           disclaimer: string;
         }>('/public/intake', {
           categoryCode,
-          location: {
-            locationLabel: locationLabel.trim(),
-            landmarkDescription: landmarkDescription.trim(),
-            locationConfidence: 'LOW',
-            locationSource: 'LANDMARK_ONLY',
-            isRuralArea: true,
-          },
+          location: locationPayload,
           callbackReference: callbackReference.trim() || undefined,
           operationalNotes: operationalNotes.trim() || undefined,
           idempotencyKey,
@@ -315,6 +365,66 @@ export function EmergencyIntakePage() {
                 placeholder="e.g. Beside Main Bus Stand Water Tank"
                 className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-sm"
               />
+            </div>
+
+            <div>
+              <label htmlFor="intake-sim-zone" className="block text-[11px] font-medium uppercase tracking-wide text-[var(--color-ink-muted)]">
+                Optional: Simulated Demo Coordinates (For ETA)
+              </label>
+              <select
+                id="intake-sim-zone"
+                value={simZoneKey}
+                onChange={(e) => setSimZoneKey(e.target.value as SimulatedZoneKey)}
+                className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-ink)]"
+              >
+                {SIMULATED_ZONE_OPTIONS.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[10.5px] text-[var(--color-ink-muted)]">
+                {simZoneKey === 'NONE'
+                  ? 'No coordinates will be sent. Landmark-only entries are never treated as verified GPS; Dispatch Advisor will show ETA unavailable.'
+                  : 'Coordinates are explicitly tagged as SIMULATION (not verified GPS) so Dispatch Advisor can compute a simulated ETA.'}
+              </p>
+
+              {simZoneKey === 'CUSTOM' ? (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="intake-custom-lat" className="block text-[10px] font-medium uppercase text-[var(--color-ink-muted)]">
+                      Synthetic Latitude
+                    </label>
+                    <input
+                      id="intake-custom-lat"
+                      type="number"
+                      step="any"
+                      min={-90}
+                      max={90}
+                      value={customLat}
+                      onChange={(e) => setCustomLat(e.target.value)}
+                      placeholder="e.g. 12.9716"
+                      className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="intake-custom-lng" className="block text-[10px] font-medium uppercase text-[var(--color-ink-muted)]">
+                      Synthetic Longitude
+                    </label>
+                    <input
+                      id="intake-custom-lng"
+                      type="number"
+                      step="any"
+                      min={-180}
+                      max={180}
+                      value={customLng}
+                      onChange={(e) => setCustomLng(e.target.value)}
+                      placeholder="e.g. 77.5946"
+                      className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div>

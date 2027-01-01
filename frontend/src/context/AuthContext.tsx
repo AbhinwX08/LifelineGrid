@@ -10,6 +10,7 @@ import {
 import { closeAllMissionSseStreams } from '../hooks/missionSseManager';
 import { closeAllWorkspaceSseStreams } from '../hooks/workspaceSseManager';
 import {
+  demoLoginApi,
   fetchCurrentUserApi,
   loginApi,
   logoutApi,
@@ -25,6 +26,13 @@ interface AuthContextValue {
   loading: boolean;
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<LoginResponse>;
+  demoLogin: (params: {
+    workspaceType?: WorkspaceType;
+    email?: string;
+    expectedAmbulanceId?: string;
+    expectedCrewMemberId?: string;
+    expectedFacilityCode?: string;
+  }) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   switchWorkspace: (workspaceType: WorkspaceType, organizationId?: string | null) => Promise<string>;
@@ -97,6 +105,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response;
   }, []);
 
+  const demoLogin = useCallback(
+    async (params: {
+      workspaceType?: WorkspaceType;
+      email?: string;
+      expectedAmbulanceId?: string;
+      expectedCrewMemberId?: string;
+      expectedFacilityCode?: string;
+    }): Promise<LoginResponse> => {
+      closeAllMissionSseStreams();
+      closeAllWorkspaceSseStreams();
+      const response = await demoLoginApi(params);
+      closeAllMissionSseStreams();
+      closeAllWorkspaceSseStreams();
+      setSessionExpired(false);
+      setUser(response.user);
+      return response;
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     const outgoingUserId = activeUserIdRef.current;
     closeAllMissionSseStreams();
@@ -133,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, sessionExpired, login, logout, refreshUser, switchWorkspace }}
+      value={{ user, loading, sessionExpired, login, demoLogin, logout, refreshUser, switchWorkspace }}
     >
       {children}
     </AuthContext.Provider>

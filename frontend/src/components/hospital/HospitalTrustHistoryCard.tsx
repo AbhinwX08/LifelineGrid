@@ -19,6 +19,8 @@ import {
 interface HospitalTrustHistoryCardProps {
   hospitalId: string;
   passportStatus?: string | null;
+  sourceChannel?: string | null;
+  isSimulated?: boolean;
 }
 
 type DateWindow = 'ALL' | '7D' | '30D';
@@ -26,6 +28,8 @@ type DateWindow = 'ALL' | '7D' | '30D';
 export function HospitalTrustHistoryCard({
   hospitalId,
   passportStatus,
+  sourceChannel,
+  isSimulated,
 }: HospitalTrustHistoryCardProps) {
   const [history, setHistory] = useState<HospitalTrustHistoryPayload | null>(null);
   const [evidence, setEvidence] = useState<EvidenceRecordItem[]>([]);
@@ -115,7 +119,12 @@ export function HospitalTrustHistoryCard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {passportStatus ? (
-            <TrustnetStatusBadge status={passportStatus} tone="dark" />
+            <TrustnetStatusBadge
+              status={passportStatus}
+              tone="dark"
+              sourceChannel={sourceChannel}
+              isSimulated={isSimulated}
+            />
           ) : null}
           <button
             type="button"
@@ -262,7 +271,16 @@ export function HospitalTrustHistoryCard({
                             {formatEvidenceTypeLabel(item.evidence_type_code)}
                           </td>
                           <td className="py-2 pr-3">
-                            <TrustnetStatusBadge status={item.verification_state} tone="dark" />
+                            <TrustnetStatusBadge
+                              status={item.verification_state}
+                              tone="dark"
+                              sourceChannel={item.source_name}
+                              isSimulated={
+                                Boolean(isSimulated) ||
+                                /SIMULAT|DEMO/i.test(item.source_name ?? '') ||
+                                /SIMULAT|DEMO/i.test(item.assertion_summary ?? '')
+                              }
+                            />
                           </td>
                           <td className="py-2 pr-3 text-[#c6dce8] whitespace-nowrap">
                             {formatSourceLabel(item.source_name)}

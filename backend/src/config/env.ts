@@ -103,6 +103,14 @@ const EnvSchema = z.object({
   ALLOCATION_RELIABILITY_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   ALLOCATION_RELIABILITY_MIN_REQUESTS: z.coerce.number().int().min(1).max(100).default(3),
   ALLOCATION_RELIABILITY_REVIEW_THRESHOLD_PCT: z.coerce.number().min(1).max(100).default(40),
+  RETENTION_PRUNING_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('true')
+    .transform((v) => v === 'true'),
+  OUTBOX_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  IDEMPOTENCY_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+  RETENTION_PRUNE_BATCH_SIZE: z.coerce.number().int().min(10).max(5000).default(500),
   DEFAULT_PUBLIC_TENANT_CODE: z.string().trim().max(80).optional().default(''),
   DEFAULT_PUBLIC_JURISDICTION_CODE: z.string().trim().max(40).optional().default(''),
   AI_PROVIDER: z

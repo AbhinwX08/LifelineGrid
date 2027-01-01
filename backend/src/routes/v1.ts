@@ -37,12 +37,14 @@ import { routingRouter } from '../modules/routing/routing.routes.js';
 import { simulationRouter } from '../modules/simulation/simulation.routes.js';
 import { trackingRouter } from '../modules/tracking/tracking.routes.js';
 import { fleetCrewRouter } from '../modules/fleet/crew.routes.js';
+import { relayFleetDiscoveryRouter } from '../modules/fleet/relay-fleet.routes.js';
 import { fleetMaintenanceRouter } from '../modules/fleet/fleet-maintenance.routes.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import {
   hospitalCapabilityAdminRouter,
   hospitalOpsRouter,
 } from '../modules/hospitals/hospital-ops.routes.js';
+import { hospitalDirectoryRouter } from '../modules/hospitals/hospital-directory.routes.js';
 import { missionsRouter, publicIntakeRouter } from '../modules/missions/mission.routes.js';
 import { offlineSyncRouter } from '../modules/missions/offline-sync.routes.js';
 import {
@@ -52,6 +54,7 @@ import {
 import { patientsRouter } from '../modules/patients/patient.routes.js';
 import { vitalsRouter } from '../modules/patients/patient-vitals.routes.js';
 import { trustnetRouter } from '../modules/trustnet/trustnet.routes.js';
+import { lifecycleRouter } from '../modules/lifecycle/lifecycle-remediation.routes.js';
 import { moduleCatalogRouter } from '../modules/index.js';
 
 export const v1Router = Router();
@@ -76,7 +79,9 @@ v1Router.use('/admin', adminEcosystemRouter);
 v1Router.use('/clinicians', cliniciansRouter);
 v1Router.use('/command-centre', commandCentreRouter);
 v1Router.use('/coordination', coordinationRouter);
+v1Router.use('/fleet/relay', relayFleetDiscoveryRouter);
 v1Router.use('/fleet', fleetCrewRouter);
+v1Router.use('/hospitals/directory', hospitalDirectoryRouter);
 v1Router.use('/fleet-maintenance', fleetMaintenanceRouter);
 v1Router.use('/missions/:missionId/recommendations', missionRecommendationsRouter);
 v1Router.use('/missions/:missionId/assignments', missionAssignmentDeclineRouter);
@@ -99,3 +104,4 @@ v1Router.use('/coverage', coverageRouter);
 v1Router.use('/hospitals', hospitalOpsRouter);
 v1Router.use('/hospitals', hospitalReferralsRouter);
 v1Router.use('/referrals', referralsRouter);
+v1Router.use('/lifecycle', lifecycleRouter);

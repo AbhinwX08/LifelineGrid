@@ -19,6 +19,7 @@ import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js'
 import { validateRequest, validateUuidParam } from '../../common/middleware/validate.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
 import { getPatientMissionOverview } from '../../db/repositories/dashboard-read-models.js';
+import { captureSnapshotWithCursor } from '../events/domain-outbox.service.js';
 import {
   CONSENT_SCOPES,
   MAX_EMERGENCY_CONTACTS_PER_PATIENT,
@@ -211,8 +212,12 @@ patientsRouter.patch(
 patientsRouter.get('/me/missions', requireRoles('PATIENT'), async (_req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
-  const missions = await getPatientMissionOverview(db, principal);
-  sendSuccess(res, 200, { missions });
+  const { data: missions, syncCursor } = await captureSnapshotWithCursor(
+    db,
+    principal.tenantId,
+    (tx) => getPatientMissionOverview(tx, principal)
+  );
+  sendSuccess(res, 200, { missions, syncCursor });
 });
 
 // GET /api/v1/patients/me/contacts

@@ -70,9 +70,22 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
   const hospitalId = hospitalBase.id;
 
   const [hospRes, tnRes, deptRes, capRes, svcRes, staffRes, refSumRes, actRes, hoStatsRes, unreadNotifRes] = await Promise.all([
-    db.query(
+    db.query<{
+      id: string;
+      facility_code: string;
+      name: string;
+      facility_type: string;
+      address_line: string;
+      jurisdiction_code: string;
+      operating_status: string;
+      affordability_band: string | null;
+      info_source: string | null;
+      is_demo: boolean;
+      last_updated_at: string;
+    }>(
       `SELECT id, facility_code, name, facility_type, address_line,
-              jurisdiction_code, operating_status, affordability_band, last_updated_at
+              jurisdiction_code, operating_status, affordability_band,
+              info_source, is_demo, last_updated_at
        FROM hospitals
        WHERE id = $1 AND tenant_id = $2
        LIMIT 1`,
@@ -209,9 +222,27 @@ hospitalOpsRouter.get('/me/overview', async (_req, res) => {
     statusCounts[row.status] = Number(row.cnt);
   }
 
+  const hospitalRecord = hospRes.rows[0] ?? hospitalBase;
+  const isDemoHospital = Boolean(hospRes.rows[0]?.is_demo);
+  const infoSource = hospRes.rows[0]?.info_source ?? 'UNKNOWN';
+  const hasSimulatedCapacity =
+    isDemoHospital ||
+    deptRes.rows.some((d) =>
+      String((d as { capacity_source?: string | null }).capacity_source ?? '')
+        .toUpperCase()
+        .includes('SIMULATED')
+    );
+
   sendSuccess(res, 200, {
     capturedAt: new Date().toISOString(),
-    hospital: hospRes.rows[0] ?? hospitalBase,
+    hospital: hospitalRecord,
+    dataProvenance: {
+      isSimulated: isDemoHospital || hasSimulatedCapacity,
+      dataOrigin: isDemoHospital ? 'SIMULATED_DEMO' : hasSimulatedCapacity ? 'SIMULATED_CAPACITY' : 'OPERATIONAL',
+      infoSource,
+      capacityVerifiedExternally: false,
+      label: isDemoHospital || hasSimulatedCapacity ? 'SIMULATED · DEMO DATA' : 'REPORTED OPERATIONAL',
+    },
     trustnet: tnRes.rows[0] ?? {
       verification_status: 'UNKNOWN',
       verification_category: 'HOSPITAL',

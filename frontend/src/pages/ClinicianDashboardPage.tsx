@@ -156,6 +156,7 @@ export function ClinicianDashboardPage() {
       if (
         ev.eventType.startsWith('referral.') ||
         ev.eventType.startsWith('clinical.') ||
+        ev.eventType.startsWith('handover.') ||
         ev.eventType.startsWith('mission.') ||
         ev.eventType.startsWith('hospital.admission.')
       ) {

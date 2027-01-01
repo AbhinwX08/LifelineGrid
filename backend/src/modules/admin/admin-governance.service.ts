@@ -460,7 +460,9 @@ export async function searchAuditEvents(
   tenantId: string,
   filters: { entityId?: string; action?: string; limit?: number }
 ) {
-  const limit = Math.min(Math.max(filters.limit ?? 50, 1), 200);
+  const parsedLimit =
+    typeof filters.limit === 'number' && Number.isFinite(filters.limit) ? filters.limit : 50;
+  const limit = Math.min(Math.max(Math.trunc(parsedLimit), 1), 200);
   const params: unknown[] = [tenantId];
   const where: string[] = ['ae.tenant_id = $1'];
   if (filters.entityId) {

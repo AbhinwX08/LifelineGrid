@@ -1137,6 +1137,23 @@ export async function completeHandover(
        WHERE id = $1`,
       [ho.id, nowIso, input?.note ?? null]
     );
+    await enqueueDomainEvent(tx, {
+      tenantId: principal.tenantId,
+      eventType: 'clinical.handover.acknowledged',
+      channelScope: 'ORG',
+      visibilityScope: 'CARE_TEAM',
+      careMissionId: missionId,
+      targetOrgId: principal.organizationId ?? null,
+      payload: {
+        missionId,
+        handoverId: ho.id,
+        handoverReference: ho.handover_reference,
+        referralRequestId: ho.referral_request_id,
+        handoverStatus: 'HANDOVER_COMPLETED',
+      },
+      isSimulated: false,
+      occurredAt: nowIso,
+    });
     if (ho.referral_request_id) {
       await tx.query(
         `UPDATE referral_requests

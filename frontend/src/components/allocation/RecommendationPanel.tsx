@@ -22,18 +22,17 @@ import {
 import { TrustnetStatusBadge } from '../trustnet/TrustnetStatusBadge';
 import { LoadingState } from '../ui/LoadingState';
 import { ShowMoreToggle } from '../ui/ShowMoreToggle';
+import { AmbulanceEligibilityTable } from './AmbulanceEligibilityTable';
+import {
+  buildAmbulanceSignals,
+  buildCoverageImpactLabel,
+  formatReadableEta,
+  signalToneClasses,
+  summarizeGateCounts,
+} from './ambulancePresenter';
 import { ExcludedCandidatesPanel } from './ExcludedCandidatesPanel';
 
 const INITIAL_ELIGIBLE_COUNT = 5;
-
-function formatEtaRange(c: RecommendationCandidateItem): string {
-  if (c.etaMinSeconds === null || c.etaMaxSeconds === null) {
-    return 'ETA unavailable (GPS missing)';
-  }
-  const minMin = Math.round(c.etaMinSeconds / 60);
-  const maxMin = Math.max(minMin + 1, Math.round(c.etaMaxSeconds / 60));
-  return `${minMin}–${maxMin} min (simulated)`;
-}
 
 function CoverageStatusPill({ status }: { status: DistrictCoverageItem['coverageStatus'] }) {
   if (status === 'ADEQUATE') {
@@ -66,6 +65,7 @@ export function RecommendationPanel() {
   const [districts, setDistricts] = useState<DistrictCoverageItem[]>([]);
   const [snapshot, setSnapshot] = useState<RecommendationSnapshot | null>(null);
   const [expandedCandidateId, setExpandedCandidateId] = useState<string | null>(null);
+  const [reviewAcceptId, setReviewAcceptId] = useState<string | null>(null);
   const [overrideTargetId, setOverrideTargetId] = useState<string | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
   const [loadingInit, setLoadingInit] = useState(true);
@@ -141,9 +141,10 @@ export function RecommendationPanel() {
       );
       setFeedback(
         res.deduplicated
-          ? `Assignment offer already recorded for ${candidate.vehicleCode}. Crew acknowledgement is still required.`
-          : `Authorized assignment offer created for ${candidate.vehicleCode}. Crew acknowledgement is still required.`
+          ? `Assignment offer already recorded for ${candidate.vehicleCode}. Crew acknowledgement is required in RELAY (select the matching ${candidate.vehicleCode} crew account on /relay/fleet).`
+          : `Authorized assignment offer created for ${candidate.vehicleCode}. Crew acknowledgement is required in RELAY (select the matching ${candidate.vehicleCode} crew account on /relay/fleet).`
       );
+      setReviewAcceptId(null);
       await refreshCoverage();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assignment authorization failed.');
@@ -172,8 +173,8 @@ export function RecommendationPanel() {
       );
       setFeedback(
         res.deduplicated
-          ? `Coverage reserve override already logged for ${candidate.vehicleCode}.`
-          : `Coverage reserve override logged and assignment offer created for ${candidate.vehicleCode}.`
+          ? `Coverage reserve override already logged for ${candidate.vehicleCode}. Open RELAY using the matching ${candidate.vehicleCode} crew account on /login.`
+          : `Coverage reserve override logged and assignment offer created for ${candidate.vehicleCode}. Open RELAY using the matching ${candidate.vehicleCode} crew account on /login.`
       );
       setOverrideTargetId(null);
       setOverrideReason('');
@@ -315,20 +316,39 @@ export function RecommendationPanel() {
               {/* Summary Banner */}
               <div
                 className={`rounded-[var(--radius-md)] border p-3 text-xs ${
-                  snapshot.hasNoEligibleResource
+                  snapshot.hasNoEligibleResource || snapshot.isExpired || snapshot.isSnapshotStale
                     ? 'border-[var(--color-coral)]/50 bg-[var(--color-coral-soft)] text-[var(--color-coral-ink)]'
                     : 'border-[var(--color-border)] bg-[var(--color-offwhite)] text-[var(--color-ink)]'
                 }`}
               >
-                <p className="font-bold">
-                  {snapshot.hasNoEligibleResource
-                    ? 'NO VERIFIED ELIGIBLE RESOURCE FOUND — ESCALATION REQUIRED'
-                    : `${snapshot.eligibleCount} Eligible · ${snapshot.excludedCount} Excluded`}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold">
+                    {snapshot.hasNoEligibleResource
+                      ? 'NO VERIFIED ELIGIBLE RESOURCE FOUND — ESCALATION REQUIRED'
+                      : snapshot.isExpired || snapshot.isSnapshotStale
+                        ? 'SNAPSHOT STALE / EXPIRED — RE-EVALUATE BEFORE ASSIGNING'
+                        : `${snapshot.eligibleCount} Eligible · ${snapshot.excludedCount} Excluded`}
+                  </p>
+                  {snapshot.isExpired || snapshot.isSnapshotStale ? (
+                    <button
+                      type="button"
+                      disabled={evaluating}
+                      onClick={() => void handleEvaluate()}
+                      className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-60"
+                    >
+                      {evaluating ? 'Re-Evaluating…' : 'Re-Evaluate Now'}
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mt-1">
+                  {snapshot.staleReason ?? snapshot.explanationSummary}
                 </p>
-                <p className="mt-1">{snapshot.explanationSummary}</p>
                 <p className="mt-1 font-mono text-[10px] opacity-75">
                   {snapshot.algorithmVersion} · {snapshot.policyVersion} · Snapshot status:{' '}
                   {snapshot.decisionStatus}
+                  {snapshot.expiresAt
+                    ? ` · Valid until ${new Date(snapshot.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : ''}
                 </p>
               </div>
 
@@ -344,72 +364,127 @@ export function RecommendationPanel() {
                     : eligibleCandidates.slice(0, INITIAL_ELIGIBLE_COUNT)
                   ).map((c) => {
                     const isExpanded = expandedCandidateId === c.candidateId;
+                    const isReviewingAccept = reviewAcceptId === c.ambulanceId;
                     const isOverriding = overrideTargetId === c.ambulanceId;
+                    const liveBlocked =
+                      c.liveRevalidationPassed === false ||
+                      snapshot.isExpired ||
+                      Boolean(snapshot.isSnapshotStale);
+                    const effectiveReserveBreach = Boolean(
+                      c.liveReserveBreached ?? c.reserveBreached
+                    );
+                    const eta = formatReadableEta(c);
+                    const gateSummary = summarizeGateCounts(c);
+                    const signals = buildAmbulanceSignals(c, {
+                      snapshotStale: snapshot.isExpired || Boolean(snapshot.isSnapshotStale),
+                    });
                     return (
-                      <div
+                      <article
                         key={c.candidateId}
-                        className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
+                        className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-2xs"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2 py-0.5 font-mono text-[11px] font-bold text-white tabular-nums">
-                              #{c.rankPosition}
-                            </span>
-                            <span className="font-mono text-sm font-bold text-[var(--color-navy)]">
-                              {c.vehicleCode}
-                            </span>
-                            <span className="text-xs text-[var(--color-ink-muted)]">
-                              {c.operatorName} · {c.ambulanceTypeCode}
-                            </span>
-                            <TrustnetStatusBadge status={c.readinessFreshnessState} />
-                            {c.isCrossDistrict ? (
-                              <span className="rounded-[var(--radius-sm)] border border-[var(--color-amber)]/40 bg-[var(--color-amber-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-amber-ink)]">
-                                CROSS-DISTRICT ({c.homeZoneCode})
+                        {/* Tier 1: Summary — Essential Info First */}
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2 py-0.5 font-mono text-[11px] font-bold text-white tabular-nums">
+                                #{c.rankPosition}
                               </span>
-                            ) : null}
-                            {c.reserveBreached ? (
-                              <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-coral)]/45 bg-[var(--color-coral-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-coral-ink)]">
-                                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                                RESERVE BREACH
+                              <span className="font-mono text-base font-extrabold tracking-tight text-[var(--color-navy)]">
+                                {c.vehicleCode}
                               </span>
-                            ) : null}
+                              <span className="rounded border border-[var(--color-border)] bg-[var(--color-offwhite)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--color-navy)]">
+                                {c.ambulanceTypeCode}
+                              </span>
+                              <span className="text-xs font-medium text-[var(--color-ink-muted)]">
+                                {c.operatorName.replace(/\s*\[DEMO\]/gi, '')}
+                              </span>
+                              {c.isCrossDistrict ? (
+                                <span className="rounded border border-[var(--color-amber)]/45 bg-[var(--color-amber-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-amber-ink)]">
+                                  Cross-district ({c.homeZoneCode})
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {/* Concise At-a-Glance Signals (no dense paragraphs) */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {signals
+                                .filter((s) => s.key !== 'eta')
+                                .map((sig) => (
+                                  <span
+                                    key={sig.key}
+                                    title={sig.detail}
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${signalToneClasses(sig.tone, 'light')}`}
+                                  >
+                                    {sig.label}
+                                  </span>
+                                ))}
+                              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-offwhite)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-navy)]">
+                                {gateSummary.label}
+                              </span>
+                            </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[11px] text-[var(--color-ink)] tabular-nums">
-                              {formatEtaRange(c)}
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--color-ink-muted)] tabular-nums">
-                              Score {c.compositeScore?.toFixed(1)}
-                            </span>
-                            {c.reserveBreached ? (
+                          <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <div className="text-right">
+                              <p
+                                className={`font-mono text-xs font-bold tabular-nums ${
+                                  eta.tone === 'warn'
+                                    ? 'text-[var(--color-amber-ink)]'
+                                    : 'text-[var(--color-navy)]'
+                                }`}
+                              >
+                                {eta.label}
+                              </p>
+                              <p className="text-[10px] text-[var(--color-ink-muted)]">
+                                {eta.tone === 'warn' ? 'GPS unavailable' : 'Not live traffic'}
+                              </p>
+                            </div>
+
+                            {liveBlocked ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setOverrideTargetId(isOverriding ? null : c.ambulanceId)
-                                }
-                                className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-amber)] bg-[var(--color-amber-soft)] px-3 py-1 text-xs font-bold text-[var(--color-amber-ink)]"
+                                disabled
+                                title="Mandatory live revalidation failed or snapshot expired. Re-evaluate recommendations."
+                                className="cursor-not-allowed rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-offwhite)] px-3 py-1.5 text-xs font-bold text-[var(--color-ink-muted)] opacity-70"
                               >
-                                Override Coverage
+                                Re-Evaluate Required
+                              </button>
+                            ) : effectiveReserveBreach ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewAcceptId(null);
+                                  setOverrideTargetId(isOverriding ? null : c.ambulanceId);
+                                }}
+                                className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-amber)] bg-[var(--color-amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--color-amber-ink)]"
+                              >
+                                Review Override
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 disabled={submittingId === c.ambulanceId}
-                                onClick={() => void handleAccept(c)}
-                                className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-3 py-1 text-xs font-bold text-white disabled:opacity-60"
+                                onClick={() => {
+                                  setOverrideTargetId(null);
+                                  setReviewAcceptId(isReviewingAccept ? null : c.ambulanceId);
+                                }}
+                                className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60"
                               >
-                                {submittingId === c.ambulanceId ? 'Authorizing...' : 'Accept'}
+                                Review &amp; Assign
                               </button>
                             )}
+
                             <button
                               type="button"
                               aria-label={`Toggle gate details for ${c.vehicleCode}`}
+                              aria-expanded={isExpanded}
                               onClick={() =>
                                 setExpandedCandidateId(isExpanded ? null : c.candidateId)
                               }
-                              className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] p-1 text-[var(--color-ink-muted)]"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1.5 text-[11px] font-semibold text-[var(--color-navy)] hover:bg-[var(--color-offwhite)]"
                             >
+                              <span>{isExpanded ? 'Hide' : 'Details'}</span>
                               {isExpanded ? (
                                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                               ) : (
@@ -419,48 +494,179 @@ export function RecommendationPanel() {
                           </div>
                         </div>
 
-                        {c.recommendationExplanation ? (
-                          <p className="mt-2 text-xs text-[var(--color-ink-muted)]">
-                            {c.recommendationExplanation}
+                        {/* Highlighted Warnings Only (never buried in paragraphs) */}
+                        {effectiveReserveBreach || eta.tone === 'warn' ? (
+                          <div className="mt-2.5 flex flex-wrap gap-2 text-[11px]">
+                            {effectiveReserveBreach ? (
+                              <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-amber)]/50 bg-[var(--color-amber-soft)] px-2.5 py-1 font-medium text-[var(--color-amber-ink)]">
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span>
+                                  <strong>Coverage warning:</strong> {buildCoverageImpactLabel(c)}
+                                </span>
+                              </p>
+                            ) : null}
+                            {eta.tone === 'warn' ? (
+                              <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-amber)]/45 bg-[var(--color-amber-soft)] px-2.5 py-1 font-medium text-[var(--color-amber-ink)]">
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span>
+                                  <strong>GPS unavailable:</strong> ETA cannot be verified for this mission.
+                                </span>
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {c.liveRevalidationPassed === false &&
+                        c.liveExclusionReasons &&
+                        c.liveExclusionReasons.length > 0 ? (
+                          <p
+                            role="alert"
+                            className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--color-coral)]/40 bg-[var(--color-coral-soft)] px-2.5 py-1.5 text-[11px] text-[var(--color-coral-ink)]"
+                          >
+                            <strong>Blocked (live revalidation failed):</strong>{' '}
+                            {c.liveExclusionReasons.join(' | ')}
                           </p>
                         ) : null}
 
-                        {isOverriding ? (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-amber)]/50 bg-[var(--color-amber-soft)] p-2.5">
-                            <input
-                              type="text"
-                              value={overrideReason}
-                              onChange={(e) => setOverrideReason(e.target.value)}
-                              placeholder="Documented reason for breaching home district reserve..."
-                              className="min-w-[240px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs text-[var(--color-ink)]"
-                            />
-                            <button
-                              type="button"
-                              disabled={submittingId === c.ambulanceId}
-                              onClick={() => void handleOverrideSubmit(c)}
-                              className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
-                            >
-                              Authorize Override
-                            </button>
+                        {/* Normal Assignment Review Panel (Human Authorization Required) */}
+                        {isReviewingAccept && !effectiveReserveBreach && !liveBlocked ? (
+                          <div className="mt-3 space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-teal)]/45 bg-[var(--color-teal-soft)] p-3.5 text-xs text-[var(--color-teal-ink)]">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="font-bold">
+                                Assignment Review — Normal Dispatch (No Override Required)
+                              </p>
+                              <TrustnetStatusBadge
+                                status={c.readinessFreshnessState}
+                                sourceChannel={c.isSimulatedEta ? 'SIMULATION' : undefined}
+                                isSimulated={Boolean(c.isSimulatedEta)}
+                              />
+                            </div>
+                            <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-[11px]">
+                              <div>
+                                <dt className="font-semibold opacity-75">Selected Ambulance</dt>
+                                <dd className="font-mono font-bold text-[var(--color-navy)]">
+                                  {c.vehicleCode} ({c.ambulanceTypeCode}) · {c.operatorName.replace(/\s*\[DEMO\]/gi, '')}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-75">Mission ID</dt>
+                                <dd className="font-mono font-bold text-[var(--color-navy)]">{snapshot.missionCode}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-75">Eligibility Result</dt>
+                                <dd className="font-bold">{gateSummary.label}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-75">ETA &amp; Source</dt>
+                                <dd className="font-mono">{eta.label}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-75">District Reserve Impact</dt>
+                                <dd>{buildCoverageImpactLabel(c)}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-75">Authorization</dt>
+                                <dd>Offers mission to crew (crew must acknowledge in RELAY).</dd>
+                              </div>
+                            </dl>
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              <button
+                                type="button"
+                                disabled={submittingId === c.ambulanceId}
+                                onClick={() => void handleAccept(c)}
+                                className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60"
+                              >
+                                {submittingId === c.ambulanceId ? 'Authorizing...' : 'Confirm Assignment'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReviewAcceptId(null)}
+                                className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--color-navy)]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
                           </div>
                         ) : null}
 
-                        {isExpanded ? (
-                          <div className="mt-3 grid gap-1.5 border-t border-[var(--color-border)] pt-2.5 sm:grid-cols-2">
-                            {c.gates.map((g) => (
-                              <div
-                                key={g.gateCode}
-                                className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-offwhite)] p-2 text-[11px]"
-                              >
-                                <span className="font-mono font-bold text-[var(--color-navy)]">
-                                  {g.passed ? 'PASS' : 'FAIL'} · {g.gateCode}
-                                </span>
-                                <p className="mt-0.5 text-[var(--color-ink-muted)]">{g.detail}</p>
+                        {/* Coverage Override Review Panel (Clearly Distinct from Normal Dispatch) */}
+                        {isOverriding ? (
+                          <div className="mt-3 space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-amber)]/60 bg-[var(--color-amber-soft)] p-3.5 text-xs text-[var(--color-amber-ink)]">
+                            <p className="flex items-center gap-1.5 font-bold">
+                              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              Coverage Reserve Override — Human Authorization Required
+                            </p>
+                            <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-[11px]">
+                              <div>
+                                <dt className="font-semibold opacity-80">Selected Ambulance</dt>
+                                <dd className="font-mono font-bold text-[var(--color-navy)]">
+                                  {c.vehicleCode} ({c.ambulanceTypeCode})
+                                </dd>
                               </div>
-                            ))}
+                              <div>
+                                <dt className="font-semibold opacity-80">Mission ID</dt>
+                                <dd className="font-mono font-bold text-[var(--color-navy)]">{snapshot.missionCode}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-80">Eligibility Result</dt>
+                                <dd className="font-bold">{gateSummary.label}</dd>
+                              </div>
+                              <div>
+                                <dt className="font-semibold opacity-80">ETA &amp; Source</dt>
+                                <dd className="font-mono">{eta.label}</dd>
+                              </div>
+                              <div className="sm:col-span-2">
+                                <dt className="font-semibold opacity-80">Reserve Impact &amp; Warning</dt>
+                                <dd className="font-bold">{buildCoverageImpactLabel(c)}</dd>
+                              </div>
+                            </dl>
+                            <p className="text-[11px]">
+                              You are authorizing dispatching this unit <strong>below the district&apos;s recommended minimum reserve</strong>. This override is permanently logged in the audit trail.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                aria-label="Coverage override reason"
+                                value={overrideReason}
+                                onChange={(e) => setOverrideReason(e.target.value)}
+                                placeholder="Documented reason for breaching district reserve (min 5 chars)..."
+                                className="min-w-[240px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs text-[var(--color-ink)]"
+                              />
+                              <button
+                                type="button"
+                                disabled={submittingId === c.ambulanceId}
+                                onClick={() => void handleOverrideSubmit(c)}
+                                className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3.5 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                              >
+                                {submittingId === c.ambulanceId ? 'Logging...' : 'Authorize Override'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOverrideTargetId(null);
+                                  setOverrideReason('');
+                                }}
+                                className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--color-navy)]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
                           </div>
                         ) : null}
-                      </div>
+
+                        {/* Tier 2 & 3: Compact 8-Gate Table + Collapsible Audit Details */}
+                        {isExpanded ? (
+                          <div className="mt-3 border-t border-[var(--color-border)] pt-3">
+                            <AmbulanceEligibilityTable
+                              candidate={c}
+                              evaluatedAt={snapshot.evaluatedAt}
+                              algorithmVersion={snapshot.algorithmVersion}
+                              policyVersion={snapshot.policyVersion}
+                              theme="light"
+                            />
+                          </div>
+                        ) : null}
+                      </article>
                     );
                   })}
                   </div>

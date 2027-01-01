@@ -88,7 +88,7 @@ export const ALLOWED_REFERRAL_TRANSITIONS: Record<ReferralStatus, readonly Refer
   PENDING: ['ACCEPTED', 'DECLINED', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED', 'CANCELLED', 'EXPIRED', 'SUPERSEDED'],
   NEEDS_CLARIFICATION: ['PENDING', 'ACCEPTED', 'DECLINED', 'CAPACITY_UNCONFIRMED', 'CANCELLED', 'EXPIRED', 'SUPERSEDED'],
   CAPACITY_UNCONFIRMED: ['PENDING', 'ACCEPTED', 'DECLINED', 'NEEDS_CLARIFICATION', 'CANCELLED', 'EXPIRED', 'SUPERSEDED'],
-  ACCEPTED: ['HANDOVER_ACKNOWLEDGED', 'CANCELLED', 'SUPERSEDED'],
+  ACCEPTED: ['HANDOVER_ACKNOWLEDGED', 'CANCELLED', 'SUPERSEDED', 'WITHDRAWN'],
   DECLINED: [],
   CANCELLED: [],
   EXPIRED: [],
@@ -215,6 +215,10 @@ export interface HospitalRecommendationItem {
   capacityConfirmationState: CapacityConfirmationState;
   capacityObservationAgeMinutes: number | null;
   capacitySourceNote: string;
+  isDemo?: boolean;
+  infoSource?: string;
+  capacitySource?: string | null;
+  isSimulatedCapacity?: boolean;
   distanceMeters: number | null;
   etaSeconds: number | null;
   etaMinSeconds: number | null;

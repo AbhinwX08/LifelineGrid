@@ -193,22 +193,24 @@ export function CrewBodyAndVitalsPanel({
   ];
 
   return (
-    <section className="lg-crew-panel flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-[#17445b] bg-[#0d2232]/90 p-4">
-      {/* Top: Shared Interactive 3D Human Anatomical System (BodyParts3D 4.0) */}
-      <ClinicianBodySystemVisual />
+    <section className="lg-crew-panel flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-[#17445b] bg-[#0d2232]/90 p-4">
+      {/* Primary: Larger, clearer Interactive 3D Human Anatomical System (BodyParts3D 4.0) */}
+      <ClinicianBodySystemVisual
+        viewportHeightClass="min-h-[380px] sm:min-h-[420px]"
+        panelClassName="rounded-xl border border-[#17445b]/60 bg-[#061826]/70"
+      />
 
-      {/* Right: Patient Identity + Live Database Vitals */}
-      <div className="flex min-w-0 flex-col justify-between">
-        <div>
-          {/* Patient compact header */}
+      {/* Compact Patient Identity + Horizontal Vitals Strip */}
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onViewPatientDetails}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c] px-3 py-2 text-left transition-colors hover:border-[#38bfc4]/60"
+            className="flex min-w-0 basis-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c] px-3 py-2 text-left transition-colors hover:border-[#38bfc4]/60 sm:basis-auto sm:flex-1"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#38bfc4]/40 bg-[#0d2b40] text-[#7ef2d4]">
-                <UserRound className="h-4.5 w-4.5" aria-hidden="true" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#38bfc4]/40 bg-[#0d2b40] text-[#7ef2d4]">
+                <UserRound className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="truncate font-display text-xs font-extrabold text-[#eaf7fc]">
@@ -220,76 +222,71 @@ export function CrewBodyAndVitalsPanel({
                 </p>
               </div>
             </div>
-            <span className="shrink-0 font-mono text-[9px] font-bold text-[#38bfc4]">
+            <span className="shrink-0 font-mono text-[9.5px] font-bold text-[#38bfc4]">
               Details →
             </span>
           </button>
 
-          {/* Vitals header */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <Activity className="h-4 w-4 text-[#38bfc4]" aria-hidden="true" />
-              <h2 className="font-display text-xs font-bold text-[#eaf7fc]">Vital Signs</h2>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${badgeTone}`}>
-                {vitals?.hasReadings ? freshness : 'AWAITING'}
-              </span>
-              <button
-                type="button"
-                onClick={() => loadVitals()}
-                aria-label="Refresh vitals"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-[#17445b] text-[#91a7b6] hover:border-[#38bfc4] hover:text-white"
-              >
-                <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {awaitingAck ? (
-            <p
-              role="status"
-              className="mt-2 rounded-lg border border-[#ffb547]/40 bg-[#ffb547]/12 px-2.5 py-1.5 text-[10.5px] text-[#ffd38f]"
+          <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#17445b]/80 bg-[#061c2c] px-2.5 py-2">
+            <Activity className="h-3.5 w-3.5 text-[#38bfc4]" aria-hidden="true" />
+            <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${badgeTone}`}>
+              {vitals?.hasReadings ? freshness : 'AWAITING'}
+            </span>
+            <button
+              type="button"
+              onClick={() => loadVitals()}
+              aria-label="Refresh vitals"
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-[#17445b] text-[#91a7b6] hover:border-[#38bfc4] hover:text-white"
             >
-              Pending crew acknowledgement — acknowledge this mission assignment to view authorized patient vitals.
-            </p>
-          ) : error ? (
-            <p role="alert" className="mt-2 rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-2.5 py-1.5 text-[10.5px] text-[#ff9aa6]">
-              {error}
-            </p>
-          ) : null}
-
-          <ul className="mt-2.5 space-y-1.5">
-            {metricDefs.map(({ key, label, unit, icon: Icon, color, metric }) => {
-              const displayVal = formatMetricValue(metric);
-              const recorded = metric?.recordedAt ? formatIstTime(metric.recordedAt) : null;
-              return (
-                <li
-                  key={key}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/95 px-2.5 py-1.5"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
-                    <div className="min-w-0 leading-tight">
-                      <p className="font-mono text-sm font-extrabold text-[#eaf7fc] tabular-nums">
-                        {displayVal}{' '}
-                        <span className="text-[10px] font-normal text-[#91a7b6]">{unit}</span>
-                      </p>
-                      <p className="truncate text-[9.5px] text-[#91a7b6]">
-                        {label}
-                        {recorded ? ` · ${recorded}` : ' · Not recorded'}
-                      </p>
-                    </div>
-                  </div>
-                  <RealSparkline points={metric?.sparkline ?? []} color={color} />
-                </li>
-              );
-            })}
-          </ul>
+              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        {/* Honest provenance footer */}
-        <p className="mt-2 rounded-lg border border-[#17445b]/60 bg-[#051828] px-2.5 py-1 text-center font-mono text-[9px] text-[#91a7b6]">
+        {awaitingAck ? (
+          <p
+            role="status"
+            className="rounded-lg border border-[#ffb547]/40 bg-[#ffb547]/12 px-2.5 py-1.5 text-[10.5px] text-[#ffd38f]"
+          >
+            Acknowledge this mission assignment to view authorized patient vitals.
+          </p>
+        ) : error ? (
+          <p role="alert" className="rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-2.5 py-1.5 text-[10.5px] text-[#ff9aa6]">
+            {error}
+          </p>
+        ) : null}
+
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {metricDefs.map(({ key, label, unit, icon: Icon, color, metric }) => {
+            const displayVal = formatMetricValue(metric);
+            const recorded = metric?.recordedAt ? formatIstTime(metric.recordedAt) : null;
+            return (
+              <li
+                key={key}
+                className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-[#17445b]/80 bg-[#061c2c]/95 px-2.5 py-2"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1 truncate text-[9.5px] font-medium text-[#9eb8c7]">
+                    <Icon className="h-3 w-3 shrink-0" style={{ color }} aria-hidden="true" />
+                    {label}
+                  </span>
+                </div>
+                <p className="font-mono text-sm font-extrabold text-[#eaf7fc] tabular-nums">
+                  {displayVal}{' '}
+                  <span className="text-[9.5px] font-normal text-[#91a7b6]">{unit}</span>
+                </p>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate font-mono text-[8.5px] text-[#8ba7b8]">
+                    {recorded ?? 'No data'}
+                  </span>
+                  <RealSparkline points={metric?.sparkline ?? []} color={color} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="rounded-lg border border-[#17445b]/60 bg-[#051828] px-2.5 py-1 text-center font-mono text-[9px] text-[#91a7b6]">
           {vitals?.isSimulatedDemo
             ? 'SIMULATED DEMO DATA · DB-persisted prototype vitals'
             : vitals?.hasReadings

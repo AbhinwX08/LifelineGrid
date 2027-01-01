@@ -3,11 +3,12 @@ import { DashboardAssistantWidget } from '../components/chatbot/DashboardAssista
 import { HospitalEquipmentRosterPanel } from '../components/hospital/HospitalEquipmentRosterPanel';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { MissionPatientVitalsStrip } from '../components/vitals/VitalsDisplay';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useWorkspaceSse } from '../hooks/useWorkspaceSse';
 import { HospitalBedLedgerPanel } from '../components/hospital/HospitalBedLedgerPanel';
 import { HospitalBottomRow } from '../components/hospital/HospitalBottomRow';
 import { HospitalCampusVisual } from '../components/hospital/HospitalCampusVisual';
+import { FacilityExterior3DViewer } from '../components/hospital/FacilityExterior3DViewer';
 import { HospitalDepartmentDirectory } from '../components/hospital/HospitalDepartmentDirectory';
 import { HospitalNotificationDrawer } from '../components/hospital/HospitalNotificationDrawer';
 import { HospitalOrbitalDrawers, type OrbitalDrawerType } from '../components/hospital/HospitalOrbitalDrawers';
@@ -47,6 +48,7 @@ import '../styles/hospital-dashboard.css';
 export function HospitalDashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { facilityCode: routeFacilityCode } = useParams<{ facilityCode?: string }>();
 
   const [activeSection, setActiveSection] = useState<HospitalSectionId>('overview');
   const [managementTab, setManagementTab] = useState<'beds' | 'icu' | 'or'>('beds');
@@ -187,6 +189,48 @@ export function HospitalDashboardPage() {
     ['PENDING', 'SUBMITTED', 'NEEDS_CLARIFICATION'].includes(r.status)
   ).length;
 
+  const authorizedFacilityCode = overview?.hospital.facility_code ?? null;
+  const facilityMismatch =
+    Boolean(routeFacilityCode) &&
+    Boolean(authorizedFacilityCode) &&
+    routeFacilityCode!.toUpperCase() !== authorizedFacilityCode!.toUpperCase();
+
+  if (facilityMismatch && overview) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#03111d] p-6 text-center text-[#eaf7fc]">
+        <div className="max-w-md space-y-3 rounded-2xl border border-rose-400/45 bg-[#061b2c] p-6 shadow-2xl">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-rose-300">
+            Facility Isolation Enforced
+          </p>
+          <h1 className="text-lg font-extrabold text-white">Access Denied for {routeFacilityCode}</h1>
+          <p className="text-xs leading-relaxed text-[#a9c2d0]">
+            Your authenticated session belongs to{' '}
+            <strong className="text-white">
+              {overview.hospital.name.replace(/\s*\[DEMO\]/i, '')} ({overview.hospital.facility_code})
+            </strong>
+            . You cannot view or modify another hospital’s referrals, capacity, or audit records by changing the URL.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/hospital/${encodeURIComponent(overview.hospital.facility_code)}`, { replace: true })}
+              className="cursor-pointer rounded-xl bg-gradient-to-r from-[#0e7490] to-[#1d4ed8] px-4 py-2 text-xs font-bold text-white hover:brightness-110"
+            >
+              Open {overview.hospital.facility_code} Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/hospital/directory')}
+              className="cursor-pointer rounded-xl border border-[#1d546e] bg-[#082236] px-4 py-2 text-xs font-semibold text-[#cde3f0] hover:border-[#27e8f2]"
+            >
+              Hospital Directory
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="lg-hosp-shell flex min-h-screen flex-col lg:flex-row">
       <HospitalSidebar
@@ -199,6 +243,7 @@ export function HospitalDashboardPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <HospitalTopBar
           hospitalName={overview?.hospital.name ?? 'Hospital Operations'}
+          facilityCode={overview?.hospital.facility_code ?? null}
           hospitalLocation={
             overview?.hospital.address_line || overview?.hospital.jurisdiction_code || 'Registered Facility'
           }
@@ -240,16 +285,24 @@ export function HospitalDashboardPage() {
               />
 
               <div className="grid gap-3.5 xl:grid-cols-[minmax(0,1fr)_316px]">
-                <HospitalCampusVisual
-                  hospitalName={overview?.hospital.name ?? 'Hospital Facility'}
-                  operatingStatus={overview?.hospital.operating_status ?? 'UNKNOWN'}
-                  lastUpdatedAt={overview?.hospital.last_updated_at ?? null}
-                  departments={depts}
-                  onSelectDepartment={(deptId) => {
-                    setDirectorySelectedId(deptId);
-                    setDirectoryOpen(true);
-                  }}
-                />
+                {!overview || overview.hospital.facility_code === 'HOSP-NORTH-02' ? (
+                  <HospitalCampusVisual
+                    hospitalName={overview?.hospital.name ?? 'Hospital Facility'}
+                    operatingStatus={overview?.hospital.operating_status ?? 'UNKNOWN'}
+                    lastUpdatedAt={overview?.hospital.last_updated_at ?? null}
+                    departments={depts}
+                    onSelectDepartment={(deptId) => {
+                      setDirectorySelectedId(deptId);
+                      setDirectoryOpen(true);
+                    }}
+                  />
+                ) : (
+                  <FacilityExterior3DViewer
+                    facilityCode={overview.hospital.facility_code}
+                    facilityName={overview.hospital.name}
+                    operatingStatus={overview.hospital.operating_status}
+                  />
+                )}
                 <HospitalRightColumn
                   departments={depts}
                   incomingReferrals={activeIncoming}
@@ -273,6 +326,7 @@ export function HospitalDashboardPage() {
 
               <HospitalBottomRow
                 hospitalName={overview?.hospital.name ?? 'Hospital'}
+                isSimulatedData={Boolean(overview?.dataProvenance?.isSimulated)}
                 departments={depts}
                 capabilities={overview?.capabilities ?? []}
                 services={overview?.services ?? []}
@@ -623,7 +677,12 @@ export function HospitalDashboardPage() {
                                   {formatCategoryLabel(c.capability_category)}
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">
-                                  <TrustnetStatusBadge status={c.verification_state} tone="dark" />
+                                  <TrustnetStatusBadge
+                                    status={c.verification_state}
+                                    tone="dark"
+                                    sourceChannel={overview?.trustnet.source_channel}
+                                    isSimulated={Boolean(overview?.dataProvenance?.isSimulated)}
+                                  />
                                 </td>
                                 <td className="px-4 py-3 text-right whitespace-nowrap">
                                   <button
@@ -690,6 +749,8 @@ export function HospitalDashboardPage() {
                 <HospitalTrustHistoryCard
                   hospitalId={overview.hospital.id}
                   passportStatus={overview.trustnet.verification_status}
+                  sourceChannel={overview.trustnet.source_channel}
+                  isSimulated={Boolean(overview.dataProvenance?.isSimulated)}
                 />
               ) : null}
             </div>
@@ -731,6 +792,8 @@ export function HospitalDashboardPage() {
               <HospitalTrustHistoryCard
                 hospitalId={overview.hospital.id}
                 passportStatus={overview.trustnet.verification_status}
+                sourceChannel={overview.trustnet.source_channel}
+                isSimulated={Boolean(overview.dataProvenance?.isSimulated)}
               />
             ) : null}
             </div>

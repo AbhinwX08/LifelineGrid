@@ -295,12 +295,13 @@ describe.skipIf(!RUN_PG || !DATABASE_URL)(
       expect(replayRes.status).toBe(200);
       expect(replayRes.body.data.status).toBe('REQUEUED');
 
-      // Duplicate replay click -> 404 (idempotent — does not reset or double-audit)
+      // Duplicate replay click within caller tenant -> 409 EVENT_NOT_ELIGIBLE (Prompt 6A contract; 404 reserved for missing/cross-tenant)
       const replayDup = await request(app)
         .post(`/api/v1/events/dead-letter/${enq.sequenceId}/replay`)
         .set('Cookie', adminAuth.cookies)
         .set('X-CSRF-Token', adminAuth.csrf);
-      expect(replayDup.status).toBe(404);
+      expect(replayDup.status).toBe(409);
+      expect(replayDup.body.error?.code).toBe('EVENT_NOT_ELIGIBLE');
 
       const auditRes = await db.query<{
         action: string;
@@ -353,7 +354,7 @@ describe.skipIf(!RUN_PG || !DATABASE_URL)(
         .get('/api/v1/events/health')
         .set('Cookie', adminAuth.cookies);
       expect(httpHealth.status).toBe(200);
-      expect(httpHealth.body.data.outbox.clientProcessingAckSupported).toBe(false);
+      expect(httpHealth.body.data.outbox.clientProcessingAckSupported).toBe(true);
       expect(httpHealth.body.data.outbox.retryDistribution).toBeDefined();
 
       // Unused import sanity check

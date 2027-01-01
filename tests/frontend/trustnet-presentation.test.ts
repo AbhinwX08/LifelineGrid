@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TrustnetStatusBadge } from '../../frontend/src/components/trustnet/TrustnetStatusBadge';
 import {
   TRUSTNET_STATUS_LABEL,
   formatCategoryLabel,
@@ -50,5 +53,26 @@ describe('trustnetPresentation', () => {
     expect(formatRecordStatusLabel('FACTUAL_RECORD_AVAILABLE')).toBe('Records Available');
     expect(formatRecordStatusLabel('INSUFFICIENT_HISTORY')).toBe('Not Enough Data');
     expect(formatRecordStatusLabel(undefined)).toBe('Not Enough Data');
+  });
+
+  it('shows explicit DEMO provenance on TrustnetStatusBadge for synthetic channels without hiding scenario state', () => {
+    const html = renderToStaticMarkup(
+      createElement(TrustnetStatusBadge, {
+        status: 'VERIFIED_CURRENT',
+        sourceChannel: 'SIMULATION_HOSPITAL_PORTAL',
+      })
+    );
+    expect(html).toContain('Verified');
+    expect(html).toContain('DEMO');
+    expect(html).toContain('SIMULATED DEMO provenance');
+
+    const nonDemoHtml = renderToStaticMarkup(
+      createElement(TrustnetStatusBadge, {
+        status: 'VERIFIED_CURRENT',
+        sourceChannel: 'LIVE_HOSPITAL_API',
+      })
+    );
+    expect(nonDemoHtml).toContain('Verified');
+    expect(nonDemoHtml).not.toContain('DEMO');
   });
 });

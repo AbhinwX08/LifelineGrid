@@ -84,7 +84,11 @@ export function Map3DCameraRail({
         type="button"
         onClick={onToggle3D}
         aria-pressed={is3D}
-        aria-label={is3D ? 'Switch to 2D flat view' : 'Switch to 3D tilted view'}
+        aria-label={
+          is3D
+            ? '3D view active — switch to 2D flat view'
+            : '2D view active — switch to 3D tilted view'
+        }
         title={is3D ? 'Switch to 2D flat view' : 'Switch to 3D tilted view'}
         className={`flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-lg border font-mono text-[10px] font-bold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27e8f2] ${
           is3D

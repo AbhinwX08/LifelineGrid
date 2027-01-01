@@ -1,6 +1,7 @@
 import type { DatabaseClient } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
+import { assertCrewAuthorizedForAmbulance } from '../fleet/relay-fleet.service.js';
 import { hashPassword, verifyPassword } from '../../common/security/password.js';
 import {
   ROLE_TO_WORKSPACE,
@@ -18,6 +19,7 @@ import {
   getHospitalIncomingReferrals,
   getPatientMissionOverview,
 } from '../../db/repositories/dashboard-read-models.js';
+import { captureSnapshotWithCursor } from '../events/domain-outbox.service.js';
 import { getExternalNotificationProvider } from '../notifications/notification-provider.js';
 import { generateOpaqueToken, hashOpaqueToken, signAccessToken } from './auth.tokens.js';
 
@@ -369,6 +371,234 @@ export async function loginWithPassword(
       activeWorkspace: defaultMembership.workspaceType,
       activeOrganizationId: defaultMembership.organizationId,
       subRole: defaultMembership.subRole,
+      permissions,
+      memberships,
+    },
+  };
+}
+
+/**
+ * Environment-gated, passwordless session initializer strictly for synthetic
+ * `@demo.lifeline.test` accounts inside `is_demo = TRUE` tenants.
+ *
+ * Security boundaries:
+ * - Hard-disabled whenever `NODE_ENV === 'production'` (fails closed with 403).
+ * - Never returns, exposes, logs, or accepts any password.
+ * - Never creates sessions for non-demo tenants, non-demo emails, or non-ACTIVE users.
+ * - Issues real HttpOnly JWT + opaque DB refresh token + CSRF cookies and writes
+ *   an explicit `AUTH_DEMO_LOGIN_SUCCESS` audit event.
+ */
+export async function loginDemoAccount(
+  db: DatabaseClient,
+  input: {
+    workspaceType?: WorkspaceType;
+    email?: string;
+    expectedAmbulanceId?: string;
+    expectedCrewMemberId?: string;
+    expectedFacilityCode?: string;
+    ipAddress?: string;
+    userAgent?: string;
+  }
+) {
+  if (env.NODE_ENV === 'production') {
+    throw new AppError({
+      statusCode: 403,
+      code: 'DEMO_MODE_DISABLED',
+      message: 'One-click demo sessions are disabled in production.',
+    });
+  }
+
+  const normalizedEmail = input.email?.trim().toLowerCase();
+  if (normalizedEmail && !normalizedEmail.endsWith('@demo.lifeline.test')) {
+    throw Errors.forbidden('Demo login is restricted strictly to synthetic @demo.lifeline.test accounts.');
+  }
+
+  const PRIMARY_DEMO_EMAIL_BY_WORKSPACE: Record<WorkspaceType, string> = {
+    PATIENT: 'patient.kiran@demo.lifeline.test',
+    DISPATCHER: 'dispatch.maya@demo.lifeline.test',
+    AMBULANCE: 'crew.c3@demo.lifeline.test',
+    HOSPITAL: 'ed.northgate@demo.lifeline.test',
+    CLINICIAN: 'clinician.sanjay@demo.lifeline.test',
+    ADMIN: 'admin@demo.lifeline.test',
+  };
+
+  const targetEmail =
+    normalizedEmail ??
+    (input.workspaceType ? PRIMARY_DEMO_EMAIL_BY_WORKSPACE[input.workspaceType] : null);
+
+  if (!targetEmail) {
+    throw new AppError({
+      statusCode: 400,
+      code: 'DEMO_TARGET_REQUIRED',
+      message: 'Specify a valid workspaceType or demo account email.',
+    });
+  }
+
+  const userRes = await db.query<{
+    id: string;
+    tenant_id: string;
+    email: string;
+    display_name: string;
+    status: string;
+    is_demo: boolean;
+  }>(
+    `SELECT u.id, u.tenant_id, u.email, u.display_name, u.status, t.is_demo
+     FROM users u
+     JOIN tenants t ON t.id = u.tenant_id
+     WHERE lower(u.email) = $1
+     LIMIT 1`,
+    [targetEmail]
+  );
+
+  const user = userRes.rows[0];
+  if (!user || !user.is_demo) {
+    throw Errors.forbidden('Requested account is not an eligible synthetic demo account.');
+  }
+  if (user.status === 'PENDING_APPROVAL') {
+    throw new AppError({
+      statusCode: 403,
+      code: 'ACCOUNT_PENDING_APPROVAL',
+      message: 'This demo account is intentionally pending organizational approval.',
+    });
+  }
+  if (user.status !== 'ACTIVE') {
+    throw new AppError({
+      statusCode: 403,
+      code: 'ACCOUNT_SUSPENDED',
+      message: 'This demo account is intentionally suspended or inactive.',
+    });
+  }
+
+  const memberships = await loadUserMemberships(db, user.id);
+  if (memberships.length === 0) {
+    throw Errors.forbidden('No authorized role is assigned to this demo account.');
+  }
+
+  const matchedMembership = input.workspaceType
+    ? memberships.find((m) => m.workspaceType === input.workspaceType)
+    : undefined;
+  const activeMembership = matchedMembership ?? memberships[0]!;
+
+  // If the caller specified an expected vehicle (e.g. from /relay/signup/:ambulanceId),
+  // enforce authoritative server-side binding BEFORE issuing any session cookies.
+  let boundVehicleCode: string | null = null;
+  if (input.expectedAmbulanceId) {
+    if (activeMembership.workspaceType !== 'AMBULANCE') {
+      throw new AppError({
+        statusCode: 403,
+        code: 'VEHICLE_ACCESS_DENIED',
+        message: 'Expected ambulance binding applies strictly to AMBULANCE_CREW accounts.',
+      });
+    }
+    const bound = await assertCrewAuthorizedForAmbulance(
+      db,
+      user.tenant_id,
+      user.id,
+      input.expectedAmbulanceId,
+      input.expectedCrewMemberId
+    );
+    boundVehicleCode = bound.vehicleCode;
+  }
+
+  // Enforce authoritative server-side hospital facility binding when signing in from
+  // /hospital/signup/:facilityCode so a user cannot bind another facility's account.
+  if (input.expectedFacilityCode) {
+    if (activeMembership.workspaceType !== 'HOSPITAL' || !activeMembership.organizationId) {
+      throw new AppError({
+        statusCode: 403,
+        code: 'FACILITY_ACCESS_DENIED',
+        message: 'Expected hospital facility binding applies strictly to HOSPITAL accounts.',
+      });
+    }
+    const fRes = await db.query<{ facility_code: string }>(
+      `SELECT facility_code
+         FROM hospitals
+        WHERE tenant_id = $1
+          AND organization_id = $2
+          AND upper(facility_code) = upper($3)
+        LIMIT 1`,
+      [user.tenant_id, activeMembership.organizationId, input.expectedFacilityCode.trim()]
+    );
+    if (!fRes.rows[0]) {
+      throw new AppError({
+        statusCode: 403,
+        code: 'FACILITY_ACCESS_DENIED',
+        message: `This account is not authorized for hospital facility ${input.expectedFacilityCode}.`,
+      });
+    }
+  }
+
+  const refreshToken = generateOpaqueToken(32);
+  const refreshTokenHash = hashOpaqueToken(refreshToken);
+  const csrfToken = generateOpaqueToken(24);
+  const expiresAt = new Date(Date.now() + env.AUTH_REFRESH_TOKEN_TTL_SECONDS * 1000).toISOString();
+
+  const sessionRes = await db.query<{ id: string }>(
+    `INSERT INTO user_sessions (
+       user_id, refresh_token_hash, session_family_id,
+       active_organization_id, active_workspace_type,
+       device_label, ip_hint, user_agent_hint, expires_at
+     ) VALUES ($1, $2, gen_random_uuid(), $3, $4, $5, $6, $7, $8)
+     RETURNING id`,
+    [
+      user.id,
+      refreshTokenHash,
+      activeMembership.organizationId,
+      activeMembership.workspaceType,
+      'Demo Quick Access',
+      input.ipAddress ?? null,
+      input.userAgent?.slice(0, 200) ?? null,
+      expiresAt,
+    ]
+  );
+  const sessionId = sessionRes.rows[0]!.id;
+
+  const accessToken = await signAccessToken({
+    userId: user.id,
+    sessionId,
+    tenantId: user.tenant_id,
+    role: activeMembership.roleCode,
+    workspaceType: activeMembership.workspaceType,
+    organizationId: activeMembership.organizationId ?? undefined,
+  });
+
+  const permissions = await loadPermissionsForRole(db, activeMembership.roleCode);
+
+  await writeAuditEvent(db, {
+    tenantId: user.tenant_id,
+    actorUserId: user.id,
+    actorRole: activeMembership.roleCode,
+    organizationId: activeMembership.organizationId ?? undefined,
+    action: 'AUTH_DEMO_LOGIN_SUCCESS',
+    entityType: 'user_sessions',
+    entityId: sessionId,
+    reason: `One-click non-production demo session for ${activeMembership.workspaceType}`,
+  });
+
+  const uniqueWorkspaceRoutes = Array.from(new Set(memberships.map((m) => m.workspaceType)));
+  const redirectTo = boundVehicleCode
+    ? `/relay/ambulance/${encodeURIComponent(boundVehicleCode)}`
+    : matchedMembership
+      ? matchedMembership.route
+      : uniqueWorkspaceRoutes.length > 1
+        ? '/select-workspace'
+        : activeMembership.route;
+
+  return {
+    accessToken,
+    refreshToken,
+    csrfToken,
+    requiresWorkspaceSelection: !matchedMembership && uniqueWorkspaceRoutes.length > 1,
+    redirectTo,
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.display_name,
+      tenantId: user.tenant_id,
+      activeRole: activeMembership.roleCode,
+      activeWorkspace: activeMembership.workspaceType,
+      activeOrganizationId: activeMembership.organizationId,
+      subRole: activeMembership.subRole,
       permissions,
       memberships,
     },
@@ -1068,49 +1298,56 @@ export async function getWorkspaceOverviewData(
     cityCodes: membership.jurisdictionCodes,
   };
 
-  switch (workspaceType) {
-    case 'PATIENT': {
-      const missions = await getPatientMissionOverview(db, scopedPrincipal);
-      return { workspaceType, scope: 'OWN_MISSIONS_ONLY', records: missions };
+  const { data, syncCursor } = await captureSnapshotWithCursor(
+    db,
+    scopedPrincipal.tenantId,
+    async (tx) => {
+      switch (workspaceType) {
+        case 'PATIENT': {
+          const missions = await getPatientMissionOverview(tx, scopedPrincipal);
+          return { workspaceType, scope: 'OWN_MISSIONS_ONLY', records: missions };
+        }
+        case 'DISPATCHER': {
+          const queue = await getDispatcherMissionQueue(tx, scopedPrincipal);
+          return {
+            workspaceType,
+            scope: 'JURISDICTION_SCOPED',
+            jurisdictions: scopedPrincipal.jurisdictionCodes,
+            records: queue,
+          };
+        }
+        case 'AMBULANCE': {
+          const assignments = await getCrewActiveAssignments(tx, scopedPrincipal);
+          return {
+            workspaceType,
+            scope: 'ORGANIZATION_OR_CREW_ASSIGNED',
+            subRole: membership.subRole,
+            records: assignments,
+          };
+        }
+        case 'HOSPITAL': {
+          const referrals = await getHospitalIncomingReferrals(tx, scopedPrincipal);
+          return {
+            workspaceType,
+            scope: 'FACILITY_SCOPED',
+            subRole: membership.subRole,
+            records: referrals,
+          };
+        }
+        case 'CLINICIAN': {
+          const workspace = await getClinicianReferralWorkspace(tx, scopedPrincipal);
+          return { workspaceType, scope: 'AUTHORIZED_REFERRALS', records: workspace };
+        }
+        case 'ADMIN': {
+          const overview = await getAdminOperationsOverview(tx, scopedPrincipal);
+          return {
+            workspaceType,
+            scope: 'PLATFORM_GOVERNANCE_NO_DEFAULT_CLINICAL_ACCESS',
+            summary: overview,
+          };
+        }
+      }
     }
-    case 'DISPATCHER': {
-      const queue = await getDispatcherMissionQueue(db, scopedPrincipal);
-      return {
-        workspaceType,
-        scope: 'JURISDICTION_SCOPED',
-        jurisdictions: scopedPrincipal.jurisdictionCodes,
-        records: queue,
-      };
-    }
-    case 'AMBULANCE': {
-      const assignments = await getCrewActiveAssignments(db, scopedPrincipal);
-      return {
-        workspaceType,
-        scope: 'ORGANIZATION_OR_CREW_ASSIGNED',
-        subRole: membership.subRole,
-        records: assignments,
-      };
-    }
-    case 'HOSPITAL': {
-      const referrals = await getHospitalIncomingReferrals(db, scopedPrincipal);
-      return {
-        workspaceType,
-        scope: 'FACILITY_SCOPED',
-        subRole: membership.subRole,
-        records: referrals,
-      };
-    }
-    case 'CLINICIAN': {
-      const workspace = await getClinicianReferralWorkspace(db, scopedPrincipal);
-      return { workspaceType, scope: 'AUTHORIZED_REFERRALS', records: workspace };
-    }
-    case 'ADMIN': {
-      const overview = await getAdminOperationsOverview(db, scopedPrincipal);
-      return {
-        workspaceType,
-        scope: 'PLATFORM_GOVERNANCE_NO_DEFAULT_CLINICAL_ACCESS',
-        summary: overview,
-      };
-    }
-  }
+  );
+  return { ...data, syncCursor };
 }

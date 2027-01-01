@@ -26,6 +26,7 @@ import {
 } from '../ui/animated-management-card';
 import { MetallicButton } from '../ui/button-metallic';
 import { EmbossedSearch } from '../ui/embossed-search';
+import { AdminEventsDlqPanel } from './AdminEventsDlqPanel';
 import {
   computeOverallPlatformStatus,
   normalizeServiceStatus,
@@ -37,7 +38,8 @@ export type MonitoringTabId =
   | 'system-health'
   | 'api-monitoring'
   | 'integrations'
-  | 'database';
+  | 'database'
+  | 'events-dlq';
 
 interface AdminSystemHealthPanelProps {
   initialTab: MonitoringTabId;
@@ -75,6 +77,12 @@ const MONITORING_TABS: ReadonlyArray<{
     label: 'Database',
     description: 'Live database connectivity, PostGIS availability, migrations, and probe latency.',
     icon: Database,
+  },
+  {
+    id: 'events-dlq',
+    label: 'Events & DLQ',
+    description: 'Outbox backlog, retry distribution, lifecycle sweep status, and audited DLQ replay.',
+    icon: Radio,
   },
 ];
 
@@ -122,6 +130,7 @@ export function AdminSystemHealthPanel({
   const [readinessCapturedAt, setReadinessCapturedAt] = useState<string | null>(null);
   const [readinessError, setReadinessError] = useState<string | null>(null);
   const [readinessLoading, setReadinessLoading] = useState(true);
+  const [dlqRefreshSignal, setDlqRefreshSignal] = useState(0);
 
   const loadReadiness = useCallback(async (signal?: AbortSignal) => {
     setReadinessLoading(true);
@@ -150,6 +159,7 @@ export function AdminSystemHealthPanel({
   const handleRefreshAll = () => {
     onRefresh();
     void loadReadiness();
+    setDlqRefreshSignal((n) => n + 1);
   };
 
   const overall = useMemo(
@@ -213,7 +223,7 @@ export function AdminSystemHealthPanel({
   const latestTimestamp = readinessCapturedAt ?? capturedAt ?? null;
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4">
       <section className="lg-admin-panel space-y-4 p-4 sm:p-5">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17445b]/80 pb-3">
@@ -333,7 +343,7 @@ export function AdminSystemHealthPanel({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <p className="text-xs text-[#9ebcd0]">{activeMeta.description}</p>
 
-          {activeTab !== 'database' ? (
+          {activeTab !== 'database' && activeTab !== 'events-dlq' ? (
             <div className="flex flex-wrap items-center gap-2">
               <EmbossedSearch
                 value={searchQuery}
@@ -371,7 +381,9 @@ export function AdminSystemHealthPanel({
       </section>
 
       {/* Tab Content */}
-      {activeTab === 'database' ? (
+      {activeTab === 'events-dlq' ? (
+        <AdminEventsDlqPanel refreshSignal={dlqRefreshSignal} />
+      ) : activeTab === 'database' ? (
         <div
           className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3"
           style={{ perspective: '1200px' }}

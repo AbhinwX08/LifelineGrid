@@ -114,51 +114,51 @@ export function FutureScopeCard({ item, accentHex }: FutureScopeCardProps) {
         </button>
 
         {expanded ? (
-          <dl
+          <div
             id={detailsId}
             className="mt-3 space-y-2.5 rounded-xl border border-[#17445b]/70 bg-[#051422]/90 p-3.5 text-xs leading-relaxed text-[#b5cddb]"
           >
             <div>
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#7be0ff]">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#7be0ff]">
                 Problem It Addresses
-              </dt>
-              <dd className="mt-0.5">{item.problem}</dd>
+              </p>
+              <p className="mt-0.5">{item.problem}</p>
             </div>
             <div>
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#7be0ff]">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#7be0ff]">
                 How It Works / Could Work
-              </dt>
-              <dd className="mt-0.5">{item.howItWorks}</dd>
+              </p>
+              <p className="mt-0.5">{item.howItWorks}</p>
             </div>
             <div>
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#6ee7b7]">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#6ee7b7]">
                 Expected Operational Benefit
-              </dt>
-              <dd className="mt-0.5">{item.benefit}</dd>
+              </p>
+              <p className="mt-0.5">{item.benefit}</p>
             </div>
             <div className="grid gap-2.5 pt-1 sm:grid-cols-2">
               <div>
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#cbd5e1]">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#cbd5e1]">
                   Dependencies
-                </dt>
-                <dd className="mt-0.5 text-[#a9c2d0]">{item.dependencies}</dd>
+                </p>
+                <p className="mt-0.5 text-[#a9c2d0]">{item.dependencies}</p>
               </div>
               <div>
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#fcd34d]">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#fcd34d]">
                   Required Approvals
-                </dt>
-                <dd className="mt-0.5 text-[#a9c2d0]">{item.requiredApprovals}</dd>
+                </p>
+                <p className="mt-0.5 text-[#a9c2d0]">{item.requiredApprovals}</p>
               </div>
             </div>
             <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-2">
-              <dt className="font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#fde68a]">
+              <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#fde68a]">
                 Current Status &amp; Limitations
-              </dt>
-              <dd className="mt-0.5 text-[#f6e7c1]">
+              </p>
+              <p className="mt-0.5 text-[#f6e7c1]">
                 <strong className="font-semibold">{statusMeta.label}:</strong> {item.limitations}
-              </dd>
+              </p>
             </div>
-          </dl>
+          </div>
         ) : null}
       </div>
     </article>

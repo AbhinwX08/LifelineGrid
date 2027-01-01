@@ -121,38 +121,56 @@ function synthesizeGroundedLocalText(input: ProviderGenerateInput): string {
   const ack = assistant.personality.acknowledgementExamples[0] ?? '';
 
   if (intent === 'CONCISE_REQUEST') {
-    const firstSentence = primary.answer.split(/(?<=[.!?])\s+/)[0] ?? primary.answer;
-    return firstSentence;
+    const sentences = primary.answer.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const first = sentences[0] ?? primary.answer;
+    // Avoid cryptic fragments like "As synthetic." — pair with the next sentence when very short.
+    if (first.length < 36 && sentences.length > 1) {
+      return `${first} ${sentences[1]}`.trim();
+    }
+    return first;
   }
 
   const parts: string[] = [];
 
-  // Personality-aware lightweight framing only when helpful (never robotic boilerplate)
-  if (usedFollowUpContext) {
-    parts.push(`Continuing on **${primary.category}**: ${primary.answer}`);
-  } else if (intent === 'DETAIL_REQUEST') {
-    if (ack) parts.push(`${ack}`);
+  // Always honor DETAIL_REQUEST first so follow-up "explain in more detail" actually expands!
+  if (intent === 'DETAIL_REQUEST') {
+    if (usedFollowUpContext) {
+      parts.push(`Expanding on **${primary.category}**:`);
+    } else if (ack) {
+      parts.push(`${ack}`);
+    }
     parts.push(`**${primary.question}** (${primary.id})\n${primary.answer}`);
     if (primary.relevant_feature) {
       parts.push(`**Relevant feature:** ${primary.relevant_feature}`);
     }
-    const extras = hits.slice(1, 3);
+    const extraCount = assistant.dashboardId === 'AMBULANCE' ? 2 : 3;
+    const extras = hits.slice(1, extraCount);
     for (const ex of extras) {
       parts.push(
         `\n**Related — ${ex.entry.record.question}** (${ex.entry.record.id})\n${ex.entry.record.answer}`
+      );
+    }
+  } else if (usedFollowUpContext) {
+    parts.push(`Continuing on **${primary.category}**: ${primary.answer}`);
+    const second = hits[1];
+    if (second && second.score >= 0.42 && second.entry.record.id !== primary.id) {
+      parts.push(
+        `\nRelated (${second.entry.record.id} — ${second.entry.record.question}): ${second.entry.record.answer}`
       );
     }
   } else if (assistant.dashboardId === 'DISPATCHER' || assistant.dashboardId === 'ADMIN') {
     parts.push(primary.answer);
     const second = hits[1];
     if (second && second.score >= 0.45 && second.entry.record.id !== primary.id) {
-      parts.push(
-        `\n• Related [${second.entry.record.id}]: ${second.entry.record.answer}`
-      );
+      parts.push(`\n• Related [${second.entry.record.id}]: ${second.entry.record.answer}`);
     }
   } else if (assistant.dashboardId === 'AMBULANCE') {
-    // RELAY stays crisp and field-ready
+    // RELAY stays crisp and field-ready, adding one related item only when highly relevant
     parts.push(primary.answer);
+    const second = hits[1];
+    if (second && second.score >= 0.56 && second.entry.record.id !== primary.id) {
+      parts.push(`\n• Next (${second.entry.record.id}): ${second.entry.record.answer}`);
+    }
   } else if (assistant.dashboardId === 'CLINICIAN') {
     // CLARITY surfaces source/category provenance cleanly
     parts.push(`[${primary.category} · ${primary.difficulty}] ${primary.answer}`);
@@ -172,12 +190,14 @@ function synthesizeGroundedLocalText(input: ProviderGenerateInput): string {
 }
 
 function splitIntoStreamChunks(text: string): string[] {
+  // Natural phrase-sized SSE chunks (~80 chars) keep progressive streaming smooth
+  // without flooding React with 50+ micro-renders per message.
   const words = text.split(/(\s+)/);
   const chunks: string[] = [];
   let buf = '';
   for (const w of words) {
     buf += w;
-    if (buf.length >= 18) {
+    if (buf.length >= 80) {
       chunks.push(buf);
       buf = '';
     }
@@ -599,14 +619,104 @@ export class GeminiProvider implements AiModelProvider {
   public async *stream(
     input: ProviderGenerateInput
   ): AsyncGenerator<string, ProviderGenerateResult, undefined> {
-    const full = await this.generate(input);
-    for (const chunk of splitIntoStreamChunks(full.text)) {
-      if (input.signal?.aborted) {
-        throw new AiProviderError('NETWORK_ERROR', 'Stream cancelled by client.', false);
-      }
-      yield chunk;
+    if (!this.externalModelConfigured) {
+      throw new AiProviderError('UNCONFIGURED', 'Gemini API key is not configured.');
     }
-    return full;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.modelId)}:streamGenerateContent?alt=sse`;
+    const { signal, cleanup } = createTimeoutSignal(input.timeoutMs, input.signal);
+    try {
+      const res = await this.fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey,
+        },
+        signal,
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: `${input.systemPrompt}\n\n${buildGroundedContextBlock(input)}` }],
+          },
+          contents: [
+            ...input.recentMessages.slice(-8).map((m) => ({
+              role: m.role === 'assistant' ? 'model' : 'user',
+              parts: [{ text: m.content }],
+            })),
+            { role: 'user', parts: [{ text: input.userMessage }] },
+          ],
+          generationConfig: {
+            temperature: input.temperature,
+            maxOutputTokens: input.maxOutputTokens,
+          },
+        }),
+      });
+      if (!res.ok) throw mapHttpError(res.status, 'Gemini provider');
+      if (!res.body) {
+        throw new AiProviderError('EMPTY_RESPONSE', 'Streaming body missing from Gemini provider.');
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullText = '';
+      let tokenUsage: TokenUsage | null = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? '';
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(payload) as {
+              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+              usageMetadata?: {
+                promptTokenCount?: number;
+                candidatesTokenCount?: number;
+                totalTokenCount?: number;
+              };
+            };
+            const piece =
+              parsed.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+            if (piece) {
+              fullText += piece;
+              yield piece;
+            }
+            if (parsed.usageMetadata) {
+              tokenUsage = {
+                promptTokens: parsed.usageMetadata.promptTokenCount ?? 0,
+                completionTokens: parsed.usageMetadata.candidatesTokenCount ?? 0,
+                totalTokens: parsed.usageMetadata.totalTokenCount ?? 0,
+              };
+            }
+          } catch {
+            // Skip malformed SSE keepalive fragment
+          }
+        }
+      }
+
+      if (!fullText.trim()) {
+        throw new AiProviderError('EMPTY_RESPONSE', 'Gemini stream ended with an empty response.');
+      }
+
+      return {
+        text: fullText.trim(),
+        providerId: this.providerId,
+        modelId: this.modelId,
+        externalModelUsed: true,
+        tokenUsage,
+      };
+    } catch (err) {
+      if (err instanceof AiProviderError) throw err;
+      if (signal.aborted) throw new AiProviderError('TIMEOUT', 'Gemini stream timed out.', true);
+      throw new AiProviderError('NETWORK_ERROR', 'Unable to stream from Gemini API.', true);
+    } finally {
+      cleanup();
+    }
   }
 }
 
@@ -637,6 +747,8 @@ class UnconfiguredProvider implements AiModelProvider {
 }
 
 let testProviderOverride: AiModelProvider | null = null;
+let cachedProviderKey: string | null = null;
+let cachedProviderInstance: AiModelProvider | null = null;
 
 /** Allows automated evaluation tests to inject mocked failure/timeout/external providers safely. */
 export function setAiModelProviderOverrideForTesting(provider: AiModelProvider | null): void {
@@ -649,22 +761,35 @@ export function resolveAiModelProvider(appEnv: Pick<
 >): AiModelProvider {
   if (testProviderOverride) return testProviderOverride;
 
+  const cacheKey = `${appEnv.AI_PROVIDER}|${appEnv.AI_MODEL_ID}|${appEnv.AI_BASE_URL}|${appEnv.AI_API_KEY ? appEnv.AI_API_KEY.length : 0}`;
+  if (cachedProviderInstance && cachedProviderKey === cacheKey) {
+    return cachedProviderInstance;
+  }
+
+  let instance: AiModelProvider;
   switch (appEnv.AI_PROVIDER) {
     case 'openai_compatible':
-      return new OpenAiCompatibleProvider({
+      instance = new OpenAiCompatibleProvider({
         baseUrl: appEnv.AI_BASE_URL,
         apiKey: appEnv.AI_API_KEY,
         modelId: appEnv.AI_MODEL_ID || undefined,
       });
+      break;
     case 'gemini':
-      return new GeminiProvider({
+      instance = new GeminiProvider({
         apiKey: appEnv.AI_API_KEY,
         modelId: appEnv.AI_MODEL_ID || undefined,
       });
+      break;
     case 'unconfigured':
-      return new UnconfiguredProvider();
+      instance = new UnconfiguredProvider();
+      break;
     case 'grounded_local':
     default:
-      return new GroundedLocalProvider();
+      instance = new GroundedLocalProvider();
+      break;
   }
+  cachedProviderKey = cacheKey;
+  cachedProviderInstance = instance;
+  return instance;
 }

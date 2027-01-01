@@ -13,6 +13,10 @@ interface AccountDetailsPanelProps {
   account: DemoAccountEntry;
   visual: RoleVisualConfig;
   isPopulatedInForm: boolean;
+  isOpening?: boolean;
+  oneClickDemoSupported?: boolean;
+  isAuthorizedSession?: boolean;
+  demoQuickFillEnabled?: boolean;
   onUseAccount: (account: DemoAccountEntry) => void;
 }
 
@@ -20,6 +24,10 @@ export function AccountDetailsPanel({
   account,
   visual,
   isPopulatedInForm,
+  isOpening = false,
+  oneClickDemoSupported = false,
+  isAuthorizedSession = false,
+  demoQuickFillEnabled = true,
   onUseAccount,
 }: AccountDetailsPanelProps) {
   return (
@@ -47,7 +55,13 @@ export function AccountDetailsPanel({
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#dff5ed] px-2 py-0.5 text-[10px] font-bold text-[#0e6b54]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" aria-hidden="true" />
-                {isPopulatedInForm ? 'Ready in Form' : 'Selected'}
+                {isAuthorizedSession
+                  ? 'Authorized Session'
+                  : oneClickDemoSupported
+                    ? 'One-Click Demo Ready'
+                    : isPopulatedInForm
+                      ? 'Email Filled — Enter Password'
+                      : 'Selected Workspace'}
               </span>
               <h3 className="mt-0.5 truncate text-sm font-bold text-[#20243a] sm:text-base">
                 {account.roleLabel}
@@ -58,18 +72,31 @@ export function AccountDetailsPanel({
 
           <button
             type="button"
+            disabled={isOpening}
             onClick={() => onUseAccount(account)}
-            className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition-[filter,transform] duration-150 hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7652c8] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition-[filter,transform] duration-150 hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7652c8] focus-visible:ring-offset-2 disabled:opacity-60"
             style={{ backgroundColor: visual.ctaBg }}
           >
-            {isPopulatedInForm ? (
+            {isOpening ? (
+              <span>Opening Dashboard…</span>
+            ) : isAuthorizedSession || oneClickDemoSupported ? (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sign In</span>
+                <span>Open Dashboard</span>
+              </>
+            ) : isPopulatedInForm ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Focus Password Field</span>
+              </>
+            ) : demoQuickFillEnabled ? (
+              <>
+                <span>Fill Demo Email</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </>
             ) : (
               <>
-                <span>Start with this Account</span>
+                <span>Sign In Required</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </>
             )}

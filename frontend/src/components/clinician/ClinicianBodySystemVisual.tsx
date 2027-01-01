@@ -247,7 +247,13 @@ function buildProceduralFallback(): THREE.Group {
   return g;
 }
 
-export function ClinicianBodySystemVisual() {
+export function ClinicianBodySystemVisual({
+  viewportHeightClass = 'min-h-[280px]',
+  panelClassName = 'lg-clin-panel',
+}: {
+  viewportHeightClass?: string;
+  panelClassName?: string;
+} = {}) {
   const [selected, setSelected] = useState<BodySystemId>('cardiac');
   const [modelStatus, setModelStatus] = useState<'loading' | 'gltf' | 'fallback'>('loading');
   const [webglFailed, setWebglFailed] = useState(false);
@@ -443,7 +449,7 @@ export function ClinicianBodySystemVisual() {
   };
 
   return (
-    <section className="lg-clin-panel relative flex min-w-0 flex-col justify-between overflow-hidden p-4 xl:h-full">
+    <section className={`${panelClassName} relative flex min-w-0 flex-col justify-between overflow-hidden p-4 xl:h-full`}>
       {/* Header */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -494,7 +500,9 @@ export function ClinicianBodySystemVisual() {
         </div>
 
         {/* Interactive 3D Viewport */}
-        <div className="relative flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-[#17445b]/80 bg-[radial-gradient(circle_at_50%_40%,#0e334a_0%,#061826_72%,#04111c_100%)]">
+        <div
+          className={`relative flex ${viewportHeightClass} flex-1 items-center justify-center overflow-hidden rounded-xl border border-[#17445b]/80 bg-[radial-gradient(circle_at_50%_40%,#0e334a_0%,#061826_72%,#04111c_100%)]`}
+        >
           {webglFailed ? (
             <div className="p-4 text-center text-xs text-[#96b3c4]">
               WebGL is unavailable in this browser. Use the system buttons to inspect clinical context.
@@ -502,43 +510,44 @@ export function ClinicianBodySystemVisual() {
           ) : (
             <div
               ref={mountRef}
-              className="h-full min-h-[280px] w-full"
+              className={`h-full ${viewportHeightClass} w-full`}
               role="img"
               aria-label={`Interactive 3D anatomical model highlighting ${activeDef.label}`}
             />
           )}
 
-          {/* Minimal viewport controls */}
-          <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-lg border border-[#17445b] bg-[#051828]/85 p-1 backdrop-blur-xs">
-            <button
-              type="button"
-              onClick={() => handleZoom(-0.35)}
-              aria-label="Zoom in"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleZoom(0.35)}
-              aria-label="Zoom out"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
-            >
-              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={handleResetView}
-              aria-label="Reset 3D view"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+          {/* Non-overlapping bottom bar: attribution left + viewport controls right */}
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2">
+            <p className="rounded-md bg-[#051828]/70 px-2 py-0.5 font-mono text-[9.5px] text-[#9eb8c7] backdrop-blur-xs">
+              BodyParts3D (CC BY 4.0) · Drag to rotate
+            </p>
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg border border-[#17445b] bg-[#051828]/90 p-1 backdrop-blur-xs">
+              <button
+                type="button"
+                onClick={() => handleZoom(-0.35)}
+                aria-label="Zoom in"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleZoom(0.35)}
+                aria-label="Zoom out"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
+              >
+                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleResetView}
+                aria-label="Reset 3D view"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#a9c2d0] hover:bg-white/10 hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-
-          <p className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[9px] text-[#7fa0b3]">
-            BodyParts3D (CC BY 4.0) · Drag to rotate
-          </p>
         </div>
       </div>
 

@@ -1,8 +1,7 @@
 import type { DatabaseClient } from '../config/database.js';
 import { hashPassword } from '../common/security/password.js';
 import { addMinutes, deterministicUuid, SEED_IDS, SIM_CLOCK } from './seed-ids.js';
-
-const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
+import { resolveDemoSeedPassword } from './seed-credentials.js';
 
 /**
  * Prompt 06A (P0-3): Completes missing operational records for
@@ -10,7 +9,7 @@ const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] || 'LifelineDemo!2026';
  * Every VERIFIED_CURRENT resource is backed by matching evidence & verification records.
  */
 export async function seedMissingFleetRecords(tx: DatabaseClient): Promise<void> {
-  const demoPasswordHash = await hashPassword(DEMO_PASSWORD);
+  const demoPasswordHash = await hashPassword(resolveDemoSeedPassword());
 
   const units = [
     {
@@ -75,7 +74,7 @@ export async function seedMissingFleetRecords(tx: DatabaseClient): Promise<void>
         verifiedOffset: -15,
         expiresOffset: 225,
         verifierId: SEED_IDS.userDispatcher,
-        summary: 'Neonatal unit readiness verified by supervisor.',
+        summary: '[SIMULATED DEMO] Neonatal unit readiness fixture (not real-world verification).',
       },
     },
     {

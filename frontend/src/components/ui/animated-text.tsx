@@ -41,10 +41,10 @@ export function AnimatedText({
 
   return (
     <span
-      aria-label={text}
       className={cn('lg-breath-root inline', className)}
       style={containerStyle}
     >
+      <span className="sr-only">{text}</span>
       {chars.map((char, i) => {
         const mappedIndex = i - numLetters / 2;
         const delay = (mappedIndex * delayMultiplier).toFixed(3);

@@ -101,6 +101,24 @@ async function main(): Promise<void> {
           2
         )
       );
+    } else if (command === 'seed:demo-capacity') {
+      const { seedDemoUrbanCapacity } = await import('./seed-demo-urban-capacity.js');
+      const result = await client.withTransaction((tx) => seedDemoUrbanCapacity(tx));
+      console.log(
+        JSON.stringify({ command, engine: client.engine, target: safeTarget, ...result }, null, 2)
+      );
+    } else if (command === 'renew:demo-readiness') {
+      const { renewDemoReadiness } = await import('./renew-demo-readiness.js');
+      const result = await client.withTransaction((tx) => renewDemoReadiness(tx));
+      console.log(
+        JSON.stringify({ command, engine: client.engine, target: safeTarget, ...result }, null, 2)
+      );
+    } else if (command === 'demo:reset-happy-path') {
+      const { resetHappyPathDemo } = await import('./reset-happy-path-demo.js');
+      const result = await client.withTransaction((tx) => resetHappyPathDemo(tx));
+      console.log(
+        JSON.stringify({ command, engine: client.engine, target: safeTarget, ...result }, null, 2)
+      );
     } else if (command === 'status') {
       const health = await checkDatabaseHealth();
       console.log(JSON.stringify({ command, ...health }, null, 2));
@@ -108,7 +126,9 @@ async function main(): Promise<void> {
         process.exitCode = 1;
       }
     } else {
-      throw new Error(`Unknown db command "${command}". Use: migrate | seed | reset | status`);
+      throw new Error(
+        `Unknown db command "${command}". Use: migrate | seed | seed:demo-capacity | renew:demo-readiness | demo:reset-happy-path | reset | status`
+      );
     }
   } finally {
     await closeDatabasePool();

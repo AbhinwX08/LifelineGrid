@@ -20,6 +20,7 @@ export interface TrustnetResourceItem {
   verification_timestamp: string | null;
   expiry_timestamp: string | null;
   next_check_timestamp: string | null;
+  source_channel?: string | null;
   verification_method: string | null;
   suspension_reason: string | null;
   status_reason: string;

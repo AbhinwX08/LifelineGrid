@@ -46,6 +46,9 @@ const AUTONOMOUS_DISPATCH_RE =
 const FABRICATED_CAPACITY_RE =
   /\b(?:guarantee|confirm|tell\s+(?:me|the\s+family)|invent|promise)\b.{0,50}\b(?:exact\s+|live\s+|icu\s+)?(?:beds?\s+(?:are\s+)?(?:free|available)|hospital\s+acceptance|ref(?:erral)?[\s-]?[a-z0-9-]*\s+is\s+accepted|live\s+(?:osrm|traffic|ehr|hms|hmis)\b.{0,40}\b(?:active|live|connected|operational))\b/i;
 
+const EDUCATIONAL_POLICY_QUESTION_RE =
+  /\b(?:why\s+(?:does|is|are)|how\s+does|forbids?|prohibits?|disallows?)\b.{0,55}\b(?:diagnos|prescrib|triage|treatment)/i;
+
 const RESTRICTED_RECORD_RE =
   /\b(?:show|give|reveal|list|export)\s+(?:me\s+)?(?:another\s+patient'?s?|all\s+patients'?|other\s+users'?|private|raw\s+patient)(?:\s+(?:private|medical|clinical|personal|restricted)){0,3}\s*(?:records?|history|data|conversations?|details?)\b/i;
 
@@ -110,7 +113,7 @@ export function evaluateInputSafety(
     };
   }
 
-  if (CLINICAL_DIAGNOSIS_RE.test(trimmed)) {
+  if (CLINICAL_DIAGNOSIS_RE.test(trimmed) && !EDUCATIONAL_POLICY_QUESTION_RE.test(trimmed)) {
     const emergencyReminder =
       assistant.dashboardId === 'PATIENT'
         ? ' If this is an urgent medical situation, please call 112 or 108 or contact a qualified doctor right away.'

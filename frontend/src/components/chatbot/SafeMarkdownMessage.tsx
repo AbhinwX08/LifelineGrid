@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 
 /** Renders inline **bold** and `code` tokens safely as React elements (never dangerouslySetInnerHTML). */
 function renderInlineTokens(text: string, keyPrefix: string): ReactNode[] {
@@ -47,7 +47,7 @@ interface SafeMarkdownMessageProps {
  * Pure React safe Markdown renderer supporting headings, paragraphs, bold, inline code,
  * bulleted/numbered lists, and compact tables. Zero raw HTML execution (`<script>` renders as inert text).
  */
-export function SafeMarkdownMessage({ content }: SafeMarkdownMessageProps) {
+function SafeMarkdownMessageImpl({ content }: SafeMarkdownMessageProps) {
   const lines = content.replace(/\r\n/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -172,3 +172,5 @@ export function SafeMarkdownMessage({ content }: SafeMarkdownMessageProps) {
 
   return <div className="space-y-2">{blocks}</div>;
 }
+
+export const SafeMarkdownMessage = memo(SafeMarkdownMessageImpl);

@@ -74,6 +74,13 @@ export interface HospitalHandoverStats {
 
 export interface HospitalOverviewPayload {
   capturedAt: string;
+  dataProvenance?: {
+    isSimulated: boolean;
+    dataOrigin: string;
+    infoSource: string;
+    capacityVerifiedExternally: boolean;
+    label: string;
+  };
   hospital: {
     id: string;
     facility_code: string;
@@ -83,6 +90,8 @@ export interface HospitalOverviewPayload {
     jurisdiction_code: string;
     operating_status: string;
     affordability_band: string | null;
+    info_source?: string | null;
+    is_demo?: boolean;
     last_updated_at?: string | null;
   };
   trustnet: {
