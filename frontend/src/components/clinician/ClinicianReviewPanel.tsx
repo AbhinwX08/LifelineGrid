@@ -141,6 +141,21 @@ export function ClinicianReviewPanel({
   >('APPROVED');
   const [reviewNote, setReviewNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const noteKeyRef = useRef<{ sig: string; key: string } | null>(null);
+  const reviewKeyRef = useRef<{ sig: string; key: string } | null>(null);
+
+  const getStableKey = (
+    ref: React.MutableRefObject<{ sig: string; key: string } | null>,
+    prefix: string,
+    sig: string
+  ) => {
+    if (ref.current && ref.current.sig === sig) {
+      return ref.current.key;
+    }
+    const key = `${prefix}-${crypto.randomUUID()}`;
+    ref.current = { sig, key };
+    return key;
+  };
 
   const reloadDetail = (id: string, forceRefresh = false) => {
     const controller = new AbortController();
@@ -199,7 +214,10 @@ export function ClinicianReviewPanel({
     setFeedback(null);
     setError(null);
     try {
-      await addClinicianNoteApi(activeId, noteBody.trim());
+      const trimmed = noteBody.trim();
+      const idemKey = getStableKey(noteKeyRef, 'cln-note', `${activeId}:${trimmed}`);
+      await addClinicianNoteApi(activeId, trimmed, idemKey);
+      noteKeyRef.current = null;
       setNoteBody('');
       setFeedback('Team note saved.');
       reloadDetail(activeId, true);
@@ -237,12 +255,20 @@ export function ClinicianReviewPanel({
     setFeedback(null);
     setError(null);
     try {
+      const trimmed = reviewNote.trim();
+      const idemKey = getStableKey(
+        reviewKeyRef,
+        'cln-rev',
+        `${activeId}:${detail.packet.current_packet_version}:${reviewOutcome}:${trimmed}`
+      );
       const res = await submitClinicianReviewApi(activeId, {
         outcome: reviewOutcome,
-        reviewNote: reviewNote.trim(),
+        reviewNote: trimmed,
         packetVersionNumber: detail.packet.current_packet_version,
         expectedReferralVersion: detail.packet.version_number,
+        idempotencyKey: idemKey,
       });
+      reviewKeyRef.current = null;
       setReviewNote('');
       setFeedback(res.notice);
       reloadDetail(activeId, true);

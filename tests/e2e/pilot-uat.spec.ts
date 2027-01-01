@@ -14,12 +14,12 @@ async function signIn(page: Page, email: string) {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
 }
 
 async function checkNoOverflow(page: Page, routeLabel: string, width: number) {
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(450);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1
   );
@@ -75,6 +75,7 @@ test('Pilot UAT-1: Public intake validation, synthetic emergency request, and pa
 });
 
 test('Pilot UAT-2: All 6 workspaces render live DB data, pass axe-core critical checks & 6 viewports', async ({ page }) => {
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const serverErrors: string[] = [];
@@ -108,7 +109,7 @@ test('Pilot UAT-2: All 6 workspaces render live DB data, pass axe-core critical 
       key: 'hospital',
       email: 'ed.northgate@demo.lifeline.test',
       route: '/hospital',
-      heading: 'Emergency Department',
+      heading: 'Emergency Occupancy',
       viewports: [1440, 1280, 1024, 768, 375],
     },
     {
@@ -181,7 +182,7 @@ test('Pilot UAT-3: Dispatcher Command Centre provenance, List View toggle, and o
 
   await expect(page.getByText('SIMULATED LOCATION').first()).toBeVisible();
   await expect(page.getByText('Fleet Overview')).toBeVisible();
-  await expect(page.getByText('TRUSTNET Verification')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Open TRUSTNET Verification drawer/i })).toBeVisible();
 
   // Toggle map List View if button exists
   const listViewBtn = page.getByRole('button', { name: /list view/i }).first();

@@ -504,8 +504,12 @@ export async function exportRedactedAuditCsv(
   );
 
   const escape = (v: unknown) => {
-    const s = String(v ?? '').replace(/"/g, '""');
-    return `"${s}"`;
+    let s = String(v ?? '');
+    // Neutralize spreadsheet formula injection (CWE-1236) before RFC-4180 quoting
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
   };
   const header = ['id', 'event_timestamp', 'action', 'entity_type', 'entity_id', 'actor_role', 'organization_name', 'source', 'reason'].join(',');
   const lines = rows.map((r) =>
@@ -744,4 +748,238 @@ export async function updateOperationalIncident(
     throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Operational incident not found.' });
   }
   return upd.rows[0];
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Unified, data-minimized Care Mission case timeline for authorized ADMIN oversight.
+ * Links persisted records across Patient (ref code only), Dispatcher, Ambulance/Crew,
+ * Hospital Referral, Handover, Bed Reservation/Admission, Clinical Reviews (count only),
+ * and merged chronological mission + audit events. Never exposes patient PII or note bodies.
+ */
+export async function getAdminMissionCaseTimeline(
+  db: DatabaseClient,
+  tenantId: string,
+  missionRef: string
+) {
+  const ref = missionRef.trim();
+  if (ref.length < 2 || ref.length > 80) {
+    throw new AppError({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Provide a valid mission code or UUID.',
+    });
+  }
+
+  const missionRes = await db.query<{
+    id: string;
+    mission_code: string;
+    current_state: string;
+    source: string;
+    jurisdiction_code: string;
+    current_version_number: number;
+    has_active_escalation: boolean;
+    active_escalation_category: string | null;
+    created_at: string;
+    updated_at: string;
+    patient_ref_code: string | null;
+    patient_account_linked: boolean;
+    requester_linked: boolean;
+    category_code: string | null;
+    location_label: string | null;
+    location_confidence: string | null;
+    responsible_dispatcher_name: string | null;
+  }>(
+    `SELECT cm.id, cm.mission_code, cm.current_state, cm.source, cm.jurisdiction_code,
+            cm.current_version_number, cm.has_active_escalation, cm.active_escalation_category,
+            cm.created_at, cm.updated_at,
+            pp.patient_ref_code,
+            (cm.patient_profile_id IS NOT NULL) AS patient_account_linked,
+            (er.requester_user_id IS NOT NULL) AS requester_linked,
+            ic.code AS category_code,
+            loc.location_label, loc.location_confidence,
+            du.display_name AS responsible_dispatcher_name
+     FROM care_missions cm
+     LEFT JOIN patient_profiles pp ON pp.id = cm.patient_profile_id
+     LEFT JOIN emergency_requests er ON er.id = cm.emergency_request_id
+     LEFT JOIN incident_categories ic ON ic.id = er.incident_category_id
+     LEFT JOIN incident_location_records loc ON loc.id = cm.location_record_id
+     LEFT JOIN users du ON du.id = cm.responsible_dispatcher_id
+     WHERE cm.tenant_id = $1
+       AND (${UUID_RE.test(ref) ? 'cm.id = $2::uuid' : 'UPPER(cm.mission_code) = UPPER($2)'})
+     LIMIT 1`,
+    [tenantId, ref]
+  );
+
+  const mission = missionRes.rows[0];
+  if (!mission) {
+    throw new AppError({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+      message: `Care Mission "${ref}" not found in this tenant.`,
+    });
+  }
+
+  const [assignmentsRes, referralsRes, handoversRes, admissionsRes, clinicalMetaRes, missionEventsRes, auditEventsRes] =
+    await Promise.all([
+      db.query(
+        `SELECT aa.id, a.vehicle_code, aa.assignment_status, aa.is_override,
+                aa.assigned_at, aa.acknowledged_at, aa.completed_at
+         FROM ambulance_assignments aa
+         JOIN ambulances a ON a.id = aa.ambulance_id
+         WHERE aa.care_mission_id = $1
+         ORDER BY aa.assigned_at ASC`,
+        [mission.id]
+      ),
+      db.query(
+        `SELECT rr.id, rt.public_reference, h.name AS hospital_name,
+                rr.status, rr.arrival_status, rr.capacity_confirmation_state,
+                rr.attempt_sequence, rr.created_at, rr.accepted_at, rr.arrived_at, rr.updated_at
+         FROM referral_requests rr
+         LEFT JOIN hospitals h ON h.id = rr.receiving_hospital_id
+         LEFT JOIN LATERAL (
+           SELECT public_reference FROM referral_tokens
+           WHERE referral_request_id = rr.id
+           ORDER BY created_at DESC LIMIT 1
+         ) rt ON TRUE
+         WHERE rr.care_mission_id = $1
+         ORDER BY rr.attempt_sequence ASC, rr.created_at ASC`,
+        [mission.id]
+      ),
+      db.query(
+        `SELECT ho.id, ho.handover_reference, ho.handover_status, h.name AS hospital_name,
+                ho.initiated_at, ho.handed_over_at, ho.acknowledged_at, ho.completed_at
+         FROM referral_handover_records ho
+         LEFT JOIN hospitals h ON h.id = ho.receiving_hospital_id
+         WHERE ho.care_mission_id = $1
+         ORDER BY COALESCE(ho.initiated_at, ho.handed_over_at) ASC`,
+        [mission.id]
+      ),
+      db.query(
+        `SELECT r.id, r.bed_category, r.status, h.name AS hospital_name,
+                r.reserved_at, r.admitted_at, r.closed_at
+         FROM hospital_bed_reservations r
+         LEFT JOIN hospitals h ON h.id = r.hospital_id
+         WHERE r.tenant_id = $1 AND r.care_mission_id = $2
+         ORDER BY r.reserved_at ASC`,
+        [tenantId, mission.id]
+      ).catch(() => ({ rows: [] as Array<Record<string, unknown>> })),
+      db.query<{
+        review_count: string;
+        latest_review_at: string | null;
+        note_count: string;
+        latest_note_at: string | null;
+      }>(
+        `SELECT
+           (SELECT COUNT(*)::text
+            FROM referral_review_records rrr
+            JOIN referral_packet_versions rpv ON rpv.id = rrr.referral_packet_version_id
+            JOIN referral_packets rp ON rp.id = rpv.referral_packet_id
+            WHERE rp.care_mission_id = $1) AS review_count,
+           (SELECT MAX(rrr.reviewed_at)::text
+            FROM referral_review_records rrr
+            JOIN referral_packet_versions rpv ON rpv.id = rrr.referral_packet_version_id
+            JOIN referral_packets rp ON rp.id = rpv.referral_packet_id
+            WHERE rp.care_mission_id = $1) AS latest_review_at,
+           (SELECT COUNT(*)::text FROM mission_notes WHERE care_mission_id = $1) AS note_count,
+           (SELECT MAX(created_at)::text FROM mission_notes WHERE care_mission_id = $1) AS latest_note_at`,
+        [mission.id]
+      ),
+      db.query<{
+        id: string;
+        event_type: string;
+        actor_role: string | null;
+        previous_state: string | null;
+        new_state: string | null;
+        reason: string | null;
+        source: string | null;
+        event_occurred_at: string;
+      }>(
+        `SELECT id, event_type, actor_role, previous_state, new_state, reason, source, event_occurred_at
+         FROM mission_events
+         WHERE care_mission_id = $1
+         ORDER BY event_occurred_at ASC
+         LIMIT 200`,
+        [mission.id]
+      ),
+      db.query<{
+        id: string;
+        action: string;
+        entity_type: string;
+        actor_role: string | null;
+        reason: string | null;
+        source: string | null;
+        event_timestamp: string;
+      }>(
+        `SELECT id, action, entity_type, actor_role, reason, source, event_timestamp
+         FROM audit_events
+         WHERE tenant_id = $1 AND entity_id = $2
+         ORDER BY event_timestamp ASC
+         LIMIT 200`,
+        [tenantId, mission.id]
+      ),
+    ]);
+
+  const clinicalRow = clinicalMetaRes.rows[0];
+  const timeline = [
+    ...missionEventsRes.rows.map((e) => ({
+      id: `me:${e.id}`,
+      stream: 'MISSION_EVENT' as const,
+      timestamp: e.event_occurred_at,
+      type: e.event_type,
+      actorRole: e.actor_role ?? 'SYSTEM',
+      source: e.source ?? 'MISSIONS',
+      transition:
+        e.previous_state || e.new_state
+          ? `${e.previous_state ?? 'START'} → ${e.new_state ?? '—'}`
+          : null,
+      summary: e.reason ?? e.event_type,
+    })),
+    ...auditEventsRes.rows.map((a) => ({
+      id: `ae:${a.id}`,
+      stream: 'AUDIT_EVENT' as const,
+      timestamp: a.event_timestamp,
+      type: a.action,
+      actorRole: a.actor_role ?? 'SYSTEM',
+      source: a.source ?? 'AUDIT',
+      transition: null,
+      summary: a.reason ?? a.action,
+    })),
+  ].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+  return {
+    dataMinimizationNotice:
+      'Operational metadata and event references only. Patient names, contact details, and clinical note contents are excluded from Admin oversight.',
+    mission: {
+      id: mission.id,
+      missionCode: mission.mission_code,
+      currentState: mission.current_state,
+      source: mission.source,
+      jurisdictionCode: mission.jurisdiction_code,
+      versionNumber: mission.current_version_number,
+      categoryCode: mission.category_code,
+      locationLabel: mission.location_label,
+      locationConfidence: mission.location_confidence,
+      hasActiveEscalation: mission.has_active_escalation,
+      activeEscalationCategory: mission.active_escalation_category,
+      patientRefCode: mission.patient_ref_code,
+      patientAccountLinked: mission.patient_account_linked || mission.requester_linked,
+      responsibleDispatcherName: mission.responsible_dispatcher_name,
+      createdAt: mission.created_at,
+      updatedAt: mission.updated_at,
+    },
+    assignments: assignmentsRes.rows,
+    referrals: referralsRes.rows,
+    handovers: handoversRes.rows,
+    admissions: admissionsRes.rows,
+    clinicalOversight: {
+      reviewCount: Number(clinicalRow?.review_count ?? 0),
+      latestReviewAt: clinicalRow?.latest_review_at ?? null,
+      noteCount: Number(clinicalRow?.note_count ?? 0),
+      latestNoteAt: clinicalRow?.latest_note_at ?? null,
+      contentRedacted: true,
+    },
+    timeline,
+  };
 }

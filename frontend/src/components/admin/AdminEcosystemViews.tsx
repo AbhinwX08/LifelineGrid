@@ -13,6 +13,7 @@ import {
   fetchAdminDispatchersApi,
   fetchAdminHospitalsApi,
   fetchAdminIncidentsApi,
+  fetchAdminMissionCaseTimelineApi,
   fetchAdminPatientServicesApi,
   fetchAdminRolesMatrixApi,
   fetchAdminTrustnetEvidenceApi,
@@ -22,6 +23,7 @@ import {
   type AdminAlertRow,
   type AdminAnalyticsPayload,
   type AdminAuditEventRow,
+  type AdminMissionCaseTimelineDto,
   type AdminOperationalIncidentRow,
   type AdminOrgRow,
   type AdminServiceHealthRow,
@@ -139,6 +141,29 @@ export function AdminEcosystemViews({
   const [auditLogs, setAuditLogs] = useState<AdminAuditEventRow[]>([]);
   const [auditFilter, setAuditFilter] = useState('');
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [caseQuery, setCaseQuery] = useState('');
+  const [caseLoading, setCaseLoading] = useState(false);
+  const [caseError, setCaseError] = useState<string | null>(null);
+  const [caseTimeline, setCaseTimeline] = useState<AdminMissionCaseTimelineDto | null>(null);
+
+  async function handleLookupCaseTimeline(refOverride?: string) {
+    const target = (refOverride ?? caseQuery).trim();
+    if (target.length < 2) {
+      setCaseError('Enter a mission code (e.g. CM-2026-SYN-...) or UUID.');
+      return;
+    }
+    setCaseLoading(true);
+    setCaseError(null);
+    try {
+      const res = await fetchAdminMissionCaseTimelineApi(target);
+      setCaseTimeline(res.data);
+    } catch (e) {
+      setCaseTimeline(null);
+      setCaseError(e instanceof Error ? e.message : 'Unable to load unified case timeline.');
+    } finally {
+      setCaseLoading(false);
+    }
+  }
 
   useEffect(() => {
     setError(null);
@@ -525,7 +550,125 @@ export function AdminEcosystemViews({
           onUpdateIncident={handleIncident}
         />
       ) : section === 'audit-logs' ? (
-        <section className="lg-admin-panel space-y-3 p-5">
+        <div className="space-y-4">
+          <section className="lg-admin-panel space-y-3 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-[#eaf7fc]">
+                  Unified Case Timeline Lookup
+                </h2>
+                <p className="text-[11px] text-[#96b3c4]">
+                  Reconstruct persisted cross-workspace links for any Care Mission (data-minimized — zero patient PII or clinical note bodies).
+                </p>
+              </div>
+              {caseTimeline ? (
+                <MetallicButton
+                  size="sm"
+                  tone="silver"
+                  onClick={() => {
+                    setCaseTimeline(null);
+                    setCaseQuery('');
+                    setCaseError(null);
+                  }}
+                >
+                  Clear
+                </MetallicButton>
+              ) : null}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleLookupCaseTimeline();
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input
+                type="text"
+                aria-label="Mission code or UUID"
+                value={caseQuery}
+                onChange={(e) => setCaseQuery(e.target.value)}
+                placeholder="Enter mission code (e.g. CM-2026-SYN-...) or UUID"
+                className="min-w-[260px] flex-1 rounded-lg border border-[#17445b] bg-[#061c2c] px-3 py-2 font-mono text-xs text-[#eaf7fc] placeholder:text-[#6f90a3]"
+              />
+              <MetallicButton size="sm" tone="teal" type="submit" disabled={caseLoading}>
+                {caseLoading ? 'Loading…' : 'Trace Case'}
+              </MetallicButton>
+            </form>
+            {caseError ? (
+              <p role="alert" className="rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-3 py-2 text-xs text-[#ff9aa6]">
+                {caseError}
+              </p>
+            ) : null}
+            {caseTimeline ? (
+              <div className="space-y-3 pt-1 text-xs">
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3">
+                    <p className="font-mono text-[10px] uppercase text-[#96b3c4]">Mission</p>
+                    <p className="mt-1 font-mono font-bold text-[#27e8f2]">{caseTimeline.mission.missionCode}</p>
+                    <p className="text-[11px] text-[#c6dce8]">{caseTimeline.mission.currentState} · {caseTimeline.mission.source}</p>
+                    <p className="text-[10px] text-[#96b3c4]">
+                      Patient: {caseTimeline.mission.patientAccountLinked ? (caseTimeline.mission.patientRefCode ?? 'LINKED') : 'UNLINKED (PUBLIC)'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3">
+                    <p className="font-mono text-[10px] uppercase text-[#96b3c4]">Dispatch &amp; Crew</p>
+                    <p className="mt-1 font-bold text-[#eaf7fc]">
+                      {caseTimeline.assignments[0]?.vehicle_code ?? 'Unassigned'}
+                    </p>
+                    <p className="text-[11px] text-[#c6dce8]">
+                      {caseTimeline.assignments[0]?.assignment_status ?? 'NO_ASSIGNMENT'}
+                    </p>
+                    <p className="text-[10px] text-[#96b3c4]">
+                      Dispatcher: {caseTimeline.mission.responsibleDispatcherName ?? 'Pending'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3">
+                    <p className="font-mono text-[10px] uppercase text-[#96b3c4]">Hospital &amp; Handover</p>
+                    <p className="mt-1 font-bold text-[#eaf7fc]">
+                      {caseTimeline.referrals[0]?.hospital_name ?? 'No referral yet'}
+                    </p>
+                    <p className="text-[11px] text-[#c6dce8]">
+                      {caseTimeline.referrals[0]?.status ?? '—'} · {caseTimeline.handovers[0]?.handover_status ?? 'NO_HANDOVER'}
+                    </p>
+                    <p className="text-[10px] text-[#96b3c4]">
+                      Admissions: {caseTimeline.admissions.length} ({caseTimeline.admissions[0]?.status ?? 'NONE'})
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#17445b] bg-[#061c2c] p-3">
+                    <p className="font-mono text-[10px] uppercase text-[#96b3c4]">Clinical Oversight</p>
+                    <p className="mt-1 font-bold text-[#eaf7fc]">
+                      {caseTimeline.clinicalOversight.reviewCount} review(s) · {caseTimeline.clinicalOversight.noteCount} note(s)
+                    </p>
+                    <p className="text-[11px] text-[#c6dce8]">
+                      Content redacted (RBAC)
+                    </p>
+                    <p className="text-[10px] text-[#96b3c4]">
+                      Timeline events: {caseTimeline.timeline.length}
+                    </p>
+                  </div>
+                </div>
+                <div className="max-h-72 space-y-1.5 overflow-y-auto rounded-xl border border-[#17445b]/80 bg-[#051522] p-3">
+                  {caseTimeline.timeline.map((ev) => (
+                    <div key={ev.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#17445b]/45 pb-1.5 last:border-b-0 last:pb-0 text-[11px]">
+                      <div className="min-w-0">
+                        <span className="mr-2 rounded bg-[#0d2b40] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#7ef2d4]">
+                          {ev.stream === 'MISSION_EVENT' ? 'MISSION' : 'AUDIT'}
+                        </span>
+                        <strong className="font-mono text-[#27e8f2]">{ev.type}</strong>
+                        {ev.transition ? <span className="ml-1.5 font-mono text-[#ffd38f]">({ev.transition})</span> : null}
+                        <span className="ml-1.5 text-[#c6dce8]">— {ev.summary}</span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] text-[#96b3c4]">
+                        {ev.actorRole} · {new Date(ev.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="lg-admin-panel space-y-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17445b]/80 pb-3">
             <h2 className="font-display text-base font-bold text-[#eaf7fc]">Audit Log Investigation</h2>
             <MetallicButton
@@ -575,7 +718,8 @@ export function AdminEcosystemViews({
               </div>
             ))}
           </div>
-        </section>
+          </section>
+        </div>
       ) : section === 'system-health' || section === 'api-monitoring' || section === 'database' || section === 'integrations' ? (
         <AdminSystemHealthPanel
           key={section}

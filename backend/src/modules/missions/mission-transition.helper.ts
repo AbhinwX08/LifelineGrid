@@ -234,6 +234,110 @@ export async function assertAndApplyMissionTransition(
     );
   }
 
+  // Cleanly release active resources and close open downstream records on cancellation
+  // inside the SAME transaction (never leaves ambulances locked, stale offers open,
+  // orphaned referrals active, or unadmitted bed reservations held).
+  if (params.nextState === 'CANCELLED' || params.nextState === 'MISSION_CANCELLED') {
+    const cancelReason = (params.reason ?? 'Care Mission cancelled.').trim().slice(0, 400);
+
+    const activeAssigns = await tx.query<{ id: string; ambulance_id: string }>(
+      `UPDATE ambulance_assignments
+       SET assignment_status = 'CANCELLED',
+           decline_note = COALESCE(decline_note, $2),
+           completed_at = COALESCE(completed_at, $3)
+       WHERE care_mission_id = $1
+         AND assignment_status IN ('OFFERED','ACCEPTED','EN_ROUTE_TO_PICKUP','AT_PICKUP','TRANSPORTING','AT_HOSPITAL')
+       RETURNING id, ambulance_id`,
+      [mission.id, `[MISSION_CANCELLED] ${cancelReason}`, occurredAt]
+    );
+
+    for (const assign of activeAssigns.rows) {
+      await tx.query(
+        `INSERT INTO assignment_decisions (
+           assignment_id, actor_user_id, decision_type, note, decided_at
+         ) VALUES ($1,$2,'DISPATCHER_CANCELLED',$3,$4)`,
+        [assign.id, params.principal.userId, `[MISSION_CANCELLED] ${cancelReason}`, occurredAt]
+      );
+      await tx.query(
+        `UPDATE ambulances
+         SET operational_status = 'AVAILABLE', updated_at = $2
+         WHERE id = $1
+           AND operational_status IN ('ASSIGNED','EN_ROUTE_TO_PATIENT')
+           AND NOT EXISTS (
+             SELECT 1 FROM ambulance_assignments other
+             WHERE other.ambulance_id = $1
+               AND other.id <> $3
+               AND other.assignment_status IN ('OFFERED','ACCEPTED','EN_ROUTE_TO_PICKUP','AT_PICKUP','TRANSPORTING','AT_HOSPITAL')
+           )`,
+        [assign.ambulance_id, occurredAt, assign.id]
+      );
+    }
+
+    const cancelledRefs = await tx.query<{ id: string }>(
+      `UPDATE referral_requests
+       SET status = 'CANCELLED',
+           cancelled_by_user_id = $2,
+           cancelled_at = $3,
+           cancellation_reason = $4,
+           version_number = version_number + 1,
+           updated_at = $3
+       WHERE care_mission_id = $1
+         AND status IN ('PENDING','NEEDS_CLARIFICATION','CAPACITY_UNCONFIRMED','ACCEPTED')
+       RETURNING id`,
+      [mission.id, params.principal.userId, occurredAt, cancelReason]
+    );
+
+    for (const ref of cancelledRefs.rows) {
+      await tx.query(
+        `UPDATE referral_tokens SET token_state = 'CANCELLED'
+         WHERE referral_request_id = $1
+           AND token_state NOT IN ('HANDOVER_ACKNOWLEDGED','DECLINED','EXPIRED','SUPERSEDED','WITHDRAWN')`,
+        [ref.id]
+      );
+      await tx.query(
+        `UPDATE referral_recipients SET recipient_status = 'CANCELLED', responded_at = COALESCE(responded_at, $2)
+         WHERE referral_request_id = $1
+           AND recipient_status NOT IN ('HANDOVER_ACKNOWLEDGED','DECLINED','EXPIRED','SUPERSEDED','WITHDRAWN')`,
+        [ref.id, occurredAt]
+      );
+    }
+
+    const bedTableRes = await tx.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_name = 'hospital_bed_reservations'
+       ) AS exists`
+    );
+    if (bedTableRes.rows[0]?.exists) {
+      const reservedBeds = await tx.query<{ id: string; ledger_id: string }>(
+        `UPDATE hospital_bed_reservations
+         SET status = 'CANCELLED',
+             closed_at = COALESCE(closed_at, $2),
+             updated_at = $2
+         WHERE care_mission_id = $1
+           AND status = 'RESERVED'
+         RETURNING id, ledger_id`,
+        [mission.id, occurredAt]
+      );
+      for (const bed of reservedBeds.rows) {
+        await tx.query(
+          `UPDATE hospital_bed_ledger
+           SET reserved_beds = GREATEST(0, reserved_beds - 1),
+               version_number = version_number + 1,
+               updated_at = $2
+           WHERE id = $1`,
+          [bed.ledger_id, occurredAt]
+        );
+        await tx.query(
+          `INSERT INTO hospital_bed_ledger_events (
+             ledger_id, reservation_id, event_type, actor_user_id, delta_reserved, delta_occupied, reason
+           ) VALUES ($1,$2,'CANCELLED',$3,-1,0,$4)`,
+          [bed.ledger_id, bed.id, params.principal.userId, `Mission cancelled: ${cancelReason}`]
+        );
+      }
+    }
+  }
+
   await tx.query(
     `INSERT INTO mission_status_history (
        care_mission_id, previous_state, new_state, changed_by_user_id, reason, changed_at
@@ -315,6 +419,42 @@ export async function assertAndApplyMissionTransition(
     isSimulated: false,
     occurredAt,
   });
+
+  // Emit a strictly minimal patient-safe milestone update (no internal payload/notes)
+  // so authenticated patients receive real-time SSE updates for their own mission.
+  const PATIENT_MILESTONE_STATES = new Set<MissionState>([
+    'ASSIGNED',
+    'CREW_ACKNOWLEDGED',
+    'EN_ROUTE_TO_PATIENT',
+    'EN_ROUTE_TO_PICKUP',
+    'ON_SCENE',
+    'ARRIVED_AT_PICKUP',
+    'PATIENT_CONTACT_CONFIRMED',
+    'EN_ROUTE_TO_HOSPITAL',
+    'ARRIVED_AT_HOSPITAL',
+    'HANDOVER_COMPLETED',
+    'MISSION_COMPLETED',
+    'CANCELLED',
+    'MISSION_CANCELLED',
+  ]);
+  if (visibilityScope === 'CARE_TEAM' && PATIENT_MILESTONE_STATES.has(params.nextState)) {
+    await enqueueDomainEvent(tx, {
+      tenantId: mission.tenant_id,
+      eventType: 'patient.status.changed',
+      channelScope: 'MISSION',
+      visibilityScope: 'PATIENT_VISIBLE',
+      careMissionId: mission.id,
+      payload: {
+        missionId: mission.id,
+        missionCode: mission.mission_code,
+        previousState: mission.current_state,
+        nextState: params.nextState,
+        version: nextVersion,
+      },
+      isSimulated: false,
+      occurredAt,
+    });
+  }
 
   await tx.query(
     `INSERT INTO audit_events (

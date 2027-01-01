@@ -22,13 +22,13 @@ const SIZE_CLASSES: Record<MetallicButtonSize, string> = {
   icon: 'h-9 w-9 rounded-full p-0',
 };
 
-// Solid high-contrast pill palette matching LiveSimulationPanel action buttons
+// Solid high-contrast WCAG AA pill palette matching LiveSimulationPanel action buttons
 const TONE_CLASSES: Record<MetallicButtonTone, string> = {
-  teal: 'border-[#5eead4]/60 bg-[#0d9488] text-white hover:bg-[#14b8a6]',
-  emerald: 'border-[#6ee7b7]/60 bg-[#059669] text-white hover:bg-[#10b981]',
-  amber: 'border-[#fcd34d]/60 bg-[#b45309] text-white hover:bg-[#d97706]',
+  teal: 'border-[#5eead4]/60 bg-[#0f766e] text-white hover:bg-[#115e59]',
+  emerald: 'border-[#6ee7b7]/60 bg-[#047857] text-white hover:bg-[#065f46]',
+  amber: 'border-[#fcd34d]/60 bg-[#92400e] text-white hover:bg-[#78350f]',
   silver: 'border-[#38bdf8]/55 bg-[#0f3d57] text-[#eaf7fc] hover:bg-[#165375]',
-  rose: 'border-[#fda4af]/60 bg-[#be123c] text-white hover:bg-[#e11d48]',
+  rose: 'border-[#fda4af]/60 bg-[#be123c] text-white hover:bg-[#9f1239]',
 };
 
 /**

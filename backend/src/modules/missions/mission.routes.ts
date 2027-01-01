@@ -58,12 +58,15 @@ missionsRouter.param('missionId', validateUuidParam('missionId'));
 missionsRouter.post('/', requireCsrf, validateRequest({ body: CreateMissionSchema }), async (req, res) => {
   const db = await requireDb();
   const principal = getPrincipal(res)!;
+  const resolvedSource =
+    principal.role === 'PATIENT' ? 'PATIENT_PORTAL' : req.body.source;
   const result = await createCareMission(db, {
     tenantId: principal.tenantId,
     actorUserId: principal.userId,
     actorRole: principal.role,
     actorOrgId: principal.organizationId ?? null,
     ...req.body,
+    source: resolvedSource,
   });
   sendSuccess(res, result.deduplicated ? 200 : 201, result);
 });

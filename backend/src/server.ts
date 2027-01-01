@@ -5,6 +5,7 @@ import { closeEventPubSub, startEventPubSub } from './config/redis-pubsub.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { domainEventBus, domainOutboxRelay } from './modules/events/domain-outbox.service.js';
+import { lifecycleSweepScheduler } from './modules/events/lifecycle-sweep.scheduler.js';
 import { missionOutboxBus } from './modules/missions/mission.outbox.js';
 import {
   recoverOrphanedSimulationRuns,
@@ -21,6 +22,7 @@ const server = app.listen(env.PORT, env.HOST, () => {
   void startEventPubSub();
   if (env.NODE_ENV !== 'test') {
     domainOutboxRelay.start();
+    lifecycleSweepScheduler.start();
     void startVitalsDemoSimulator();
     void getDatabaseClient()
       .then((db) => (db ? recoverOrphanedSimulationRuns(db) : null))
@@ -57,6 +59,7 @@ async function shutdown(signal: string): Promise<void> {
   // Stop outbox relay, simulation timers, and close live SSE streams immediately.
   stopVitalsDemoSimulator();
   stopAllSimulationTimers();
+  lifecycleSweepScheduler.stop();
   domainOutboxRelay.stop();
   missionOutboxBus.shutdownAllStreams();
   domainEventBus.shutdownAllStreams();

@@ -125,7 +125,7 @@ export function DispatcherKpiRow({
   return (
     <section
       aria-label="Key operational metrics"
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      className="grid grid-cols-1 gap-3 *:min-w-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     >
       {/* 1. Active Incidents + real DB weekly mission sparkline */}
       <button

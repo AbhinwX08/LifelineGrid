@@ -7,6 +7,7 @@ import {
   fetchBedLedgerSummaryApi,
   fetchHospitalCapacityReconciliationApi,
   reconcileBedLedgerApi,
+  reserveHospitalBedApi,
   transitionBedReservationApi,
   type BedCategory,
   type BedLedgerSummaryPayload,
@@ -14,12 +15,20 @@ import {
   type HospitalDepartmentCapacity,
 } from '../../services/hospital-ops.service';
 
+export interface AcceptedReferralOption {
+  referralId: string;
+  careMissionId: string;
+  missionCode: string;
+}
+
 const BED_CATEGORIES: BedCategory[] = ['ED', 'ICU', 'GENERAL', 'HDU', 'ISOLATION', 'PEDIATRIC'];
 
 export function HospitalBedLedgerPanel({
   departments,
+  acceptedReferrals = [],
 }: {
   departments: HospitalDepartmentCapacity[];
+  acceptedReferrals?: AcceptedReferralOption[];
 }) {
   const [summary, setSummary] = useState<BedLedgerSummaryPayload | null>(null);
   const [reconciliation, setReconciliation] = useState<HospitalCapacityReconciliationDto | null>(null);
@@ -30,6 +39,11 @@ export function HospitalBedLedgerPanel({
   const [cfgDept, setCfgDept] = useState('');
   const [cfgCat, setCfgCat] = useState<BedCategory>('ICU');
   const [cfgTotal, setCfgTotal] = useState('4');
+  const [resMissionId, setResMissionId] = useState('');
+  const [resDept, setResDept] = useState('');
+  const [resCat, setResCat] = useState<BedCategory>('ED');
+  const [resNotes, setResNotes] = useState('');
+  const [resIdempotencyKey, setResIdempotencyKey] = useState(() => `bedres-${crypto.randomUUID()}`);
 
   const deptMap = new Map(departments.map((d) => [d.department_id, d.display_name]));
 
@@ -62,7 +76,42 @@ export function HospitalBedLedgerPanel({
     if (!cfgDept && departments[0]) {
       setCfgDept(departments[0].department_id);
     }
-  }, [cfgDept, departments]);
+    if (!resDept && departments[0]) {
+      setResDept(departments[0].department_id);
+    }
+  }, [cfgDept, resDept, departments]);
+
+  async function handleReserve(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resDept) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const selectedRef = acceptedReferrals.find((r) => r.careMissionId === resMissionId) ?? null;
+      await reserveHospitalBedApi({
+        departmentId: resDept,
+        bedCategory: resCat,
+        careMissionId: selectedRef?.careMissionId ?? null,
+        referralRequestId: selectedRef?.referralId ?? null,
+        ttlMinutes: 60,
+        idempotencyKey: resIdempotencyKey,
+        notes: resNotes.trim() || undefined,
+      });
+      setResNotes('');
+      setResIdempotencyKey(`bedres-${crypto.randomUUID()}`);
+      setMsg(
+        selectedRef
+          ? `Reserved ${resCat} bed for mission ${selectedRef.missionCode}. Use Admit (Consume) to record admission.`
+          : `Reserved ${resCat} bed. Use Admit (Consume) to record admission.`
+      );
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Unable to reserve bed.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleConfigure(e: React.FormEvent) {
     e.preventDefault();
@@ -304,6 +353,74 @@ export function HospitalBedLedgerPanel({
             <p className="text-xs text-[#96b3c4]">No category bed ledgers configured yet.</p>
           )}
 
+          {summary.ledgers.length > 0 ? (
+            <form
+              onSubmit={handleReserve}
+              className="grid gap-2 rounded-xl border border-[#1d546e] bg-[#061a2b]/65 p-3 sm:grid-cols-[1fr_1fr_110px_1fr_auto]"
+            >
+              <select
+                aria-label="Linked mission referral"
+                value={resMissionId}
+                onChange={(e) => {
+                  setResMissionId(e.target.value);
+                  setResIdempotencyKey(`bedres-${crypto.randomUUID()}`);
+                }}
+                className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+              >
+                <option value="">General / unlinked bed hold</option>
+                {acceptedReferrals.map((r) => (
+                  <option key={r.referralId} value={r.careMissionId}>
+                    Mission {r.missionCode}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Reservation department"
+                value={resDept}
+                onChange={(e) => {
+                  setResDept(e.target.value);
+                  setResIdempotencyKey(`bedres-${crypto.randomUUID()}`);
+                }}
+                className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+              >
+                {departments.map((d) => (
+                  <option key={d.department_id} value={d.department_id}>
+                    {d.display_name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Reservation bed category"
+                value={resCat}
+                onChange={(e) => {
+                  setResCat(e.target.value as BedCategory);
+                  setResIdempotencyKey(`bedres-${crypto.randomUUID()}`);
+                }}
+                className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+              >
+                {BED_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={resNotes}
+                onChange={(e) => setResNotes(e.target.value)}
+                placeholder="Admission/bay note (optional)"
+                className="rounded-lg border border-[#17445b] bg-[#061a2b] px-2.5 py-1.5 text-xs text-[#eaf7fc]"
+              />
+              <button
+                type="submit"
+                disabled={busy || !resDept}
+                className="cursor-pointer rounded-lg bg-[#077d73] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#00a99d] disabled:opacity-40"
+              >
+                Reserve Bed
+              </button>
+            </form>
+          ) : null}
+
           {summary.activeReservations.length > 0 ? (
             <div className="space-y-2 pt-2">
               <h3 className="font-mono text-[11px] font-bold uppercase text-[#96b3c4]">
@@ -314,13 +431,18 @@ export function HospitalBedLedgerPanel({
                   key={r.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#17445b]/80 bg-[#061a2b]/70 p-2.5 text-xs"
                 >
-                  <div>
-                    <span className="font-mono font-bold text-[#eaf7fc]">{r.bed_category}</span>{' '}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-[#eaf7fc]">{r.bed_category}</span>
                     <span className="rounded bg-[#17445b] px-1.5 py-0.5 font-mono text-[10px] text-[#7ef2d4]">
                       {r.status}
                     </span>
+                    {r.mission_code ? (
+                      <span className="rounded border border-[#27e8f2]/35 bg-[#0d2b40] px-1.5 py-0.5 font-mono text-[10px] text-[#27e8f2]">
+                        {r.mission_code}
+                      </span>
+                    ) : null}
                     {r.expires_at && r.status === 'RESERVED' ? (
-                      <span className="ml-2 text-[12px] text-[#96b3c4]">
+                      <span className="text-[11px] text-[#96b3c4]">
                         Expires {formatIstTime(r.expires_at)}
                       </span>
                     ) : null}

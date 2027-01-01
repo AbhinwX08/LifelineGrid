@@ -232,11 +232,11 @@ export const MISSION_TRANSITIONS: Record<MissionState, TransitionRule> = {
     allowedRoles: ['AMBULANCE_CREW', 'DISPATCHER', 'CLINICIAN', 'HOSPITAL', 'ADMIN'],
   },
   FACILITY_COORDINATION_PENDING: {
-    nextStates: ['FACILITY_ACCEPTED', 'EN_ROUTE_TO_FACILITY', 'EN_ROUTE_TO_HOSPITAL', 'TRANSPORT_DECISION_RECORDED', 'DESTINATION_CHANGE_PENDING', 'ESCALATED', 'MISSION_ESCALATED', 'UNRESOLVED'],
+    nextStates: ['FACILITY_ACCEPTED', 'EN_ROUTE_TO_FACILITY', 'EN_ROUTE_TO_HOSPITAL', 'TRANSPORT_DECISION_RECORDED', 'DESTINATION_CHANGE_PENDING', 'ESCALATED', 'MISSION_ESCALATED', 'UNRESOLVED', ...CANCEL_TARGETS],
     allowedRoles: ['HOSPITAL', 'CLINICIAN', 'DISPATCHER', 'ADMIN'],
   },
   REFERRAL_PENDING: {
-    nextStates: ['DESTINATION_ACCEPTED', 'FACILITY_ACCEPTED', 'FACILITY_COORDINATION_PENDING', 'DESTINATION_CHANGE_PENDING', 'ESCALATED', 'MISSION_ESCALATED', 'UNRESOLVED'],
+    nextStates: ['DESTINATION_ACCEPTED', 'FACILITY_ACCEPTED', 'FACILITY_COORDINATION_PENDING', 'DESTINATION_CHANGE_PENDING', 'ESCALATED', 'MISSION_ESCALATED', 'UNRESOLVED', ...CANCEL_TARGETS],
     allowedRoles: ['HOSPITAL', 'CLINICIAN', 'DISPATCHER', 'ADMIN'],
   },
   DESTINATION_CHANGE_PENDING: {
@@ -392,6 +392,20 @@ export function validateMissionTransition(params: {
       ok: false,
       code: 'FORBIDDEN_TRANSITION',
       message: `Role ${params.actorRole} is not permitted to transition mission from ${params.currentState} to ${params.nextState}.`,
+    };
+  }
+
+  // Operational mission cancellation requires DISPATCHER or ADMIN authority even
+  // from active states where crew or clinicians may advance normal care steps.
+  if (
+    (params.nextState === 'CANCELLED' || params.nextState === 'MISSION_CANCELLED') &&
+    params.actorRole !== 'DISPATCHER' &&
+    params.actorRole !== 'ADMIN'
+  ) {
+    return {
+      ok: false,
+      code: 'FORBIDDEN_TRANSITION',
+      message: `Role ${params.actorRole} cannot cancel a Care Mission; dispatcher or administrator authorization is required.`,
     };
   }
 

@@ -113,6 +113,7 @@ export function Hospital3DScene({
       <div
         ref={mountRef}
         className="h-full w-full min-h-[460px]"
+        role="img"
         aria-label="Interactive multi-floor 3D hospital architectural model"
       />
       {hoverInfo ? (

@@ -392,7 +392,7 @@ export function DispatcherDashboardPage() {
           onSignOut={() => void handleSignOut()}
         />
 
-        <main className="min-w-0 flex-1 space-y-3.5 p-3.5 pb-20 lg:p-4 lg:pb-20">
+        <main className="min-w-0 flex-1 space-y-3.5 overflow-x-clip p-3.5 pb-20 lg:p-4 lg:pb-20">
           {loadError ? (
             <div
               role="alert"

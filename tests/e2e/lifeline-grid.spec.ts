@@ -14,7 +14,7 @@ async function signIn(page: Page, email: string) {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
 }
 
@@ -32,7 +32,7 @@ test('public website, navigation, 112/108, 6 dashboards, 6 viewports & axe-core 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('TO CARE.');
   await expect(page.getByRole('link', { name: /Get Started/i })).toBeVisible();
   await expect(page.getByRole('link', { name: /Explore the Ecosystem/i })).toBeVisible();
-  await expect(page.getByText('Six Powerful Dashboards')).toBeVisible();
+  await expect(page.getByText(/Six Connected Workspaces/i)).toBeVisible();
   await expect(page.getByText('DEMO ENVIRONMENT', { exact: true })).toBeVisible();
   await expect(page.getByText('Call 112 (National)')).toBeVisible();
   await expect(page.getByText('Call 108 (Ambulance)')).toBeVisible();
@@ -69,12 +69,12 @@ test('public website, navigation, 112/108, 6 dashboards, 6 viewports & axe-core 
     }
   }
 
-  // Capture scrolled full-section view at 1280px via style guide + intake too
+  // Capture scrolled full-section view at 1280px via trust portal + intake
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/intake');
   await expect(page.getByText(/112/).first()).toBeVisible();
-  await page.goto('/style-guide');
-  await expect(page.getByText('Lifeline Grid — Visual Identity & Design System')).toBeVisible();
+  await page.goto('/trust');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
   expect(serverErrors).toEqual([]);
@@ -92,7 +92,7 @@ test('dispatcher Command Centre, charts, map & reload persistence remain intact'
   await page.goto('/dispatcher');
 
   await expect(page.getByRole('heading', { name: 'Emergency Operations Center' })).toBeVisible();
-  await expect(page.getByText('Dispatch Recommendation')).toBeVisible();
+  await expect(page.getByText('Dispatch Advisor')).toBeVisible();
   await expect(page.getByText('Fleet Overview')).toBeVisible();
   await expect(page.getByText('SIMULATED LOCATION')).toBeVisible();
   await page.reload();

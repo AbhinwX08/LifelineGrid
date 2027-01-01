@@ -353,13 +353,36 @@ export function HospitalDashboardPage() {
           ) : null}
 
           {activeSection === 'admissions' ? (
-            <div className="lg-hosp-panel space-y-3 p-6">
-              <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">Patient Admissions</h2>
-              <p className="text-xs text-[#a9c2d0]">
-                Accepted handovers appear below. Inpatient admission feed not connected.
-              </p>
-              <div className="lg-hosp-subview-light pt-2">
-                <MissionOperationsPanel workspaceType="HOSPITAL" />
+            <div className="space-y-4">
+              <div className="lg-hosp-panel space-y-2 p-5">
+                <h2 className="font-display text-lg font-extrabold text-[#eaf7fc]">
+                  Patient Admissions &amp; Handovers
+                </h2>
+                <p className="text-xs text-[#a9c2d0]">
+                  Mission-linked bed reservations and admission records are persisted in the synthetic hospital bed ledger below. External hospital HMIS/EMR admission feeds are not connected.
+                </p>
+              </div>
+              <HospitalBedLedgerPanel
+                departments={depts}
+                acceptedReferrals={referrals
+                  .filter(
+                    (r) =>
+                      Boolean(r.careMissionId) &&
+                      (r.status === 'ACCEPTED' || r.status === 'HANDOVER_ACKNOWLEDGED')
+                  )
+                  .map((r) => ({
+                    referralId: r.id,
+                    careMissionId: r.careMissionId!,
+                    missionCode: r.missionCode ?? r.careMissionId!,
+                  }))}
+              />
+              <div className="lg-hosp-panel space-y-3 p-5">
+                <h3 className="font-display text-sm font-bold text-[#eaf7fc]">
+                  Incoming &amp; Completed Handovers
+                </h3>
+                <div className="lg-hosp-subview-light">
+                  <MissionOperationsPanel workspaceType="HOSPITAL" />
+                </div>
               </div>
             </div>
           ) : null}

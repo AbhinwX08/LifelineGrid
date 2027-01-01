@@ -9,7 +9,7 @@ async function signInAsAdmin(page: Page) {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill('admin@demo.lifeline.test');
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Command Centre' })).toBeVisible();
@@ -125,7 +125,11 @@ test('filtered export forwards action filter and handles 500, 403, network failu
 
   // 4. Retry succeeds with action filter forwarded
   await page.unroute('**/api/v1/admin/audit/export*');
-  await page.getByPlaceholder(/Filter by action/i).fill('AUDIT_CSV_EXPORTED');
+  const auditSection = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Audit Log Investigation' }),
+  });
+  await auditSection.getByRole('button', { name: 'Open search' }).click();
+  await auditSection.getByPlaceholder(/Filter by action/i).fill('AUDIT_CSV_EXPORTED');
   const filteredResponsePromise = page.waitForResponse((res) =>
     res.url().includes('/api/v1/admin/audit/export?action=AUDIT_CSV_EXPORTED')
   );

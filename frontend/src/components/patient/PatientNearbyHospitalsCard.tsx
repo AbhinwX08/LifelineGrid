@@ -46,7 +46,7 @@ export function PatientNearbyHospitalsCard({
     : null;
 
   return (
-    <section className="lg-patient-card flex h-full flex-col justify-between overflow-hidden p-4 sm:p-5">
+    <section className="lg-patient-card flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-5">
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2 pb-2.5">
         <div className="flex items-center gap-2">

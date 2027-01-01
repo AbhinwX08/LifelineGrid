@@ -8,6 +8,12 @@ import {
 } from '../referrals/referral-notification.service.js';
 import { createReferral } from '../referrals/referral.service.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
+import {
+  acquireIdempotencyLock,
+  computeRequestFingerprint,
+  lookupIdempotencyRecord,
+  recordIdempotencyKey,
+} from '../../common/idempotency/idempotency.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
 import { toCanonicalStage, type MissionState } from './mission.state-machine.js';
 import {
@@ -182,35 +188,127 @@ export async function acknowledgeMissionAssignment(
   let published: OutboxBroadcast | null = null;
 
   const res = await db.withTransaction(async (tx) => {
+    const requestHash = input?.idempotencyKey
+      ? computeRequestFingerprint({
+          missionId,
+          note: input?.note ?? null,
+        })
+      : '';
+
     if (input?.idempotencyKey) {
+      await acquireIdempotencyLock(tx, principal.tenantId, input.idempotencyKey);
+    }
+
+    // Lock the mission row FIRST so concurrent acknowledge retries serialize cleanly
+    // before checking idempotency (fixes real Postgres race where both saw 0 rows).
+    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
+
+    if (input?.idempotencyKey) {
+      const idem = await lookupIdempotencyRecord(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        expectedScope: 'MISSION_ACKNOWLEDGE',
+        actorUserId: principal.userId,
+        requestHash,
+      });
+      if (idem.hit) {
+        const currentAssign = await tx.query<{ assignment_status: string }>(
+          `SELECT assignment_status FROM ambulance_assignments WHERE care_mission_id = $1 ORDER BY assigned_at DESC LIMIT 1`,
+          [missionId]
+        );
+        return {
+          deduplicated: true,
+          missionId,
+          currentState: mission.current_state,
+          versionNumber: mission.current_version_number,
+          assignmentStatus: currentAssign.rows[0]?.assignment_status ?? 'ACCEPTED',
+        };
+      }
+
       const existing = await tx.query<{ id: string }>(
         `SELECT id FROM mission_events WHERE care_mission_id = $1 AND idempotency_key = $2`,
         [missionId, input.idempotencyKey]
       );
       if (existing.rows[0]) {
-        return { deduplicated: true, missionId, currentState: 'CREW_ACKNOWLEDGED' };
+        const currentAssign = await tx.query<{ assignment_status: string }>(
+          `SELECT assignment_status FROM ambulance_assignments WHERE care_mission_id = $1 ORDER BY assigned_at DESC LIMIT 1`,
+          [missionId]
+        );
+        return {
+          deduplicated: true,
+          missionId,
+          currentState: mission.current_state,
+          versionNumber: mission.current_version_number,
+          assignmentStatus: currentAssign.rows[0]?.assignment_status ?? 'ACCEPTED',
+        };
       }
     }
 
-    const mission = await lockMissionForUpdate(tx, missionId, principal.tenantId);
-
     const crew = await assertAssignedCrewAccess(tx, missionId, principal);
 
-    const applied = await assertAndApplyMissionTransition(tx, {
-      missionId,
-      principal,
-      lockedMission: mission,
-      nextState: 'CREW_ACKNOWLEDGED',
-      eventType: 'crew_acknowledged',
-      source: 'MISSION_LIFECYCLE',
-      auditAction: 'MISSION_CREW_ACKNOWLEDGED',
-      auditSource: 'MISSION_LIFECYCLE',
-      reason: input?.note ?? `${crew.vehicleCode} crew acknowledged mission receipt.`,
-      payload: { ambulanceId: crew.ambulanceId, vehicleCode: crew.vehicleCode },
-      visibilityScope: 'CARE_TEAM',
-      idempotencyKey: input?.idempotencyKey,
-      occurredAt: nowIso,
-    });
+    // If a hospital referral already advanced mission.current_state past assignment
+    // (e.g. FACILITY_COORDINATION_PENDING) before the crew acknowledged their offer,
+    // record the crew acknowledgement on the authoritative assignment without
+    // reverting or corrupting the mission/referral state.
+    const POST_ASSIGNMENT_COORD_STATES = new Set<string>([
+      'FACILITY_COORDINATION_PENDING',
+      'REFERRAL_PENDING',
+      'FACILITY_ACCEPTED',
+      'DESTINATION_ACCEPTED',
+    ]);
+    const preserveReferralState =
+      crew.assignmentStatus === 'OFFERED' &&
+      POST_ASSIGNMENT_COORD_STATES.has(mission.current_state);
+
+    let previousState = mission.current_state;
+    let currentState = mission.current_state;
+    let versionNumber = mission.current_version_number;
+
+    if (preserveReferralState) {
+      published = await emitEventAndAudit(tx, {
+        missionId,
+        tenantId: mission.tenant_id,
+        eventType: 'crew_acknowledged',
+        actorUserId: principal.userId,
+        actorRole: principal.role,
+        organizationId: principal.organizationId ?? null,
+        previousState: mission.current_state,
+        newState: mission.current_state,
+        reason:
+          input?.note ??
+          `${crew.vehicleCode} crew acknowledged mission receipt during active facility coordination (${mission.current_state}).`,
+        payload: {
+          ambulanceId: crew.ambulanceId,
+          vehicleCode: crew.vehicleCode,
+          assignmentId: crew.assignmentId,
+          preservedMissionState: mission.current_state,
+        },
+        visibilityScope: 'CARE_TEAM',
+        idempotencyKey: input?.idempotencyKey,
+        auditAction: 'MISSION_CREW_ACKNOWLEDGED',
+        occurredAt: nowIso,
+      });
+    } else {
+      const applied = await assertAndApplyMissionTransition(tx, {
+        missionId,
+        principal,
+        lockedMission: mission,
+        nextState: 'CREW_ACKNOWLEDGED',
+        eventType: 'crew_acknowledged',
+        source: 'MISSION_LIFECYCLE',
+        auditAction: 'MISSION_CREW_ACKNOWLEDGED',
+        auditSource: 'MISSION_LIFECYCLE',
+        reason: input?.note ?? `${crew.vehicleCode} crew acknowledged mission receipt.`,
+        payload: { ambulanceId: crew.ambulanceId, vehicleCode: crew.vehicleCode },
+        visibilityScope: 'CARE_TEAM',
+        idempotencyKey: input?.idempotencyKey,
+        occurredAt: nowIso,
+      });
+      previousState = applied.previousState;
+      currentState = applied.currentState;
+      versionNumber = applied.versionNumber;
+      published = applied.outboxEvent;
+    }
 
     await tx.query(
       `UPDATE ambulance_assignments
@@ -234,8 +332,6 @@ export async function acknowledgeMissionAssignment(
       [missionId, principal.organizationId ?? null, principal.userId, nowIso]
     );
 
-    published = applied.outboxEvent;
-
     if (mission.responsible_dispatcher_id) {
       await dispatchInAppNotifications(tx, {
         tenantId: mission.tenant_id,
@@ -248,13 +344,27 @@ export async function acknowledgeMissionAssignment(
       });
     }
 
+    if (input?.idempotencyKey) {
+      await recordIdempotencyKey(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        eventScope: 'MISSION_ACKNOWLEDGE',
+        actorUserId: principal.userId,
+        requestHash,
+        resultEntityType: 'care_mission',
+        resultEntityId: missionId,
+      });
+    }
+
     return {
       deduplicated: false,
       missionId,
       vehicleCode: crew.vehicleCode,
-      previousState: applied.previousState,
-      currentState: applied.currentState,
-      versionNumber: applied.versionNumber,
+      assignmentStatus: 'ACCEPTED',
+      previousState,
+      currentState,
+      versionNumber,
+      preservedReferralState: preserveReferralState,
     };
   });
 
@@ -754,27 +864,39 @@ export async function initiateHandover(
     );
 
     const handoverRef = generateHandoverReference();
-    const hoRes = await tx.query<{ id: string }>(
-      `INSERT INTO referral_handover_records (
-         care_mission_id, referral_request_id, referral_token_id,
-         receiving_hospital_id, sending_ambulance_id,
-         initiated_by_user_id, initiated_at,
-         handover_reference, handover_status, handover_notes, outstanding_issue, handed_over_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'HANDOVER_IN_PROGRESS',$9,$10,$7)
-       RETURNING id`,
-      [
-        missionId,
-        ref.id,
-        ref.token_id,
-        ref.receiving_hospital_id,
-        ambRes.rows[0]?.ambulance_id ?? null,
-        principal.userId,
-        nowIso,
-        handoverRef,
-        input?.handoverNotes?.trim() || null,
-        input?.outstandingIssue?.trim() || null,
-      ]
-    );
+    let hoRes: { rows: Array<{ id: string }> };
+    try {
+      hoRes = await tx.query<{ id: string }>(
+        `INSERT INTO referral_handover_records (
+           care_mission_id, referral_request_id, referral_token_id,
+           receiving_hospital_id, sending_ambulance_id,
+           initiated_by_user_id, initiated_at,
+           handover_reference, handover_status, handover_notes, outstanding_issue, handed_over_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'HANDOVER_IN_PROGRESS',$9,$10,$7)
+         RETURNING id`,
+        [
+          missionId,
+          ref.id,
+          ref.token_id,
+          ref.receiving_hospital_id,
+          ambRes.rows[0]?.ambulance_id ?? null,
+          principal.userId,
+          nowIso,
+          handoverRef,
+          input?.handoverNotes?.trim() || null,
+          input?.outstandingIssue?.trim() || null,
+        ]
+      );
+    } catch (err) {
+      if ((err as { code?: string })?.code === '23505') {
+        throw new AppError({
+          statusCode: 409,
+          code: 'HANDOVER_ALREADY_IN_PROGRESS',
+          message: 'A handover is already in progress for this Care Mission.',
+        });
+      }
+      throw err;
+    }
 
     const applied = await assertAndApplyMissionTransition(tx, {
       missionId,
@@ -870,6 +992,18 @@ export async function acknowledgeHandover(
       throw Errors.forbidden('You cannot acknowledge handover for another hospital.');
     }
 
+    // Idempotent retry protection: do not overwrite timestamps or emit duplicate events
+    // if this handover was already acknowledged or completed.
+    if (ho.handover_status === 'ACKNOWLEDGED' || ho.handover_status === 'HANDOVER_COMPLETED') {
+      return {
+        deduplicated: true,
+        handoverId: ho.id,
+        handoverReference: ho.handover_reference,
+        handoverStatus: ho.handover_status,
+        acknowledgedAt: null,
+      };
+    }
+
     await tx.query(
       `UPDATE referral_handover_records
        SET acknowledged_by_user_id = $2,
@@ -956,6 +1090,20 @@ export async function completeHandover(
     }
     if (ho.hospital_org_id !== principal.organizationId) {
       throw Errors.forbidden('You cannot complete handover for another hospital.');
+    }
+
+    // Idempotent retry protection: repeated completion returns the already-completed handover
+    // without emitting duplicate completion/audit/outbox records.
+    if (ho.handover_status === 'HANDOVER_COMPLETED') {
+      return {
+        deduplicated: true,
+        handoverId: ho.id,
+        handoverReference: ho.handover_reference,
+        handoverStatus: 'HANDOVER_COMPLETED',
+        missionState: ho.mission_state,
+        versionNumber: mission.current_version_number,
+        completedAt: null,
+      };
     }
     if (!ho.acknowledged_by_user_id) {
       throw new AppError({

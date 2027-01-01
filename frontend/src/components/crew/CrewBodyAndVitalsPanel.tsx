@@ -90,10 +90,12 @@ export function CrewBodyAndVitalsPanel({
   const [error, setError] = useState<string | null>(null);
 
   const missionId = mission?.id ?? null;
+  const awaitingAck = mission?.assignmentStatus === 'OFFERED';
 
   const loadVitals = (signal?: AbortSignal) => {
-    if (!missionId) {
+    if (!missionId || awaitingAck) {
       setVitals(null);
+      setError(null);
       onVitalsChange?.(null);
       return;
     }
@@ -124,13 +126,16 @@ export function CrewBodyAndVitalsPanel({
   useEffect(() => {
     const controller = new AbortController();
     loadVitals(controller.signal);
+    if (awaitingAck) {
+      return () => controller.abort();
+    }
     const t = window.setInterval(() => loadVitals(), 30_000);
     return () => {
       controller.abort();
       window.clearInterval(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionId]);
+  }, [missionId, awaitingAck]);
 
   const cleanPatientName = mission?.patient?.displayName
     ? mission.patient.displayName.replace(/\s*\[DEMO\]/gi, '')
@@ -241,7 +246,14 @@ export function CrewBodyAndVitalsPanel({
             </div>
           </div>
 
-          {error ? (
+          {awaitingAck ? (
+            <p
+              role="status"
+              className="mt-2 rounded-lg border border-[#ffb547]/40 bg-[#ffb547]/12 px-2.5 py-1.5 text-[10.5px] text-[#ffd38f]"
+            >
+              Pending crew acknowledgement — acknowledge this mission assignment to view authorized patient vitals.
+            </p>
+          ) : error ? (
             <p role="alert" className="mt-2 rounded-lg border border-[#ff4d61]/40 bg-[#ff4d61]/15 px-2.5 py-1.5 text-[10.5px] text-[#ff9aa6]">
               {error}
             </p>

@@ -14,7 +14,7 @@ async function signIn(page: Page, email: string) {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
 }
 
@@ -53,7 +53,8 @@ test('SkateDeckRail workspace showcase & FlipLink footer render, open modal, clo
   await expect(footer.getByRole('link', { name: 'Emergency 112 / 108' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Patient' })).toHaveAttribute('href', '/login?workspace=PATIENT');
   await expect(footer.getByRole('link', { name: 'Dispatcher' })).toHaveAttribute('href', '/login?workspace=DISPATCHER');
-  await expect(footer.getByRole('link', { name: 'Style Guide' })).toHaveAttribute('href', '/style-guide');
+  await expect(footer.getByRole('link', { name: 'Trust & FAQ' })).toHaveAttribute('href', '/trust');
+  await expect(footer.getByRole('link', { name: 'Public Stats' })).toHaveAttribute('href', '/public-stats');
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'public-footer-1440.png'), fullPage: false });
 
   // Accessibility check on showcase & footer
@@ -124,12 +125,13 @@ test('Admin PeakChart Platform Activity & Governance Trends loads real DB series
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, 'admin@demo.lifeline.test');
   await page.goto('/admin');
-  await page.getByRole('button', { name: 'Platform Analytics' }).click();
-
-  await expect(page.getByRole('heading', { name: /Platform Activity & Governance Trends/i })).toBeVisible();
-  await expect(page.getByText('Platform mission activity')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Accepted referral activity')).toBeVisible();
-  await expect(page.getByText('TRUSTNET verification events')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Command Centre' })).toBeVisible();
+  await expect(page.getByText(/Data & Insights Centre/i)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('tab', { name: /Platform Analytics/i }).click();
+  await expect(page.getByText(/Referral Outcomes Share/i)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: /Reports & Insights/i }).click();
+  await expect(page.getByRole('heading', { name: /Reports & Insights Snapshot/i })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: /Export Redacted Audit CSV/i })).toBeVisible();
   await page.waitForTimeout(1100);
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-analytics-1440.png'), fullPage: false });
 

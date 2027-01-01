@@ -106,13 +106,15 @@ describe('Prompt 07: Hospital Acceptance & Closed-Loop Referral Orchestration', 
     expect(createRes.body.data.referral.acceptedAt).toBeNull();
     expect(createRes.body.data.referral.capacityConfirmationState).toBe('UNCONFIRMED');
 
-    // Repeated request with same idempotencyKey deduplicates safely
+    // Repeated request with same idempotencyKey and identical logical payload deduplicates safely
     const retryRes = await request(app)
       .post(`/api/v1/missions/${missionId}/referrals`)
       .set('Cookie', disp.cookies)
       .set('X-CSRF-Token', disp.csrf)
       .send({
         receivingHospitalId: SEED_IDS.hospRiverview,
+        requiredCapabilityCode: 'CRITICAL_CARE',
+        requiredSetupTags: ['CRITICAL_CARE'],
         idempotencyKey: idem,
       });
     expect(retryRes.status).toBe(200);

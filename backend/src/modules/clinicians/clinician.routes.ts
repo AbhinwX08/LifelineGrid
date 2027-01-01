@@ -12,6 +12,12 @@ import {
 } from './clinician-intelligence.service.js';
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
+import {
+  acquireIdempotencyLock,
+  computeRequestFingerprint,
+  lookupIdempotencyRecord,
+  recordIdempotencyKey,
+} from '../../common/idempotency/idempotency.js';
 import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
@@ -48,6 +54,7 @@ async function requireDb(): Promise<DatabaseClient> {
 
 const AddClinicalNoteSchema = z.object({
   body: z.string().trim().min(3, 'Note must be at least 3 characters.').max(2000),
+  idempotencyKey: z.string().trim().min(3).max(120).optional(),
 });
 
 const RequestClarificationSchema = z.object({
@@ -59,6 +66,7 @@ const SubmitPacketReviewSchema = z.object({
   reviewNote: z.string().trim().min(3, 'Review note must be at least 3 characters.').max(1500),
   packetVersionNumber: z.number().int().min(1).optional(),
   expectedReferralVersion: z.number().int().min(1).optional(),
+  idempotencyKey: z.string().trim().min(3).max(120).optional(),
 });
 
 interface ClinicianRow {
@@ -920,39 +928,107 @@ cliniciansRouter.post(
     );
 
     const nowIso = new Date().toISOString();
-    const inserted = await db.query<{
-      id: string;
-      care_mission_id: string;
-      visibility_scope: string;
-      body: string;
-      created_at: string;
-    }>(
-      `INSERT INTO mission_notes (care_mission_id, author_user_id, visibility_scope, body, created_at)
-       VALUES ($1, $2, 'CARE_TEAM', $3, $4)
-       RETURNING id, care_mission_id, visibility_scope, body, created_at`,
-      [authRef.care_mission_id, principal.userId, req.body.body, nowIso]
-    );
-    const noteRow = inserted.rows[0]!;
+    const idemKey: string | undefined = req.body.idempotencyKey;
+    const requestHash = idemKey
+      ? computeRequestFingerprint({
+          referralId,
+          careMissionId: authRef.care_mission_id,
+          body: req.body.body,
+        })
+      : '';
 
-    await db.query(
-      `INSERT INTO audit_events (
-         tenant_id, actor_user_id, actor_role, organization_id, action,
-         entity_type, entity_id, new_state_ref, reason, source, event_timestamp
-       ) VALUES ($1,$2,'CLINICIAN',$3,'CLINICIAN_NOTE_ADDED','mission_notes',$4,$5,$6,'API',$7)`,
-      [
-        principal.tenantId,
-        principal.userId,
-        ctx.primaryOrgId,
-        noteRow.id,
-        JSON.stringify({ referralId, careMissionId: authRef.care_mission_id, visibility: 'CARE_TEAM' }),
-        'Clinician care-team coordination note appended.',
-        nowIso,
-      ]
-    );
+    const noteResult = await db.withTransaction(async (tx) => {
+      if (idemKey) {
+        await acquireIdempotencyLock(tx, principal.tenantId, idemKey);
+        const idem = await lookupIdempotencyRecord(tx, {
+          tenantId: principal.tenantId,
+          key: idemKey,
+          expectedScope: 'CLINICIAN_NOTE',
+          actorUserId: principal.userId,
+          requestHash,
+        });
+        if (idem.hit && idem.resultEntityId) {
+          const existing = await tx.query<{
+            id: string;
+            care_mission_id: string;
+            visibility_scope: string;
+            body: string;
+            created_at: string;
+          }>(
+            `SELECT id, care_mission_id, visibility_scope, body, created_at FROM mission_notes WHERE id = $1`,
+            [idem.resultEntityId]
+          );
+          if (existing.rows[0]) {
+            return { deduplicated: true, noteRow: existing.rows[0] };
+          }
+        }
+      }
 
-    sendSuccess(res, 201, {
+      const inserted = await tx.query<{
+        id: string;
+        care_mission_id: string;
+        visibility_scope: string;
+        body: string;
+        created_at: string;
+      }>(
+        `INSERT INTO mission_notes (care_mission_id, author_user_id, visibility_scope, body, created_at)
+         VALUES ($1, $2, 'CARE_TEAM', $3, $4)
+         RETURNING id, care_mission_id, visibility_scope, body, created_at`,
+        [authRef.care_mission_id, principal.userId, req.body.body, nowIso]
+      );
+      const noteRow = inserted.rows[0]!;
+
+      await tx.query(
+        `INSERT INTO audit_events (
+           tenant_id, actor_user_id, actor_role, organization_id, action,
+           entity_type, entity_id, new_state_ref, reason, source, event_timestamp
+         ) VALUES ($1,$2,'CLINICIAN',$3,'CLINICIAN_NOTE_ADDED','mission_notes',$4,$5,$6,'API',$7)`,
+        [
+          principal.tenantId,
+          principal.userId,
+          ctx.primaryOrgId,
+          noteRow.id,
+          JSON.stringify({ referralId, careMissionId: authRef.care_mission_id, visibility: 'CARE_TEAM' }),
+          'Clinician care-team coordination note appended.',
+          nowIso,
+        ]
+      );
+
+      await enqueueDomainEvent(tx, {
+        tenantId: principal.tenantId,
+        eventType: 'clinical.note.added',
+        channelScope: 'MISSION',
+        visibilityScope: 'CARE_TEAM',
+        careMissionId: authRef.care_mission_id,
+        targetOrgId: ctx.primaryOrgId ?? null,
+        payload: {
+          referralId,
+          noteId: noteRow.id,
+          careMissionId: authRef.care_mission_id,
+        },
+        isSimulated: false,
+        occurredAt: nowIso,
+      });
+
+      if (idemKey) {
+        await recordIdempotencyKey(tx, {
+          tenantId: principal.tenantId,
+          key: idemKey,
+          eventScope: 'CLINICIAN_NOTE',
+          actorUserId: principal.userId,
+          requestHash,
+          resultEntityType: 'mission_note',
+          resultEntityId: noteRow.id,
+        });
+      }
+
+      return { deduplicated: false, noteRow };
+    });
+
+    sendSuccess(res, noteResult.deduplicated ? 200 : 201, {
+      deduplicated: noteResult.deduplicated,
       note: {
-        ...noteRow,
+        ...noteResult.noteRow,
         author_name: principal.displayName,
       },
     });
@@ -1115,45 +1191,116 @@ cliniciansRouter.post(
     }
 
     const nowIso = new Date().toISOString();
-    const inserted = await db.query<{
-      id: string;
-      referral_packet_version_id: string;
-      review_outcome: string;
-      review_note: string | null;
-      reviewed_at: string;
-    }>(
-      `INSERT INTO referral_review_records (
-         referral_packet_version_id, reviewer_user_id, review_outcome, review_note, reviewed_at
-       ) VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, referral_packet_version_id, review_outcome, review_note, reviewed_at`,
-      [targetVersion.id, principal.userId, req.body.outcome, req.body.reviewNote, nowIso]
-    );
-    const reviewRow = inserted.rows[0]!;
-
-    await db.query(
-      `INSERT INTO audit_events (
-         tenant_id, actor_user_id, actor_role, organization_id, action,
-         entity_type, entity_id, new_state_ref, reason, source, event_timestamp
-       ) VALUES ($1,$2,'CLINICIAN',$3,'REFERRAL_PACKET_REVIEWED','referral_review_records',$4,$5,$6,'API',$7)`,
-      [
-        principal.tenantId,
-        principal.userId,
-        ctx.primaryOrgId,
-        reviewRow.id,
-        JSON.stringify({
+    const idemKey: string | undefined = req.body.idempotencyKey;
+    const requestHash = idemKey
+      ? computeRequestFingerprint({
           referralId,
+          packetVersionId: targetVersion.id,
+          outcome: req.body.outcome,
+          reviewNote: req.body.reviewNote,
+        })
+      : '';
+
+    const reviewResult = await db.withTransaction(async (tx) => {
+      if (idemKey) {
+        await acquireIdempotencyLock(tx, principal.tenantId, idemKey);
+        const idem = await lookupIdempotencyRecord(tx, {
+          tenantId: principal.tenantId,
+          key: idemKey,
+          expectedScope: 'CLINICIAN_REVIEW',
+          actorUserId: principal.userId,
+          requestHash,
+        });
+        if (idem.hit && idem.resultEntityId) {
+          const existing = await tx.query<{
+            id: string;
+            referral_packet_version_id: string;
+            review_outcome: string;
+            review_note: string | null;
+            reviewed_at: string;
+          }>(
+            `SELECT id, referral_packet_version_id, review_outcome, review_note, reviewed_at
+             FROM referral_review_records WHERE id = $1`,
+            [idem.resultEntityId]
+          );
+          if (existing.rows[0]) {
+            return { deduplicated: true, reviewRow: existing.rows[0] };
+          }
+        }
+      }
+
+      const inserted = await tx.query<{
+        id: string;
+        referral_packet_version_id: string;
+        review_outcome: string;
+        review_note: string | null;
+        reviewed_at: string;
+      }>(
+        `INSERT INTO referral_review_records (
+           referral_packet_version_id, reviewer_user_id, review_outcome, review_note, reviewed_at
+         ) VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, referral_packet_version_id, review_outcome, review_note, reviewed_at`,
+        [targetVersion.id, principal.userId, req.body.outcome, req.body.reviewNote, nowIso]
+      );
+      const reviewRow = inserted.rows[0]!;
+
+      await tx.query(
+        `INSERT INTO audit_events (
+           tenant_id, actor_user_id, actor_role, organization_id, action,
+           entity_type, entity_id, new_state_ref, reason, source, event_timestamp
+         ) VALUES ($1,$2,'CLINICIAN',$3,'REFERRAL_PACKET_REVIEWED','referral_review_records',$4,$5,$6,'API',$7)`,
+        [
+          principal.tenantId,
+          principal.userId,
+          ctx.primaryOrgId,
+          reviewRow.id,
+          JSON.stringify({
+            referralId,
+            packetVersionNumber: targetVersion.version_number,
+            reviewOutcome: req.body.outcome,
+            doesNotAutoAcceptHospitalReferral: true,
+          }),
+          'Clinician packet review recorded; receiving hospital acceptance remains explicit.',
+          nowIso,
+        ]
+      );
+
+      await enqueueDomainEvent(tx, {
+        tenantId: principal.tenantId,
+        eventType: 'referral.review.started',
+        channelScope: 'MISSION',
+        visibilityScope: 'CARE_TEAM',
+        careMissionId: authRef.care_mission_id,
+        targetOrgId: ctx.primaryOrgId ?? null,
+        payload: {
+          referralId,
+          reviewId: reviewRow.id,
           packetVersionNumber: targetVersion.version_number,
           reviewOutcome: req.body.outcome,
-          doesNotAutoAcceptHospitalReferral: true,
-        }),
-        'Clinician packet review recorded; receiving hospital acceptance remains explicit.',
-        nowIso,
-      ]
-    );
+        },
+        isSimulated: false,
+        occurredAt: nowIso,
+      });
 
-    sendSuccess(res, 201, {
+      if (idemKey) {
+        await recordIdempotencyKey(tx, {
+          tenantId: principal.tenantId,
+          key: idemKey,
+          eventScope: 'CLINICIAN_REVIEW',
+          actorUserId: principal.userId,
+          requestHash,
+          resultEntityType: 'referral_review',
+          resultEntityId: reviewRow.id,
+        });
+      }
+
+      return { deduplicated: false, reviewRow };
+    });
+
+    sendSuccess(res, reviewResult.deduplicated ? 200 : 201, {
+      deduplicated: reviewResult.deduplicated,
       review: {
-        ...reviewRow,
+        ...reviewResult.reviewRow,
         version_number: targetVersion.version_number,
         reviewer_name: principal.displayName,
       },
@@ -1552,6 +1699,7 @@ cliniciansRouter.post(
         channelScope: 'MISSION',
         visibilityScope: 'CARE_TEAM',
         careMissionId: authRef.care_mission_id,
+        targetOrgId: ctx.primaryOrgId ?? null,
         payload: {
           referralId,
           handoverId: row.id,
@@ -1569,6 +1717,7 @@ cliniciansRouter.post(
           channelScope: 'MISSION',
           visibilityScope: 'CARE_TEAM',
           careMissionId: authRef.care_mission_id,
+          targetOrgId: ctx.primaryOrgId ?? null,
           payload: { referralId, handoverId: row.id },
           isSimulated: false,
           occurredAt: nowIso,

@@ -525,7 +525,7 @@ export function LiveSimulationPanel() {
             type="button"
             disabled={busy || filteredScenarios.length === 0}
             onClick={() => void handleStart()}
-            className={`${ACTION_BTN_BASE} border-[#5eead4]/55 bg-[#0d9488] hover:bg-[#14b8a6]`}
+            className={`${ACTION_BTN_BASE} border-[#5eead4]/55 bg-[#0f766e] hover:bg-[#115e59]`}
           >
             {pendingAction === 'start' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

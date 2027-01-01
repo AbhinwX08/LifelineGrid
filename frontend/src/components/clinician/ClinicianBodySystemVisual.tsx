@@ -503,6 +503,7 @@ export function ClinicianBodySystemVisual() {
             <div
               ref={mountRef}
               className="h-full min-h-[280px] w-full"
+              role="img"
               aria-label={`Interactive 3D anatomical model highlighting ${activeDef.label}`}
             />
           )}

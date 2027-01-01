@@ -1,6 +1,7 @@
-import { Phone, ShieldAlert, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Phone, ShieldAlert, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { apiGet, apiPost } from '../services/http-client';
 import {
   removeDraftForUser,
@@ -25,6 +26,11 @@ const CATEGORIES = [
 type IntakeState = 'DRAFT' | 'SUBMITTED' | 'MISSION_CREATED' | 'UNABLE_TO_SUBMIT';
 
 export function EmergencyIntakePage() {
+  const { user } = useAuth();
+  const isAuthenticatedPatient =
+    Boolean(user) &&
+    (user!.activeRole === 'PATIENT' || user!.activeWorkspace === 'PATIENT');
+
   const [contacts, setContacts] = useState<Array<{ service_number: string; service_label: string }>>([
     { service_number: '112', service_label: 'National Emergency Helpline (India)' },
     { service_number: '108', service_label: 'Ambulance Service (where available)' },
@@ -43,6 +49,8 @@ export function EmergencyIntakePage() {
   );
   const [result, setResult] = useState<{
     missionCode: string;
+    missionId?: string;
+    linkedToAccount: boolean;
     publicStatusToken?: string;
     disclaimer: string;
   } | null>(null);
@@ -71,25 +79,60 @@ export function EmergencyIntakePage() {
     setIntakeState('SUBMITTED');
     setError(null);
     try {
-      const res = await apiPost<{
-        missionCode: string;
-        status: string;
-        publicStatusToken?: string;
-        disclaimer: string;
-      }>('/public/intake', {
-        categoryCode,
-        location: {
-          locationLabel: locationLabel.trim(),
-          landmarkDescription: landmarkDescription.trim(),
-          locationConfidence: 'LOW',
-          locationSource: 'LANDMARK_ONLY',
-          isRuralArea: true,
-        },
-        callbackReference: callbackReference.trim() || undefined,
-        operationalNotes: operationalNotes.trim() || undefined,
-        idempotencyKey,
-      });
-      setResult(res.data);
+      if (isAuthenticatedPatient) {
+        const res = await apiPost<{
+          deduplicated: boolean;
+          mission: { id: string; mission_code: string; current_state: string };
+          publicStatusToken?: string;
+          publicStatusExpiresAt?: string;
+        }>('/missions', {
+          categoryCode,
+          source: 'PATIENT_PORTAL',
+          location: {
+            locationLabel: locationLabel.trim(),
+            landmarkDescription: landmarkDescription.trim(),
+            locationConfidence: 'LOW',
+            locationSource: 'LANDMARK_ONLY',
+            isRuralArea: true,
+          },
+          callbackReference: callbackReference.trim() || undefined,
+          operationalNotes: operationalNotes.trim() || undefined,
+          idempotencyKey,
+        });
+        setResult({
+          missionId: res.data.mission.id,
+          missionCode: res.data.mission.mission_code,
+          linkedToAccount: true,
+          publicStatusToken: res.data.publicStatusToken,
+          disclaimer:
+            'Synthetic prototype intake linked to your patient account. For real emergencies call 112 immediately.',
+        });
+      } else {
+        const res = await apiPost<{
+          missionCode: string;
+          status: string;
+          publicStatusToken?: string;
+          disclaimer: string;
+        }>('/public/intake', {
+          categoryCode,
+          location: {
+            locationLabel: locationLabel.trim(),
+            landmarkDescription: landmarkDescription.trim(),
+            locationConfidence: 'LOW',
+            locationSource: 'LANDMARK_ONLY',
+            isRuralArea: true,
+          },
+          callbackReference: callbackReference.trim() || undefined,
+          operationalNotes: operationalNotes.trim() || undefined,
+          idempotencyKey,
+        });
+        setResult({
+          missionCode: res.data.missionCode,
+          linkedToAccount: false,
+          publicStatusToken: res.data.publicStatusToken,
+          disclaimer: res.data.disclaimer,
+        });
+      }
       setIntakeState('MISSION_CREATED');
       if (savedLocalDraftId) {
         removeDraftForUser('public-intake', savedLocalDraftId);
@@ -146,6 +189,23 @@ export function EmergencyIntakePage() {
       </div>
 
       <section className="lg-form-surface rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        {isAuthenticatedPatient ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-teal)]/45 bg-[var(--color-teal-soft)] px-3.5 py-2.5 text-xs text-[var(--color-teal-ink)]">
+            <div className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Signed in as {user?.displayName ?? 'Patient'} — this request will be linked to your patient account.
+              </span>
+            </div>
+            <Link
+              to="/patient"
+              className="inline-flex items-center gap-1 font-bold underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Patient Dashboard
+            </Link>
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold text-[var(--color-navy)]">
@@ -174,18 +234,34 @@ export function EmergencyIntakePage() {
 
         {result ? (
           <div className="mt-5 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-teal)]/45 bg-[var(--color-teal-soft)] p-4 text-xs text-[var(--color-teal-ink)]">
-            <p className="text-sm font-bold">Mission Created: {result.missionCode}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold">Mission Created: {result.missionCode}</p>
+              {result.linkedToAccount ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-deep-teal)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  LINKED TO PATIENT ACCOUNT
+                </span>
+              ) : null}
+            </div>
             <p>{result.disclaimer}</p>
-            {result.publicStatusToken ? (
-              <div className="pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
+              {result.linkedToAccount ? (
+                <Link
+                  to="/patient"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--brand-deep-teal)] px-3.5 py-2 font-bold text-white no-underline"
+                >
+                  View in Patient Dashboard
+                </Link>
+              ) : null}
+              {result.publicStatusToken ? (
                 <Link
                   to={`/family-status?token=${encodeURIComponent(result.publicStatusToken)}`}
                   className="inline-block rounded-[var(--radius-md)] bg-[var(--color-navy)] px-3.5 py-2 font-bold text-white no-underline"
                 >
                   Open Limited Status &amp; Family Coordination Link
                 </Link>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">

@@ -96,13 +96,13 @@ test('auth failure, matching role login, and mismatched workspace guard all enfo
   await page.goto('/login?workspace=CLINICIAN');
   await page.locator('input[type="email"]').fill('clinician.sanjay@demo.lifeline.test');
   await page.locator('input[type="password"]').fill('WrongPassword!999');
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/login\?workspace=CLINICIAN$/);
 
   // 2. Matching Clinician login routes straight to /clinician
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => url.pathname.startsWith('/clinician'), { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Clinical Intelligence Workspace' })).toBeVisible();
 
@@ -118,7 +118,7 @@ test('auth failure, matching role login, and mismatched workspace guard all enfo
   ).toBeVisible();
   await page.locator('input[type="email"]').fill('patient.kiran@demo.lifeline.test');
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
 
   await expect(page.getByRole('alert')).toContainText(
     'This account is not authorized for the Admin Workspace.'
@@ -134,7 +134,7 @@ test('auth failure, matching role login, and mismatched workspace guard all enfo
   await page.goto('/login?workspace=PATIENT');
   await page.locator('input[type="email"]').fill('patient.kiran@demo.lifeline.test');
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => url.pathname.startsWith('/patient'), { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: /Your Health\. Your Safety\./i })).toBeVisible();
 });

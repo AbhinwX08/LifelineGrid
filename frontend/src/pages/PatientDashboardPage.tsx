@@ -317,7 +317,7 @@ export function PatientDashboardPage() {
               />
 
               {/* Middle Row: Health Overview | Nearby Hospitals | Your Care Orbit */}
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
                 <PatientHealthOverviewCard
                   vitals={vitals}
                   loading={loading}
@@ -344,7 +344,7 @@ export function PatientDashboardPage() {
               </div>
 
               {/* Bottom Row: Recent Medical Records | Emergency Contacts | Stay Prepared */}
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
                 <PatientMedicalRecordsCard
                   missions={missions}
                   onViewAll={() => setActiveSection('records')}

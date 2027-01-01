@@ -303,3 +303,87 @@ export const exportAuditCsvApi = (filters?: { action?: string; entityId?: string
     expectedContentTypes: ['text/csv'],
   });
 };
+
+export interface AdminMissionCaseTimelineDto {
+  dataMinimizationNotice: string;
+  mission: {
+    id: string;
+    missionCode: string;
+    currentState: string;
+    source: string;
+    jurisdictionCode: string;
+    versionNumber: number;
+    categoryCode: string | null;
+    locationLabel: string | null;
+    locationConfidence: string | null;
+    hasActiveEscalation: boolean;
+    activeEscalationCategory: string | null;
+    patientRefCode: string | null;
+    patientAccountLinked: boolean;
+    responsibleDispatcherName: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  assignments: Array<{
+    id: string;
+    vehicle_code: string;
+    assignment_status: string;
+    is_override: boolean;
+    assigned_at: string;
+    acknowledged_at: string | null;
+    completed_at: string | null;
+  }>;
+  referrals: Array<{
+    id: string;
+    public_reference: string | null;
+    hospital_name: string | null;
+    status: string;
+    arrival_status: string | null;
+    capacity_confirmation_state: string | null;
+    attempt_sequence: number;
+    created_at: string;
+    accepted_at: string | null;
+    arrived_at: string | null;
+  }>;
+  handovers: Array<{
+    id: string;
+    handover_reference: string | null;
+    handover_status: string;
+    hospital_name: string | null;
+    initiated_at: string | null;
+    handed_over_at: string | null;
+    acknowledged_at: string | null;
+    completed_at: string | null;
+  }>;
+  admissions: Array<{
+    id: string;
+    bed_category: string;
+    status: string;
+    hospital_name: string | null;
+    reserved_at: string;
+    admitted_at: string | null;
+    closed_at: string | null;
+  }>;
+  clinicalOversight: {
+    reviewCount: number;
+    latestReviewAt: string | null;
+    noteCount: number;
+    latestNoteAt: string | null;
+    contentRedacted: boolean;
+  };
+  timeline: Array<{
+    id: string;
+    stream: 'MISSION_EVENT' | 'AUDIT_EVENT';
+    timestamp: string;
+    type: string;
+    actorRole: string;
+    source: string;
+    transition: string | null;
+    summary: string;
+  }>;
+}
+
+export const fetchAdminMissionCaseTimelineApi = (missionRef: string) =>
+  apiGet<AdminMissionCaseTimelineDto>(
+    `/admin/missions/${encodeURIComponent(missionRef.trim())}/case-timeline`
+  );

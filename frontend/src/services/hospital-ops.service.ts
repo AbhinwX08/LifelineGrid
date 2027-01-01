@@ -189,6 +189,7 @@ export interface BedLedgerSummaryPayload {
     reserved_at: string;
     expires_at: string | null;
     notes: string | null;
+    mission_code?: string | null;
   }>;
 }
 
@@ -212,7 +213,10 @@ export async function configureBedLedgerApi(payload: {
 export async function reserveHospitalBedApi(payload: {
   departmentId: string;
   bedCategory: BedCategory;
+  careMissionId?: string | null;
+  referralRequestId?: string | null;
   ttlMinutes?: number;
+  idempotencyKey?: string | null;
   notes?: string;
 }) {
   const res = await apiPost('/hospitals/me/beds/reservations', payload);

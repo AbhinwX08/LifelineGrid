@@ -43,6 +43,7 @@ export interface BedReservationRow {
   admitted_at: string | Date | null;
   closed_at: string | Date | null;
   notes: string | null;
+  mission_code?: string | null;
 }
 
 export interface ReserveBedInput {
@@ -106,13 +107,15 @@ export async function getHospitalBedLedgerSummary(
       [tenantId, hospitalId]
     ),
     db.query<BedReservationRow>(
-      `SELECT id, tenant_id, ledger_id, hospital_id, department_id,
-              care_mission_id, referral_request_id, bed_category, status,
-              idempotency_key, reserved_at, expires_at, admitted_at, closed_at, notes
-       FROM hospital_bed_reservations
-       WHERE tenant_id = $1 AND hospital_id = $2
-         AND status IN ('RESERVED', 'ADMITTED')
-       ORDER BY reserved_at DESC
+      `SELECT r.id, r.tenant_id, r.ledger_id, r.hospital_id, r.department_id,
+              r.care_mission_id, r.referral_request_id, r.bed_category, r.status,
+              r.idempotency_key, r.reserved_at, r.expires_at, r.admitted_at, r.closed_at, r.notes,
+              cm.mission_code
+       FROM hospital_bed_reservations r
+       LEFT JOIN care_missions cm ON cm.id = r.care_mission_id
+       WHERE r.tenant_id = $1 AND r.hospital_id = $2
+         AND r.status IN ('RESERVED', 'ADMITTED')
+       ORDER BY r.reserved_at DESC
        LIMIT 100`,
       [tenantId, hospitalId]
     ),
@@ -394,6 +397,64 @@ export async function reserveHospitalBedInTx(
         [existing.rows[0].ledger_id]
       );
       return { deduplicated: true, reservation: existing.rows[0], ledger: led.rows[0]! };
+    }
+  }
+
+  // Validate tenant boundary and mission <-> referral <-> hospital integrity before reserving
+  if (input.careMissionId) {
+    const mRes = await tx.query<{ id: string; tenant_id: string }>(
+      `SELECT id, tenant_id FROM care_missions WHERE id = $1 LIMIT 1`,
+      [input.careMissionId]
+    );
+    if (!mRes.rows[0] || mRes.rows[0].tenant_id !== principal.tenantId) {
+      throw Errors.notFound('Care Mission not found in this tenant.');
+    }
+  }
+
+  if (input.referralRequestId) {
+    const rRes = await tx.query<{
+      id: string;
+      care_mission_id: string;
+      receiving_hospital_id: string | null;
+      tenant_id: string;
+    }>(
+      `SELECT rr.id, rr.care_mission_id, rr.receiving_hospital_id, cm.tenant_id
+       FROM referral_requests rr
+       JOIN care_missions cm ON cm.id = rr.care_mission_id
+       WHERE rr.id = $1
+       LIMIT 1`,
+      [input.referralRequestId]
+    );
+    const ref = rRes.rows[0];
+    if (!ref || ref.tenant_id !== principal.tenantId) {
+      throw Errors.notFound('Referral not found in this tenant.');
+    }
+    if (ref.receiving_hospital_id !== hospitalId) {
+      throw Errors.forbidden('Referral does not belong to your hospital.');
+    }
+    if (input.careMissionId && ref.care_mission_id !== input.careMissionId) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'REFERRAL_MISSION_MISMATCH',
+        message: 'Provided referralRequestId does not belong to the specified careMissionId.',
+      });
+    }
+  }
+
+  if (input.careMissionId) {
+    const dupRes = await tx.query<{ id: string; status: string }>(
+      `SELECT id, status FROM hospital_bed_reservations
+       WHERE tenant_id = $1 AND hospital_id = $2 AND care_mission_id = $3
+         AND status IN ('RESERVED', 'ADMITTED')
+       LIMIT 1`,
+      [principal.tenantId, hospitalId, input.careMissionId]
+    );
+    if (dupRes.rows[0]) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'DUPLICATE_ACTIVE_RESERVATION',
+        message: `This mission already has an active bed record (${dupRes.rows[0].status}) at your hospital.`,
+      });
     }
   }
 

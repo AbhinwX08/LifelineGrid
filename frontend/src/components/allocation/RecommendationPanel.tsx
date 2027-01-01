@@ -132,13 +132,17 @@ export function RecommendationPanel() {
     setError(null);
     setFeedback(null);
     try {
-      await acceptRecommendationApi(
+      const sig = `acc:${snapshot.missionId}:${snapshot.recommendationId}:${candidate.ambulanceId}`;
+      const res = await acceptRecommendationApi(
         snapshot.missionId,
         snapshot.recommendationId,
-        candidate.ambulanceId
+        candidate.ambulanceId,
+        sig
       );
       setFeedback(
-        `Authorized assignment offer created for ${candidate.vehicleCode}. Crew acknowledgement is still required.`
+        res.deduplicated
+          ? `Assignment offer already recorded for ${candidate.vehicleCode}. Crew acknowledgement is still required.`
+          : `Authorized assignment offer created for ${candidate.vehicleCode}. Crew acknowledgement is still required.`
       );
       await refreshCoverage();
     } catch (err) {
@@ -158,14 +162,18 @@ export function RecommendationPanel() {
     setError(null);
     setFeedback(null);
     try {
-      await overrideCoverageRecommendationApi(
+      const sig = `ovr:${snapshot.missionId}:${snapshot.recommendationId}:${candidate.ambulanceId}`;
+      const res = await overrideCoverageRecommendationApi(
         snapshot.missionId,
         snapshot.recommendationId,
         candidate.ambulanceId,
-        overrideReason.trim()
+        overrideReason.trim(),
+        sig
       );
       setFeedback(
-        `Coverage reserve override logged and assignment offer created for ${candidate.vehicleCode}.`
+        res.deduplicated
+          ? `Coverage reserve override already logged for ${candidate.vehicleCode}.`
+          : `Coverage reserve override logged and assignment offer created for ${candidate.vehicleCode}.`
       );
       setOverrideTargetId(null);
       setOverrideReason('');

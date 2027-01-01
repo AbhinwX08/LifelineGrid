@@ -11,6 +11,7 @@ import {
   decideOrganizationVerification,
   exportRedactedAuditCsv,
   getAdminAlerts,
+  getAdminMissionCaseTimeline,
   getAdminOverview,
   getOperationalAnalytics,
   getServiceHealthReport,
@@ -109,6 +110,21 @@ adminGovernanceRouter.get('/audit/export', requirePermissions('admin.audit.expor
   res.setHeader('Content-Disposition', 'attachment; filename="lifeline-audit-redacted.csv"');
   res.status(200).send(csv);
 });
+
+adminGovernanceRouter.get(
+  '/missions/:missionRef/case-timeline',
+  requirePermissions('admin.audit.read'),
+  async (req, res) => {
+    const db = await requireDb();
+    const principal = getPrincipal(res)!;
+    const out = await getAdminMissionCaseTimeline(
+      db,
+      principal.tenantId,
+      String(req.params['missionRef'] ?? '')
+    );
+    sendSuccess(res, 200, out);
+  }
+);
 
 adminGovernanceRouter.get('/analytics/overview', requirePermissions('admin.analytics.read'), async (_req, res) => {
   const db = await requireDb();

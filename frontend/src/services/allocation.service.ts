@@ -112,11 +112,12 @@ export async function evaluateMissionRecommendationsApi(
 export async function acceptRecommendationApi(
   missionId: string,
   recommendationId: string,
-  ambulanceId: string
+  ambulanceId: string,
+  idempotencyKey?: string
 ) {
   const res = await apiPost<{ deduplicated: boolean; vehicleCode?: string }>(
     `/missions/${missionId}/recommendations/${recommendationId}/accept`,
-    { ambulanceId }
+    { ambulanceId, ...(idempotencyKey ? { idempotencyKey } : {}) }
   );
   return res.data;
 }
@@ -125,11 +126,12 @@ export async function overrideCoverageRecommendationApi(
   missionId: string,
   recommendationId: string,
   ambulanceId: string,
-  overrideReason: string
+  overrideReason: string,
+  idempotencyKey?: string
 ) {
   const res = await apiPost<{ deduplicated: boolean; vehicleCode?: string }>(
     `/missions/${missionId}/recommendations/${recommendationId}/override-coverage`,
-    { ambulanceId, overrideReason }
+    { ambulanceId, overrideReason, ...(idempotencyKey ? { idempotencyKey } : {}) }
   );
   return res.data;
 }

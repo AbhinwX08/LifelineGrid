@@ -149,11 +149,25 @@ export function ClinicianDashboardPage() {
 
   useWorkspaceSse(
     (ev) => {
-      if (ev.eventType === 'patient.vitals.updated' && activeMissionId) {
-        void loadVitals();
+      if (ev.eventType === 'patient.vitals.updated') {
+        if (activeMissionId) void loadVitals();
+        return;
+      }
+      if (
+        ev.eventType.startsWith('referral.') ||
+        ev.eventType.startsWith('clinical.') ||
+        ev.eventType.startsWith('mission.') ||
+        ev.eventType.startsWith('hospital.admission.')
+      ) {
+        void loadData();
       }
     },
-    { onResyncRequired: () => { if (activeMissionId) void loadVitals(); } }
+    {
+      onResyncRequired: () => {
+        void loadData();
+        if (activeMissionId) void loadVitals();
+      },
+    }
   );
 
   useEffect(() => {

@@ -4,20 +4,23 @@ import { sendSuccess } from '../../common/http/api-response.js';
 import { getPrincipal, requireAuth } from '../../common/middleware/authenticate.js';
 import { requireCsrf, requireRoles } from '../../common/middleware/authorize.js';
 import { getDatabaseClient, type DatabaseClient } from '../../config/database.js';
+import { getEventDistributionHealth } from '../../config/redis-pubsub.js';
 import {
   isEventAuthorizedForRecipient,
   type DomainEventEnvelope,
   type DomainEventRecipient,
 } from './domain-events.types.js';
 import {
+  computeSafeReplayCursor,
   domainEventBus,
   domainOutboxRelay,
   getMissedDomainEvents,
-  getOutboxBacklogCounts,
+  getOutboxHealthMetrics,
   listDeadLetterDomainEvents,
   MAX_WORKSPACE_SSE_CONNECTIONS,
   replayDeadLetterDomainEvent,
 } from './domain-outbox.service.js';
+import { lifecycleSweepScheduler } from './lifecycle-sweep.scheduler.js';
 
 async function requireDb(): Promise<DatabaseClient> {
   const db = await getDatabaseClient();
@@ -79,17 +82,39 @@ async function resolveAuthorizedMissionIds(
 export const eventsRouter = Router();
 eventsRouter.use(requireAuth);
 
-// GET /api/v1/events/health — Real-time relay, stream & backlog stats for authenticated users
+// GET /api/v1/events/health — Real-time relay, stream & honest delivery observability stats
 eventsRouter.get('/health', async (_req, res) => {
   const db = await getDatabaseClient();
   const principal = getPrincipal(res)!;
-  const backlog = db
-    ? await getOutboxBacklogCounts(db, principal.tenantId)
-    : { pendingCount: 0, deadLetterCount: 0 };
+  const eventDistribution = getEventDistributionHealth();
+  const outbox = db
+    ? await getOutboxHealthMetrics(db, principal.tenantId, {
+        redisConfigured: eventDistribution.redisConfigured,
+        publisherConnected: eventDistribution.publisherConnected,
+        subscriberConnected: eventDistribution.subscriberConnected,
+      })
+    : {
+        pendingCount: 0,
+        inFlightClaimedCount: 0,
+        expiredClaimCount: 0,
+        deadLetterCount: 0,
+        oldestUnpublishedAgeSeconds: null,
+        lastSuccessfulPublishAt: null,
+        retryDistribution: { attempts0: 0, attempts1to4: 0, deadLetter5Plus: 0 },
+        replayRequestsTotal: 0,
+        resyncRequiredTotal: 0,
+        overallStatus: eventDistribution.redisConfigured && !eventDistribution.publisherConnected
+          ? ('REDIS_UNAVAILABLE' as const)
+          : ('HEALTHY' as const),
+        clientProcessingAckSupported: false as const,
+        externalAlertingSupported: false as const,
+      };
   sendSuccess(res, 200, {
     bus: domainEventBus.getStats(),
     relay: domainOutboxRelay.getHealth(),
-    outbox: backlog,
+    lifecycleSweep: lifecycleSweepScheduler.getHealth(),
+    eventDistribution,
+    outbox,
   });
 });
 
@@ -122,7 +147,11 @@ eventsRouter.post(
         message: 'Invalid outbox sequenceId.',
       });
     }
-    const ok = await replayDeadLetterDomainEvent(db, principal.tenantId, sequenceId);
+    const ok = await replayDeadLetterDomainEvent(db, principal.tenantId, sequenceId, {
+      userId: principal.userId,
+      role: principal.role,
+      organizationId: principal.organizationId ?? null,
+    });
     if (!ok) {
       throw new AppError({
         statusCode: 404,
@@ -185,7 +214,7 @@ eventsRouter.get('/stream', async (req, res) => {
   const seenEventIds = new Set<string>();
   const MAX_STREAM_SEEN = 500;
 
-  const writeEvent = (event: DomainEventEnvelope) => {
+  const writeEvent = (event: DomainEventEnvelope, cursorOverride?: string) => {
     if (res.writableEnded) return;
     if (seenEventIds.has(event.eventId)) return;
     if (seenEventIds.size >= MAX_STREAM_SEEN) {
@@ -193,21 +222,34 @@ eventsRouter.get('/stream', async (req, res) => {
       if (oldest !== undefined) seenEventIds.delete(oldest);
     }
     seenEventIds.add(event.eventId);
+    const frameId = cursorOverride ?? event.sequenceId;
     res.write(
-      `id: ${event.sequenceId}\nevent: domain_event\ndata: ${JSON.stringify(event)}\n\n`
+      `id: ${frameId}\nevent: domain_event\ndata: ${JSON.stringify(event)}\n\n`
     );
   };
 
-  // Send initial connected frame with server timestamp & current cursor
-  const latestRes = await db.query<{ max_id: string | null }>(
-    `SELECT COALESCE(MAX(id), 0)::text AS max_id FROM domain_outbox_events WHERE tenant_id = $1`,
-    [principal.tenantId]
-  );
-  const currentCursor = latestRes.rows[0]?.max_id ?? '0';
+  // Subscribe BEFORE querying missed events so nothing published during the replay
+  // query window can slip through the gap; buffer live frames until replay flushes.
+  let buffering = true;
+  const liveBuffer: DomainEventEnvelope[] = [];
+  const unsubscribe = domainEventBus.subscribe((event) => {
+    if (!isEventAuthorizedForRecipient(event, recipient)) return;
+    if (buffering) {
+      if (liveBuffer.length < MAX_STREAM_SEEN) {
+        liveBuffer.push(event);
+      }
+      return;
+    }
+    writeEvent(event);
+  });
+
+  // Send initial connected frame with commit-safe MVCC watermark cursor
+  const initialCursors = await computeSafeReplayCursor(db, principal.tenantId);
   if (!res.writableEnded) {
     res.write(
       `event: connected\ndata: ${JSON.stringify({
-        cursor: currentCursor,
+        cursor: initialCursors.safeCursor,
+        latestSequenceId: initialCursors.latestSequenceId,
         role: principal.role,
         serverTime: new Date().toISOString(),
       })}\n\n`
@@ -220,21 +262,32 @@ eventsRouter.get('/stream', async (req, res) => {
     if (replay.resyncRequired && !res.writableEnded) {
       res.write(
         `event: resync_required\ndata: ${JSON.stringify({
-          latestSequenceId: replay.latestSequenceId,
+          latestSequenceId: replay.safeCursor,
+          rawLatestSequenceId: replay.latestSequenceId,
           reason: 'REPLAY_WINDOW_EXCEEDED',
         })}\n\n`
       );
     } else {
       for (const ev of replay.events) {
-        writeEvent(ev);
+        writeEvent(ev, replay.safeCursor);
+      }
+      if (!res.writableEnded) {
+        res.write(
+          `event: replay_cursor\ndata: ${JSON.stringify({
+            safeCursor: replay.safeCursor,
+            latestSequenceId: replay.latestSequenceId,
+          })}\n\n`
+        );
       }
     }
   }
 
-  const unsubscribe = domainEventBus.subscribe((event) => {
-    if (!isEventAuthorizedForRecipient(event, recipient)) return;
-    writeEvent(event);
-  });
+  // Flush any live events captured while replay ran (deduplicated via seenEventIds)
+  buffering = false;
+  for (const buffered of liveBuffer) {
+    writeEvent(buffered, initialCursors.safeCursor);
+  }
+  liveBuffer.length = 0;
 
   const keepAlive = setInterval(() => {
     if (!res.writableEnded) {

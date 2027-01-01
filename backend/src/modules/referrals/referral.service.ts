@@ -13,6 +13,12 @@ import {
   type MissionState,
 } from '../missions/mission.state-machine.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
+import {
+  acquireIdempotencyLock,
+  computeRequestFingerprint,
+  lookupIdempotencyRecord,
+  recordIdempotencyKey,
+} from '../../common/idempotency/idempotency.js';
 import { missionOutboxBus, type OutboxBroadcast } from '../missions/mission.outbox.js';
 import { estimateTravelFeasibility } from '../allocation/travel-estimation.service.js';
 import { reserveHospitalBedInTx } from '../hospitals/bed-ledger.service.js';
@@ -101,6 +107,7 @@ async function appendReferralMissionEvent(
     actorUserId: string | null;
     actorRole: string;
     organizationId: string | null;
+    targetOrgId?: string | null;
     payload: Record<string, unknown>;
     reason: string;
     visibilityScope: OutboxBroadcast['visibilityScope'];
@@ -151,6 +158,7 @@ async function appendReferralMissionEvent(
     channelScope: 'MISSION',
     visibilityScope: input.visibilityScope,
     careMissionId: input.missionId,
+    targetOrgId: input.targetOrgId ?? null,
     payload: {
       missionId: input.missionId,
       eventType: input.eventType,
@@ -173,55 +181,111 @@ async function appendReferralMissionEvent(
 
 /**
  * Transitions expired unaccepted referrals to EXPIRED (never silently accepts!).
+ * Transaction-safe with FOR UPDATE SKIP LOCKED on PostgreSQL so racing hospital
+ * acceptance always wins cleanly without being overwritten by expiry.
  */
 export async function sweepExpiredReferrals(
   db: DatabaseClient,
   tenantId: string,
-  hospitalId?: string
+  hospitalId?: string,
+  options?: { now?: Date }
 ): Promise<number> {
-  const nowIso = new Date().toISOString();
-  const params: unknown[] = [tenantId, nowIso];
-  let hospFilter = '';
-  if (hospitalId) {
-    params.push(hospitalId);
-    hospFilter = ` AND rr.receiving_hospital_id = $${params.length}`;
-  }
+  const nowIso = (options?.now ?? new Date()).toISOString();
 
-  const expiredRes = await db.query<{ id: string; care_mission_id: string; status: string }>(
-    `UPDATE referral_requests rr
-     SET status = 'EXPIRED', updated_at = $2, version_number = version_number + 1
-     FROM care_missions cm
-     WHERE cm.id = rr.care_mission_id
-       AND cm.tenant_id = $1
-       AND rr.status IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')
-       AND rr.expires_at IS NOT NULL
-       AND rr.expires_at <= $2${hospFilter}
-     RETURNING rr.id, rr.care_mission_id, rr.status`,
-    params
-  );
+  const runWork = async (tx: DatabaseClient): Promise<number> => {
+    const params: unknown[] = [tenantId, nowIso];
+    let hospFilter = '';
+    if (hospitalId) {
+      params.push(hospitalId);
+      hospFilter = ` AND rr.receiving_hospital_id = $${params.length}`;
+    }
 
-  for (const row of expiredRes.rows) {
-    await db.query(
-      `UPDATE referral_tokens SET token_state = 'EXPIRED'
-       WHERE referral_request_id = $1 AND token_state IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')`,
-      [row.id]
+    const lockClause = tx.engine === 'postgres' ? ' FOR UPDATE OF rr SKIP LOCKED' : '';
+    const candidates = await tx.query<{
+      id: string;
+      care_mission_id: string;
+      receiving_hospital_id: string | null;
+      status: string;
+    }>(
+      `SELECT rr.id, rr.care_mission_id, rr.receiving_hospital_id, rr.status
+       FROM referral_requests rr
+       JOIN care_missions cm ON cm.id = rr.care_mission_id
+       WHERE cm.tenant_id = $1
+         AND rr.status IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')
+         AND rr.expires_at IS NOT NULL
+         AND rr.expires_at <= $2${hospFilter}${lockClause}`,
+      params
     );
-    await db.query(
-      `UPDATE referral_recipients SET recipient_status = 'EXPIRED'
-       WHERE referral_request_id = $1 AND recipient_status IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')`,
-      [row.id]
-    );
-    await db.query(
-      `INSERT INTO referral_expiry_records (
-         referral_token_id, expired_at, previous_state, timeout_policy_minutes, resolution_note
-       )
-       SELECT rt.id, $2, 'PENDING', $3, 'Referral expired without explicit hospital acceptance.'
-       FROM referral_tokens rt WHERE rt.referral_request_id = $1`,
-      [row.id, nowIso, REFERRAL_DEFAULT_TTL_MINUTES]
-    );
-  }
 
-  return expiredRes.rows.length;
+    let expiredCount = 0;
+    for (const row of candidates.rows) {
+      const upd = await tx.query<{ id: string }>(
+        `UPDATE referral_requests
+         SET status = 'EXPIRED', updated_at = $2, version_number = version_number + 1
+         WHERE id = $1
+           AND status IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')
+           AND expires_at IS NOT NULL
+           AND expires_at <= $2
+         RETURNING id`,
+        [row.id, nowIso]
+      );
+      if (!upd.rows[0]) continue;
+      expiredCount += 1;
+
+      await tx.query(
+        `UPDATE referral_tokens SET token_state = 'EXPIRED'
+         WHERE referral_request_id = $1 AND token_state IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')`,
+        [row.id]
+      );
+      await tx.query(
+        `UPDATE referral_recipients SET recipient_status = 'EXPIRED'
+         WHERE referral_request_id = $1 AND recipient_status IN ('PENDING', 'NEEDS_CLARIFICATION', 'CAPACITY_UNCONFIRMED')`,
+        [row.id]
+      );
+      await tx.query(
+        `INSERT INTO referral_expiry_records (
+           referral_token_id, expired_at, previous_state, timeout_policy_minutes, resolution_note
+         )
+         SELECT rt.id, $2, $4, $3, 'Referral expired without explicit hospital acceptance.'
+         FROM referral_tokens rt WHERE rt.referral_request_id = $1`,
+        [row.id, nowIso, REFERRAL_DEFAULT_TTL_MINUTES, row.status]
+      );
+      await tx.query(
+        `INSERT INTO audit_events (
+           tenant_id, actor_user_id, actor_role, organization_id,
+           action, entity_type, entity_id, previous_state_ref, new_state_ref,
+           reason, source, event_timestamp
+         ) VALUES ($1, NULL, 'SYSTEM', NULL, 'REFERRAL_EXPIRED', 'referral_requests', $2, $3::jsonb, $4::jsonb, $5, 'LIFECYCLE_SWEEP', $6)`,
+        [
+          tenantId,
+          row.id,
+          JSON.stringify({ status: row.status }),
+          JSON.stringify({ status: 'EXPIRED' }),
+          `Referral expired after ${REFERRAL_DEFAULT_TTL_MINUTES} minute policy without hospital acceptance.`,
+          nowIso,
+        ]
+      );
+      await enqueueDomainEvent(tx, {
+        tenantId,
+        eventType: 'referral.expired',
+        channelScope: 'MISSION',
+        visibilityScope: 'CARE_TEAM',
+        careMissionId: row.care_mission_id,
+        payload: {
+          referralId: row.id,
+          previousStatus: row.status,
+          status: 'EXPIRED',
+          receivingHospitalId: row.receiving_hospital_id,
+        },
+        isSimulated: false,
+        occurredAt: nowIso,
+      });
+    }
+
+    return expiredCount;
+  };
+
+  return db.engine === 'postgres' ? db.withTransaction(runWork) : runWork(db);
 }
 
 export async function getMyHospitalIdentity(db: DatabaseClient, principal: AuthenticatedPrincipal) {
@@ -260,16 +324,33 @@ export async function createReferral(
   const outboxEvents: OutboxBroadcast[] = [];
 
   const result = await db.withTransaction(async (tx) => {
+    const requestHash = input.idempotencyKey
+      ? computeRequestFingerprint({
+          missionId: input.missionId,
+          receivingHospitalId: input.receivingHospitalId,
+          requiredCapabilityCode: input.requiredCapabilityCode ?? null,
+          clinicalPriorityBasis: input.clinicalPriorityBasis ?? null,
+          requiredSetupTags: input.requiredSetupTags ?? [],
+          operationalSummary: input.operationalSummary ?? null,
+          affordabilityNote: input.affordabilityNote ?? null,
+          ttlMinutes,
+          supersedeActivePendingId: input.supersedeActivePendingId ?? null,
+        })
+      : null;
+
     if (input.idempotencyKey) {
-      const existing = await tx.query<{ result_entity_id: string | null }>(
-        `SELECT result_entity_id FROM event_idempotency_records
-         WHERE tenant_id = $1 AND idempotency_key = $2`,
-        [principal.tenantId, input.idempotencyKey]
-      );
-      if (existing.rows[0]?.result_entity_id) {
+      await acquireIdempotencyLock(tx, principal.tenantId, input.idempotencyKey);
+      const existing = await lookupIdempotencyRecord(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        expectedScope: 'REFERRAL_CREATE',
+        actorUserId: principal.userId,
+        requestHash: requestHash!,
+      });
+      if (existing.hit && existing.resultEntityId) {
         return {
           deduplicated: true,
-          referralId: existing.rows[0].result_entity_id,
+          referralId: existing.resultEntityId,
         };
       }
     }
@@ -617,6 +698,7 @@ export async function createReferral(
         actorUserId: principal.userId,
         actorRole: principal.role,
         organizationId: sendingOrgId,
+        targetOrgId: hospital.organization_id,
         payload: {
           referralId,
           publicReference: publicRef,
@@ -686,11 +768,15 @@ export async function createReferral(
     });
 
     if (input.idempotencyKey) {
-      await tx.query(
-        `INSERT INTO event_idempotency_records (tenant_id, idempotency_key, event_scope, result_entity_type, result_entity_id)
-         VALUES ($1,$2,'REFERRAL_CREATE','referral_request',$3)`,
-        [principal.tenantId, input.idempotencyKey, referralId]
-      );
+      await recordIdempotencyKey(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        eventScope: 'REFERRAL_CREATE',
+        resultEntityType: 'referral_request',
+        resultEntityId: referralId,
+        actorUserId: principal.userId,
+        requestHash: requestHash!,
+      });
     }
 
     await tx.query(

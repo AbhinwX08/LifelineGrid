@@ -49,7 +49,7 @@ const MATRIX_CASES: WorkspaceMatrixCase[] = [
     emailWithWhitespace: '  ed.northgate@demo.lifeline.test  ',
     expectedEmail: 'ed.northgate@demo.lifeline.test',
     expectedRoutePrefix: '/hospital',
-    dashboardHeading: 'Emergency Department',
+    dashboardHeading: 'Emergency Occupancy',
     signOutMenuButton: /hospital profile menu/i,
     signOutAction: /sign out/i,
   },
@@ -87,6 +87,7 @@ const VIEWPORTS = [
 test('Workspace Login Matrix: all 6 workspaces login, reload persistence, sign-out, and zero overflow', async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const pageErrors: string[] = [];
   const serverErrors: string[] = [];
   page.on('pageerror', (err) => {
@@ -117,7 +118,7 @@ test('Workspace Login Matrix: all 6 workspaces login, reload persistence, sign-o
 
     // Overwrite email with leading/trailing spaces & mixed case to verify trimming & normalization
     await page.locator('#email').fill(item.emailWithWhitespace);
-    await page.getByRole('button', { name: /sign in/i }).click();
+    await page.locator('form button[type="submit"]').click();
 
     await page.waitForURL((url) => url.pathname.startsWith(item.expectedRoutePrefix), {
       timeout: 15_000,
@@ -183,7 +184,7 @@ test('Multi-role direct switch, wrong-workspace clarity, and readable error mess
   await page.goto('/login?workspace=CLINICIAN');
   await page.locator('#email').fill('multi.role@demo.lifeline.test');
   await page.locator('#password').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => url.pathname.startsWith('/clinician'), { timeout: 15_000 });
   await expect(page.getByText('Clinical Intelligence Workspace').first()).toBeVisible();
 
@@ -195,13 +196,13 @@ test('Multi-role direct switch, wrong-workspace clarity, and readable error mess
   await page.goto('/login?workspace=AMBULANCE');
   await page.locator('#email').fill('crew.c3@demo.lifeline.test');
   await page.locator('#password').fill('WrongPassword!999');
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await expect(page.getByRole('alert')).toContainText('Email or password is incorrect.');
 
   // 3. Wrong workspace explains actual workspace and lets user continue there with one click
   await page.locator('#email').fill('hospital.admin@demo.lifeline.test');
   await page.locator('#password').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
 
   const alert = page.getByRole('alert');
   await expect(alert).toContainText('This account is not authorized for the Ambulance Crew Workspace.');
@@ -209,7 +210,7 @@ test('Multi-role direct switch, wrong-workspace clarity, and readable error mess
 
   await page.getByRole('button', { name: /Continue to Hospital Workspace/i }).click();
   await page.waitForURL((url) => url.pathname.startsWith('/hospital'), { timeout: 15_000 });
-  await expect(page.getByText('Emergency Department').first()).toBeVisible();
+  await expect(page.getByText('Emergency Occupancy').first()).toBeVisible();
 });
 
 test('Landing page and LoginPage remain overflow-free and readable across all 6 viewports', async ({

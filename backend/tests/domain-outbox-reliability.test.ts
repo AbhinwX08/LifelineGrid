@@ -209,6 +209,7 @@ describe('Phase 01C — Domain Outbox Post-Commit Relay & Failure Scenarios', ()
     let shouldThrow = true;
     const delivered: string[] = [];
     const relay = new DomainOutboxRelay({
+      retryBackoffMs: 0,
       publishFn: (ev) => {
         if (shouldThrow) throw new Error('temporary publish crash');
         delivered.push(ev.eventId);
@@ -246,7 +247,7 @@ describe('Phase 01C — Domain Outbox Post-Commit Relay & Failure Scenarios', ()
       isSimulated: true,
     });
 
-    const relay = new DomainOutboxRelay({ publishFn: () => false });
+    const relay = new DomainOutboxRelay({ retryBackoffMs: 0, publishFn: () => false });
     for (let i = 0; i < MAX_RELAY_ATTEMPTS; i += 1) {
       await relay.flushOnce(db);
     }

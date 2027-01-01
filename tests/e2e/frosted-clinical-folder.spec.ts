@@ -14,7 +14,7 @@ async function signIn(page: Page, email: string) {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15_000 });
 }
 
@@ -30,7 +30,22 @@ test('Clinician frosted Clinical Referral Packet opens, closes with Esc, switche
   await expect(
     page.getByRole('heading', { level: 2, name: 'Clinical Referral Packet' })
   ).toBeVisible();
+  // Select the first non-expired packet if the default selection is expired/unavailable
   const openBtn = page.getByRole('button', { name: /Open Packet \(4\)/i }).first();
+  if (!(await openBtn.isVisible().catch(() => false))) {
+    const packetSelect = page.getByLabel('Select referral packet');
+    const options = await packetSelect.locator('option').all();
+    for (const opt of options) {
+      const text = (await opt.textContent()) ?? '';
+      if (!/EXPIRED|DECLINED|CANCELLED/i.test(text)) {
+        const val = await opt.getAttribute('value');
+        if (val) {
+          await packetSelect.selectOption(val);
+          break;
+        }
+      }
+    }
+  }
   await expect(openBtn).toBeVisible();
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'clinician-folder-closed-1440.png'), fullPage: false });
 
@@ -63,7 +78,7 @@ test('Clinician frosted Clinical Referral Packet opens, closes with Esc, switche
 
   // Open Full Clinical Review navigates to Handover Records
   await page.getByRole('button', { name: 'Open Full Clinical Review' }).click();
-  await expect(page.getByRole('heading', { name: /Referral Packet Queue/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Handover Queue/i })).toBeVisible();
 
   // 6-viewport overflow check on Patient Records
   await page.getByRole('button', { name: 'Patient Records' }).click();
@@ -100,14 +115,17 @@ test('Hospital Incoming Referral Documents compact folder preserves Accept/Decli
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, 'ed.northgate@demo.lifeline.test');
   await page.goto('/hospital');
-  await page.getByRole('button', { name: 'Incoming Ambulances' }).click();
+  await page.getByRole('button', { name: 'ED & Incoming' }).click();
 
-  await expect(page.getByRole('heading', { name: /Incoming Referrals Queue/i })).toBeVisible();
-  const docsBtn = page.getByRole('button', { name: 'Incoming Referral Documents' }).first();
-  const emptyState = page.getByText(/No incoming referrals match/i);
-  await expect(docsBtn.or(emptyState)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: /Incoming Referral Queue/i })).toBeVisible();
+  const viewMoreBtn = page.getByRole('button', { name: 'View More' }).first();
+  const emptyState = page.getByText(/No Incoming Referrals/i);
+  await expect(viewMoreBtn.or(emptyState)).toBeVisible({ timeout: 10_000 });
 
-  if (await docsBtn.isVisible()) {
+  if (await viewMoreBtn.isVisible()) {
+    await viewMoreBtn.click();
+    const docsBtn = page.getByRole('button', { name: 'View Documents' }).first();
+    await expect(docsBtn).toBeVisible({ timeout: 5_000 });
     await docsBtn.click();
     await expect(page.getByText(/does NOT constitute referral acceptance/i)).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hospital-incoming-folder-1280.png'), fullPage: false });
@@ -125,8 +143,9 @@ test('Ambulance Crew main dashboard stays unobstructed and Handover Packet Previ
   await expect(page.getByRole('heading', { name: 'Ambulance Crew Dashboard' })).toBeVisible();
   await expect(page.getByText('Clinical Referral Packet')).toHaveCount(0);
 
-  // Navigate to Clinical Coordination and verify compact Handover Packet Preview
-  await page.getByRole('button', { name: /Clinical Coordination/i }).click();
+  // Navigate to Clinical Coordination via the Mission Orbital Actions menu
+  await page.getByRole('button', { name: 'Open mission actions menu' }).click();
+  await page.getByRole('menuitem', { name: /Clinic Coordination/i }).click();
   await expect(page.getByText(/Handover Packet Preview|Clinical Coordination — No Active Mission/i).first()).toBeVisible();
   const previewBtn = page.getByRole('button', { name: /Open Packet/i });
   if ((await previewBtn.count()) > 0) {

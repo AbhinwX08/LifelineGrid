@@ -72,7 +72,7 @@ export const ROLE_VISUAL_MAP: Record<string, RoleVisualConfig> = {
     borderActive: '#d97706',
     pillBg: '#f9d8bc',
     pillText: '#8a3d06',
-    ctaBg: '#c96412',
+    ctaBg: '#a84e0a',
     ctaHover: '#a8510d',
     checkBg: '#fbe0c7',
     checkText: '#a04d08',

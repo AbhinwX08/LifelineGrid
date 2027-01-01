@@ -182,6 +182,23 @@ function connectStream(stream: ManagedWorkspaceStream): void {
     }
   });
 
+  source.addEventListener('replay_cursor', (ev: MessageEvent<string>) => {
+    if (stream.closed || stream.generation !== authGeneration) return;
+    try {
+      const parsed = JSON.parse(ev.data) as { safeCursor?: string };
+      if (parsed.safeCursor && /^\d+$/.test(parsed.safeCursor)) {
+        if (
+          !stream.lastSequenceId ||
+          BigInt(parsed.safeCursor) > BigInt(stream.lastSequenceId)
+        ) {
+          stream.lastSequenceId = parsed.safeCursor;
+        }
+      }
+    } catch {
+      // Ignore malformed control frame
+    }
+  });
+
   source.addEventListener('domain_event', (ev: MessageEvent<string>) => {
     if (stream.closed || stream.generation !== authGeneration) return;
     let parsed: WorkspaceDomainEvent;
@@ -198,12 +215,20 @@ function connectStream(stream: ManagedWorkspaceStream): void {
     }
     stream.seenEventIds.add(parsed.eventId);
 
-    if (parsed.sequenceId && /^\d+$/.test(parsed.sequenceId) && parsed.sequenceId !== '0') {
+    // Prefer the server's commit-safe MVCC watermark (`id:` frame / ev.lastEventId)
+    // so client cursor never skips past an earlier open PostgreSQL transaction.
+    const candidateCursor =
+      ev.lastEventId && /^\d+$/.test(ev.lastEventId) && ev.lastEventId !== '0'
+        ? ev.lastEventId
+        : parsed.sequenceId && /^\d+$/.test(parsed.sequenceId) && parsed.sequenceId !== '0'
+          ? parsed.sequenceId
+          : null;
+    if (candidateCursor) {
       if (
         !stream.lastSequenceId ||
-        BigInt(parsed.sequenceId) > BigInt(stream.lastSequenceId)
+        BigInt(candidateCursor) > BigInt(stream.lastSequenceId)
       ) {
-        stream.lastSequenceId = parsed.sequenceId;
+        stream.lastSequenceId = candidateCursor;
       }
     }
 

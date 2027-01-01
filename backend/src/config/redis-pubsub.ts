@@ -639,6 +639,40 @@ export function publishDomainEventToBus(event: ValidatedDomainBroadcast): void {
   void getOrCreateBridge().publishDomainEvent(event);
 }
 
+/**
+ * Awaited Redis Pub/Sub publish for the transactional outbox relay.
+ * Returns truthful delivery status so the relay NEVER marks an event published
+ * while Redis is configured but unavailable or rejecting publishes.
+ */
+export async function publishDomainEventToBusAsync(
+  event: ValidatedDomainBroadcast
+): Promise<{ redisConfigured: boolean; delivered: boolean; reason?: string }> {
+  if (!isRedisConfigured()) {
+    return { redisConfigured: false, delivered: true };
+  }
+  const bridge = getOrCreateBridge();
+  const health = bridge.getHealth();
+  if (!health.publisherConnected) {
+    return {
+      redisConfigured: true,
+      delivered: false,
+      reason: 'REDIS_PUBLISHER_UNAVAILABLE',
+    };
+  }
+  try {
+    const ok = await bridge.publishDomainEvent(event);
+    return ok
+      ? { redisConfigured: true, delivered: true }
+      : { redisConfigured: true, delivered: false, reason: 'REDIS_PUBLISH_REJECTED' };
+  } catch (err) {
+    return {
+      redisConfigured: true,
+      delivered: false,
+      reason: sanitizeRedisErrorMessage(err),
+    };
+  }
+}
+
 export function getEventDistributionHealth(): EventDistributionHealth {
   return getOrCreateBridge().getHealth();
 }

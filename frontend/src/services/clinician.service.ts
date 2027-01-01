@@ -259,10 +259,14 @@ export async function fetchClinicianPacketDetailApi(
   return res.data;
 }
 
-export async function addClinicianNoteApi(referralId: string, body: string) {
-  const res = await apiPost<{ note: ClinicianNoteRow }>(
+export async function addClinicianNoteApi(
+  referralId: string,
+  body: string,
+  idempotencyKey?: string
+) {
+  const res = await apiPost<{ deduplicated?: boolean; note: ClinicianNoteRow }>(
     `/clinicians/packets/${encodeURIComponent(referralId)}/notes`,
-    { body }
+    { body, ...(idempotencyKey ? { idempotencyKey } : {}) }
   );
   return res.data;
 }
@@ -282,9 +286,11 @@ export async function submitClinicianReviewApi(
     reviewNote: string;
     packetVersionNumber?: number;
     expectedReferralVersion?: number;
+    idempotencyKey?: string;
   }
 ) {
   const res = await apiPost<{
+    deduplicated?: boolean;
     review: { id: string; review_outcome: string; version_number: number; reviewed_at: string };
     notice: string;
   }>(`/clinicians/packets/${encodeURIComponent(referralId)}/review`, payload);

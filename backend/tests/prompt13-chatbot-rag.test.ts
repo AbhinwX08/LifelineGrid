@@ -141,13 +141,9 @@ describe('Prompt 1.3 — Six Isolated Chatbot Knowledge Bases, RAG Retrieval & A
       expect(res.body.data.assistant.systemPromptBlueprint).toBeUndefined();
       expect(res.body.data.assistant.voiceConfig.enabled).toBe(true);
       expect(res.body.data.assistant.voiceConfig.provider).toBe('browser_web_speech');
-      if (acc.name === 'HAVEN') {
-        expect(res.body.data.assistant.avatarConfig.assetPath).toBeNull();
-      } else {
-        expect(res.body.data.assistant.avatarConfig.assetPath).toBe(
-          `/assets/chatbot-avatars/${acc.name.toLowerCase()}-avatar.png`
-        );
-      }
+      expect(res.body.data.assistant.avatarConfig.assetPath).toBe(
+        `/assets/chatbot-avatars/${acc.name.toLowerCase()}-avatar.png`
+      );
       expect(res.body.data.knowledgeBase.recordCount).toBe(100);
     }
   });

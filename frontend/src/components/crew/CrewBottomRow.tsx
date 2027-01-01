@@ -514,7 +514,11 @@ export function CrewBottomRow({
         {/* Permitted live backend transition actions */}
         {mission && mission.isActive ? (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-[#17445b]/80 pt-3">
-            {['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(mission.currentState) ? (
+            {mission.assignmentStatus === 'OFFERED' ||
+            (['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(
+              mission.currentState
+            ) &&
+              mission.assignmentStatus !== 'ACCEPTED') ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -525,7 +529,8 @@ export function CrewBottomRow({
               </button>
             ) : null}
 
-            {mission.currentState === 'CREW_ACKNOWLEDGED' ? (
+            {mission.assignmentStatus !== 'OFFERED' &&
+            mission.currentState === 'CREW_ACKNOWLEDGED' ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -536,7 +541,8 @@ export function CrewBottomRow({
               </button>
             ) : null}
 
-            {mission.canonicalStage === 'EN_ROUTE_TO_PATIENT' ? (
+            {mission.assignmentStatus !== 'OFFERED' &&
+            mission.canonicalStage === 'EN_ROUTE_TO_PATIENT' ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -547,7 +553,27 @@ export function CrewBottomRow({
               </button>
             ) : null}
 
-            {['ON_SCENE', 'PATIENT_CONTACT_CONFIRMED', 'TRANSPORT_DECISION_RECORDED'].includes(mission.canonicalStage) ? (
+            {mission.assignmentStatus !== 'OFFERED' &&
+            mission.canonicalStage === 'ON_SCENE' ? (
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={() => onTransition('PATIENT_CONTACT_CONFIRMED')}
+                className="cursor-pointer rounded-lg bg-[#077d73] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
+              >
+                Confirm Patient Contact
+              </button>
+            ) : null}
+
+            {mission.assignmentStatus !== 'OFFERED' &&
+            [
+              'PATIENT_CONTACT_CONFIRMED',
+              'TRANSPORT_DECISION_RECORDED',
+              'PATIENT_ONBOARD',
+              'PATIENT_PICKED_UP',
+              'FACILITY_ACCEPTED',
+              'DESTINATION_ACCEPTED',
+            ].includes(mission.currentState) ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -558,7 +584,8 @@ export function CrewBottomRow({
               </button>
             ) : null}
 
-            {['EN_ROUTE_TO_HOSPITAL', 'EN_ROUTE_TO_FACILITY', 'TRANSPORTING', 'FACILITY_ACCEPTED'].includes(mission.currentState) ? (
+            {mission.assignmentStatus !== 'OFFERED' &&
+            ['EN_ROUTE_TO_HOSPITAL', 'EN_ROUTE_TO_FACILITY', 'TRANSPORTING', 'FACILITY_ACCEPTED'].includes(mission.currentState) ? (
               <button
                 type="button"
                 disabled={actionBusy}
@@ -569,7 +596,8 @@ export function CrewBottomRow({
               </button>
             ) : null}
 
-            {['ARRIVED_AT_HOSPITAL', 'ARRIVED_AT_FACILITY', 'AT_RECEIVING_FACILITY'].includes(mission.currentState) ? (
+            {mission.assignmentStatus !== 'OFFERED' &&
+            ['ARRIVED_AT_HOSPITAL', 'ARRIVED_AT_FACILITY', 'AT_RECEIVING_FACILITY'].includes(mission.currentState) ? (
               <button
                 type="button"
                 disabled={actionBusy}

@@ -258,36 +258,73 @@ export function MissionOperationsPanel({ workspaceType }: { workspaceType: Works
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {workspaceType === 'AMBULANCE' && ['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(m.currentState ?? '') ? (
+                    {workspaceType === 'AMBULANCE' &&
+                    (m.crewAssignmentStatus === 'OFFERED' ||
+                      (['RESOURCE_ASSIGNED', 'ASSIGNED', 'ASSIGNMENT_PENDING'].includes(
+                        m.currentState ?? ''
+                      ) &&
+                        m.crewAssignmentStatus !== 'ACCEPTED')) ? (
                       <button
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => void runAction(m.id, 'Mission receipt acknowledged.', () => acknowledgeMissionApi(m.id))}
-                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                       >
                         Acknowledge Mission
                       </button>
                     ) : null}
 
-                    {workspaceType === 'AMBULANCE' && m.currentState === 'CREW_ACKNOWLEDGED' && m.versionNumber ? (
+                    {workspaceType === 'AMBULANCE' && m.crewAssignmentStatus !== 'OFFERED' && m.currentState === 'CREW_ACKNOWLEDGED' && m.versionNumber ? (
                       <button
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => void runAction(m.id, 'Updated to EN_ROUTE_TO_PATIENT.', () => transitionMissionApi(m.id, { nextState: 'EN_ROUTE_TO_PATIENT', expectedVersion: m.versionNumber! }))}
-                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                       >
                         En Route to Patient
                       </button>
                     ) : null}
 
-                    {workspaceType === 'AMBULANCE' && m.canonicalStage === 'EN_ROUTE_TO_PATIENT' && m.versionNumber ? (
+                    {workspaceType === 'AMBULANCE' && m.crewAssignmentStatus !== 'OFFERED' && m.canonicalStage === 'EN_ROUTE_TO_PATIENT' && m.versionNumber ? (
                       <button
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => void runAction(m.id, 'Marked ON_SCENE.', () => transitionMissionApi(m.id, { nextState: 'ON_SCENE', expectedVersion: m.versionNumber! }))}
-                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                       >
                         Arrived On Scene
+                      </button>
+                    ) : null}
+
+                    {workspaceType === 'AMBULANCE' && m.crewAssignmentStatus !== 'OFFERED' && m.canonicalStage === 'ON_SCENE' && m.versionNumber ? (
+                      <button
+                        type="button"
+                        disabled={busyId === m.id}
+                        onClick={() => void runAction(m.id, 'Patient contact confirmed.', () => transitionMissionApi(m.id, { nextState: 'PATIENT_CONTACT_CONFIRMED', expectedVersion: m.versionNumber! }))}
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--brand-deep-teal)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        Confirm Patient Contact
+                      </button>
+                    ) : null}
+
+                    {workspaceType === 'AMBULANCE' &&
+                    m.crewAssignmentStatus !== 'OFFERED' &&
+                    [
+                      'PATIENT_CONTACT_CONFIRMED',
+                      'TRANSPORT_DECISION_RECORDED',
+                      'PATIENT_ONBOARD',
+                      'PATIENT_PICKED_UP',
+                      'FACILITY_ACCEPTED',
+                      'DESTINATION_ACCEPTED',
+                    ].includes(m.currentState ?? '') &&
+                    m.versionNumber ? (
+                      <button
+                        type="button"
+                        disabled={busyId === m.id}
+                        onClick={() => void runAction(m.id, 'Transport started (EN_ROUTE_TO_HOSPITAL).', () => transitionMissionApi(m.id, { nextState: 'EN_ROUTE_TO_HOSPITAL', expectedVersion: m.versionNumber! }))}
+                        className="cursor-pointer rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        Begin Transport
                       </button>
                     ) : null}
 

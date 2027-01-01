@@ -1,13 +1,22 @@
 import crypto from 'node:crypto';
 import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
+import {
+  acquireIdempotencyLock,
+  computeRequestFingerprint,
+  lookupIdempotencyRecord,
+  recordIdempotencyKey,
+} from '../../common/idempotency/idempotency.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/auth.tokens.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import { dispatchInAppNotifications } from '../referrals/referral-notification.service.js';
 import { missionOutboxBus, type OutboxBroadcast } from './mission.outbox.js';
 import { type MissionState } from './mission.state-machine.js';
-import { assertAndApplyMissionTransition } from './mission-transition.helper.js';
+import {
+  assertAndApplyMissionTransition,
+  lockMissionForUpdate,
+} from './mission-transition.helper.js';
 
 function generateMissionCode(): string {
   const year = new Date().getUTCFullYear();
@@ -175,32 +184,51 @@ export async function createCareMission(
   }
 ) {
   const occurredAt = input.eventTime ?? new Date().toISOString();
-
-  // Check tenant-wide idempotency key to prevent duplicate missions on retried intake
-  if (input.idempotencyKey) {
-    const existing = await db.query<{ result_entity_id: string | null }>(
-      `SELECT result_entity_id FROM event_idempotency_records
-       WHERE tenant_id = $1 AND idempotency_key = $2`,
-      [input.tenantId, input.idempotencyKey]
-    );
-    if (existing.rows[0]?.result_entity_id) {
-      const m = await db.query<MissionRow>(
-        `SELECT * FROM care_missions WHERE id = $1`,
-        [existing.rows[0].result_entity_id]
-      );
-      if (m.rows[0]) {
-        return {
-          deduplicated: true,
-          mission: m.rows[0],
-          duplicateSignals: [],
-        };
-      }
-    }
-  }
+  const requestHash = input.idempotencyKey
+    ? computeRequestFingerprint({
+        categoryCode: input.categoryCode,
+        jurisdictionCode: input.jurisdictionCode,
+        source: input.source,
+        callbackReference: input.callbackReference ?? null,
+        operationalNotes: input.operationalNotes ?? null,
+        location: {
+          locationLabel: input.location.locationLabel,
+          landmarkDescription: input.location.landmarkDescription,
+          latitude: input.location.latitude ?? null,
+          longitude: input.location.longitude ?? null,
+        },
+      })
+    : '';
 
   const outboxToPublish: OutboxBroadcast[] = [];
 
   const created = await db.withTransaction(async (tx) => {
+    // Serialize concurrent first-time requests sharing (tenantId, idempotencyKey) on PostgreSQL
+    // and enforce scope, actor-ownership, and payload fingerprint invariants inside the tx.
+    if (input.idempotencyKey) {
+      await acquireIdempotencyLock(tx, input.tenantId, input.idempotencyKey);
+      const idem = await lookupIdempotencyRecord(tx, {
+        tenantId: input.tenantId,
+        key: input.idempotencyKey,
+        expectedScope: 'CARE_MISSION_CREATE',
+        actorUserId: input.actorUserId ?? null,
+        requestHash,
+      });
+      if (idem.hit && idem.resultEntityId) {
+        const m = await tx.query<MissionRow>(
+          `SELECT * FROM care_missions WHERE id = $1`,
+          [idem.resultEntityId]
+        );
+        if (m.rows[0]) {
+          return {
+            deduplicated: true,
+            mission: m.rows[0],
+            duplicateSignals: [],
+          };
+        }
+      }
+    }
+
     const catRes = await tx.query<{ id: string }>(
       `SELECT id FROM incident_categories WHERE code = $1 AND is_active = TRUE`,
       [input.categoryCode]
@@ -457,13 +485,17 @@ export async function createCareMission(
       occurredAt,
     });
 
-    // Save tenant idempotency record
+    // Save tenant idempotency record with actor scope, payload hash, and TTL
     if (input.idempotencyKey) {
-      await tx.query(
-        `INSERT INTO event_idempotency_records (tenant_id, idempotency_key, event_scope, result_entity_type, result_entity_id)
-         VALUES ($1,$2,'CARE_MISSION_CREATE','care_mission',$3)`,
-        [input.tenantId, input.idempotencyKey, mission.id]
-      );
+      await recordIdempotencyKey(tx, {
+        tenantId: input.tenantId,
+        key: input.idempotencyKey,
+        eventScope: 'CARE_MISSION_CREATE',
+        actorUserId: input.actorUserId ?? null,
+        requestHash,
+        resultEntityType: 'care_mission',
+        resultEntityId: mission.id,
+      });
     }
 
     // Issue revocable, time-limited public status access token (hashed only!)
@@ -680,33 +712,6 @@ export async function transitionMission(
   const occurredAt = input.eventTime ?? new Date().toISOString();
   let publishedEvent: OutboxBroadcast | null = null;
 
-  // Idempotency shortcut for retried transition requests
-  if (input.idempotencyKey) {
-    const existing = await db.query<{
-      id: string;
-      care_mission_id: string;
-      previous_state: string | null;
-      new_state: string | null;
-    }>(
-      `SELECT id, care_mission_id, previous_state, new_state
-       FROM mission_events
-       WHERE care_mission_id = $1 AND idempotency_key = $2`,
-      [missionId, input.idempotencyKey]
-    );
-    if (existing.rows[0]) {
-      const mNow = await db.query<MissionRow>(`SELECT * FROM care_missions WHERE id = $1`, [missionId]);
-      return {
-        deduplicated: true,
-        missionId,
-        missionCode: mNow.rows[0]?.mission_code ?? '',
-        previousState: existing.rows[0].previous_state,
-        currentState: mNow.rows[0]?.current_state ?? input.nextState,
-        versionNumber: mNow.rows[0]?.current_version_number ?? input.expectedVersion,
-        eventId: existing.rows[0].id,
-      };
-    }
-  }
-
   // Additional resource ownership checks for AMBULANCE_CREW & HOSPITAL roles
   if (principal.role === 'AMBULANCE_CREW') {
     const crewCheck = await db.query(
@@ -733,9 +738,38 @@ export async function transitionMission(
   }
 
   const updated = await db.withTransaction(async (tx) => {
+    const locked = await lockMissionForUpdate(tx, missionId, principal.tenantId);
+
+    // Check idempotency INSIDE the transaction AFTER acquiring the mission row lock
+    // so concurrent identical-key retries serialize cleanly instead of returning 409.
+    if (input.idempotencyKey) {
+      const existing = await tx.query<{
+        id: string;
+        previous_state: string | null;
+        new_state: string | null;
+      }>(
+        `SELECT id, previous_state, new_state
+         FROM mission_events
+         WHERE care_mission_id = $1 AND idempotency_key = $2`,
+        [missionId, input.idempotencyKey]
+      );
+      if (existing.rows[0]) {
+        return {
+          deduplicated: true,
+          missionId,
+          missionCode: locked.mission_code,
+          previousState: existing.rows[0].previous_state,
+          currentState: locked.current_state,
+          versionNumber: locked.current_version_number,
+          eventId: existing.rows[0].id,
+        };
+      }
+    }
+
     const applied = await assertAndApplyMissionTransition(tx, {
       missionId,
       principal,
+      lockedMission: locked,
       nextState: input.nextState,
       expectedVersion: input.expectedVersion,
       reason: input.reason,

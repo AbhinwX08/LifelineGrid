@@ -1,5 +1,11 @@
 import type { DatabaseClient } from '../../config/database.js';
 import { AppError, Errors } from '../../common/errors/app-error.js';
+import {
+  acquireIdempotencyLock,
+  computeRequestFingerprint,
+  lookupIdempotencyRecord,
+  recordIdempotencyKey,
+} from '../../common/idempotency/idempotency.js';
 import type { AuthenticatedPrincipal } from '../../common/types/roles.js';
 import { enqueueDomainEvent } from '../events/domain-outbox.service.js';
 import {
@@ -765,18 +771,32 @@ export async function acceptOrOverrideRecommendation(
   const now = new Date();
   const nowIso = now.toISOString();
 
+  const requestHash = input.idempotencyKey
+    ? computeRequestFingerprint({
+        missionId: input.missionId,
+        recommendationId: input.recommendationId,
+        ambulanceId: input.ambulanceId,
+        mode: input.mode,
+        overrideReason: input.overrideReason?.trim() ?? null,
+      })
+    : '';
+
   const result = await db.withTransaction(async (tx) => {
-    // Idempotency shortcut for retried requests
+    // Serialize concurrent retries sharing (tenantId, idempotencyKey) and verify
+    // scope, actor ownership, and payload fingerprint.
     if (input.idempotencyKey) {
-      const existingIdem = await tx.query<{ result_entity_id: string | null }>(
-        `SELECT result_entity_id FROM event_idempotency_records
-         WHERE tenant_id = $1 AND idempotency_key = $2`,
-        [principal.tenantId, input.idempotencyKey]
-      );
-      if (existingIdem.rows[0]?.result_entity_id) {
+      await acquireIdempotencyLock(tx, principal.tenantId, input.idempotencyKey);
+      const idem = await lookupIdempotencyRecord(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        expectedScope: 'ASSIGNMENT_ACCEPT',
+        actorUserId: principal.userId,
+        requestHash,
+      });
+      if (idem.hit && idem.resultEntityId) {
         const existingAssign = await tx.query(
           `SELECT * FROM ambulance_assignments WHERE id = $1`,
-          [existingIdem.rows[0].result_entity_id]
+          [idem.resultEntityId]
         );
         if (existingAssign.rows[0]) {
           return { deduplicated: true, assignment: existingAssign.rows[0] };
@@ -806,6 +826,27 @@ export async function acceptOrOverrideRecommendation(
 
     if (TERMINAL_STATES.has(mission.current_state as MissionState)) {
       throw Errors.conflict(`Cannot assign an ambulance to a ${mission.current_state} mission.`);
+    }
+
+    const POST_TRANSPORT_NO_ASSIGN_STATES = new Set<string>([
+      'EN_ROUTE_TO_HOSPITAL',
+      'EN_ROUTE_TO_FACILITY',
+      'TRANSPORTING',
+      'ARRIVED_AT_HOSPITAL',
+      'ARRIVED_AT_FACILITY',
+      'AT_RECEIVING_FACILITY',
+      'HANDOVER_PENDING',
+      'HANDOVER_IN_PROGRESS',
+      'HANDED_OVER',
+      'HANDOVER_COMPLETE',
+      'HANDOVER_COMPLETED',
+    ]);
+    if (POST_TRANSPORT_NO_ASSIGN_STATES.has(mission.current_state)) {
+      throw new AppError({
+        statusCode: 409,
+        code: 'INVALID_MISSION_STATE_FOR_ASSIGNMENT',
+        message: `Cannot assign or reassign a primary ambulance while mission is in state ${mission.current_state}.`,
+      });
     }
 
     const recRes = await tx.query<{
@@ -1160,12 +1201,15 @@ export async function acceptOrOverrideRecommendation(
     };
 
     if (input.idempotencyKey) {
-      await tx.query(
-        `INSERT INTO event_idempotency_records (
-           tenant_id, idempotency_key, event_scope, result_entity_type, result_entity_id
-         ) VALUES ($1,$2,'ASSIGNMENT_ACCEPT','ambulance_assignment',$3)`,
-        [principal.tenantId, input.idempotencyKey, assignmentId]
-      );
+      await recordIdempotencyKey(tx, {
+        tenantId: principal.tenantId,
+        key: input.idempotencyKey,
+        eventScope: 'ASSIGNMENT_ACCEPT',
+        actorUserId: principal.userId,
+        requestHash,
+        resultEntityType: 'ambulance_assignment',
+        resultEntityId: assignmentId,
+      });
     }
 
     await tx.query(
