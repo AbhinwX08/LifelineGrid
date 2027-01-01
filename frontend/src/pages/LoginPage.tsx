@@ -9,8 +9,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DemoAccountExplorer } from '../components/auth/DemoAccountExplorer';
+import { DemoCredentialsPanel } from '../components/auth/DemoCredentialsPanel';
 import {
   DEMO_ACCESS_PASSWORD,
   DEMO_ACCOUNTS_CATALOG,
@@ -64,6 +65,7 @@ function mapLoginErrorMessage(err: unknown): string {
 
 export function LoginPage() {
   const { user, login, demoLogin, switchWorkspace, sessionExpired: contextSessionExpired } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const selectedWorkspace = parseWorkspaceParam(searchParams);
@@ -461,6 +463,8 @@ export function LoginPage() {
   const selectedAssistant = selectedWorkspace
     ? WORKSPACE_ASSISTANT_LABEL[selectedWorkspace.type]
     : null;
+  const showDemoCredentials =
+    serverDemoEnabled || import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true';
 
   return (
     <div className="grid w-full min-h-[calc(100svh-4rem)] lg:grid-cols-2 lg:items-stretch">
@@ -601,20 +605,34 @@ export function LoginPage() {
                     Pop-up blocked after sign-in ({popupBlockedLaunch.email})
                   </p>
                   <p className="mt-0.5 leading-relaxed">
-                    Your session is authenticated and this login tab remained open. Use the button to open your dashboard in a new tab.
+                    Your session is authenticated and this login tab remained open. Open your dashboard in a new tab or directly in this tab.
                   </p>
                 </div>
               </div>
-              <a
-                href={popupBlockedLaunch.route}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setPopupBlockedLaunch(null)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-2 text-xs font-bold text-white no-underline hover:bg-[var(--color-slate)]"
-              >
-                <span>Open {popupBlockedLaunch.label}</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={popupBlockedLaunch.route}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPopupBlockedLaunch(null)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-navy)] px-3 py-2 text-xs font-bold text-white no-underline hover:bg-[var(--color-slate)]"
+                >
+                  <span>Open {popupBlockedLaunch.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const route = popupBlockedLaunch.route;
+                    setPopupBlockedLaunch(null);
+                    navigate(route);
+                  }}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-navy)] bg-white px-3 py-2 text-xs font-bold text-[var(--color-navy)] hover:bg-[#f2f5f9]"
+                >
+                  <span>Open in this tab</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -745,6 +763,28 @@ export function LoginPage() {
               </span>
             </button>
           </form>
+
+          <DemoCredentialsPanel
+            visible={showDemoCredentials}
+            oneClickDemoSupported={oneClickDemoSupported}
+            openingEmail={openingEmail}
+            onFillCredentials={(em, pw) => {
+              setEmail(em);
+              if (pw) setPassword(pw);
+              setError(null);
+              setMismatch(null);
+              setDemoNotice(
+                pw
+                  ? `Demo credentials filled for ${em}. Click Sign In to open the dashboard.`
+                  : `Demo email filled for ${em}. Enter your environment DEMO_SEED_PASSWORD and click Sign In.`
+              );
+              const pwdEl = document.getElementById('password');
+              if (pwdEl) {
+                pwdEl.focus({ preventScroll: true });
+              }
+            }}
+            onQuickLogin={(acct) => void handleSelectWorkspaceAccount(acct)}
+          />
         </div>
       </section>
 

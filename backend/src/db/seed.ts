@@ -24,8 +24,13 @@ import { resolveDemoSeedPassword } from './seed-credentials.js';
  * - `scale10x` (opt-in, multi-city): Includes `expanded` plus 10x synthetic load records.
  */
 export async function runSeeds(client: DatabaseClient): Promise<void> {
-  if (process.env['NODE_ENV'] === 'production') {
-    throw new Error('SAFETY BLOCK: Synthetic demo seeds must never run when NODE_ENV=production.');
+  if (
+    process.env['NODE_ENV'] === 'production' &&
+    process.env['ALLOW_DEMO_SEED_IN_PROD'] !== 'true'
+  ) {
+    throw new Error(
+      'SAFETY BLOCK: Synthetic demo seeds must never run when NODE_ENV=production unless ALLOW_DEMO_SEED_IN_PROD=true is explicitly set for an isolated demo deployment.'
+    );
   }
 
   // Fail early before opening a transaction if DEMO_SEED_PASSWORD is missing outside tests.

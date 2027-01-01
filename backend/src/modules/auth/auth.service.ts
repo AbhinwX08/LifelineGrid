@@ -400,7 +400,7 @@ export async function loginDemoAccount(
     userAgent?: string;
   }
 ) {
-  if (env.NODE_ENV === 'production') {
+  if (env.NODE_ENV === 'production' && env.ALLOW_DEMO_LOGIN !== true) {
     throw new AppError({
       statusCode: 403,
       code: 'DEMO_MODE_DISABLED',

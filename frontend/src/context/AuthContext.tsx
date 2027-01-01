@@ -19,6 +19,7 @@ import {
 } from '../services/auth.service';
 import { ApiClientError, registerSessionExpiredHandler } from '../services/http-client';
 import type { AuthUser, LoginResponse, WorkspaceType } from '../types/auth';
+import { clearCsrfTokens } from '../utils/active-workspace-scope';
 import { clearDraftsForUser } from '../utils/offline-drafts';
 
 interface AuthContextValue {
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (activeUserIdRef.current) {
         clearDraftsForUser(activeUserIdRef.current);
       }
+      clearCsrfTokens();
       setSessionExpired(true);
       setUser(null);
     });

@@ -54,6 +54,21 @@ const EnvSchema = z.object({
   PGLITE_DATA_DIR: z.string().default('../infrastructure/pglite-data'),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5000),
+  DATABASE_SSL: z.enum(['auto', 'true', 'false']).default('auto'),
+  AUTO_MIGRATE_ON_STARTUP: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+  AUTO_SEED_DEMO_ON_STARTUP: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+  ALLOW_DEMO_LOGIN: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
   SIMULATION_CLOCK_ISO: z.string().trim().optional().default(''),
   AUTH_JWT_SECRET: z.string().min(16).optional(),
   AUTH_JWT_ISSUER: z.string().default('lifeline-grid-api'),
@@ -63,6 +78,7 @@ const EnvSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
+  AUTH_COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   AUTH_MAX_FAILED_LOGINS: z.coerce.number().int().min(3).max(20).default(5),
   AUTH_LOGIN_LOCK_WINDOW_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
   NOTIFICATION_PROVIDER_MODE: z.enum(['unconfigured', 'email_webhook']).default('unconfigured'),
@@ -206,6 +222,14 @@ const EnvSchema = z.object({
           'DATABASE_URL must start with postgres:// or postgresql:// when DATABASE_ENGINE=postgres.',
       });
     }
+  }
+
+  if (data.AUTH_COOKIE_SAMESITE === 'none' && data.AUTH_COOKIE_SECURE === false) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['AUTH_COOKIE_SECURE'],
+      message: 'AUTH_COOKIE_SAMESITE=none requires AUTH_COOKIE_SECURE=true.',
+    });
   }
 
   if (data.NODE_ENV !== 'production') {

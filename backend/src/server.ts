@@ -1,5 +1,7 @@
 import { createApp } from './app.js';
-import { closeDatabasePool, getDatabaseClient } from './config/database.js';
+import { closeDatabasePool, describeSafeDatabaseTarget, getDatabaseClient } from './config/database.js';
+import { runMigrations } from './db/migrations.js';
+import { runSeeds } from './db/seed.js';
 import { closeRedisClient } from './config/redis.js';
 import { closeEventPubSub, getEventDistributionHealth, startEventPubSub } from './config/redis-pubsub.js';
 import { env } from './config/env.js';
@@ -22,6 +24,53 @@ import {
 } from './modules/patients/vitals-simulator.js';
 
 const app = createApp();
+
+async function prepareDatabaseOnStartup(): Promise<void> {
+  if (env.NODE_ENV === 'test') return;
+  if (!env.AUTO_MIGRATE_ON_STARTUP && !env.AUTO_SEED_DEMO_ON_STARTUP) return;
+
+  const db = await getDatabaseClient();
+  if (!db) {
+    throw new Error('AUTO_MIGRATE_ON_STARTUP / AUTO_SEED_DEMO_ON_STARTUP requires a configured database.');
+  }
+  const safeTarget = describeSafeDatabaseTarget();
+
+  if (env.AUTO_MIGRATE_ON_STARTUP) {
+    logger.info({ target: safeTarget }, 'Running idempotent database migrations on startup');
+    const migResult = await runMigrations(db);
+    logger.info({ target: safeTarget, ...migResult }, 'Startup migrations completed');
+  }
+
+  if (env.AUTO_SEED_DEMO_ON_STARTUP) {
+    if (!process.env['DEMO_SEED_PASSWORD']?.trim()) {
+      throw new Error(
+        'AUTO_SEED_DEMO_ON_STARTUP=true requires DEMO_SEED_PASSWORD to be explicitly configured.'
+      );
+    }
+    const existing = await db.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt FROM users`
+    );
+    const userCount = Number(existing.rows[0]?.cnt ?? '0');
+    if (userCount === 0) {
+      logger.info({ target: safeTarget }, 'Empty database detected; running synthetic demo seed once');
+      await runSeeds(db);
+      logger.info({ target: safeTarget }, 'Initial synthetic demo seed completed');
+    } else {
+      logger.info(
+        { target: safeTarget, userCount },
+        'Database already contains users; skipping startup demo seed'
+      );
+    }
+  }
+}
+
+await prepareDatabaseOnStartup().catch((error: unknown) => {
+  logger.fatal(
+    { err: error instanceof Error ? error.message : String(error) },
+    'Fatal database startup error — refusing to start API server with uninitialized schema'
+  );
+  process.exit(1);
+});
 
 const server = app.listen(env.PORT, env.HOST, () => {
   void startEventPubSub();

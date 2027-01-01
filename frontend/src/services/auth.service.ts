@@ -6,9 +6,11 @@ import type {
   WorkspaceType,
 } from '../types/auth';
 import { apiGet, apiPost } from './http-client';
+import { clearCsrfTokens, rememberCsrfToken } from '../utils/active-workspace-scope';
 
 export async function loginApi(email: string, password: string): Promise<LoginResponse> {
   const res = await apiPost<LoginResponse>('/auth/login', { email, password });
+  rememberCsrfToken(res.data.csrfToken, res.data.user.activeWorkspace);
   return res.data;
 }
 
@@ -20,15 +22,23 @@ export async function demoLoginApi(params: {
   expectedFacilityCode?: string;
 }): Promise<LoginResponse> {
   const res = await apiPost<LoginResponse>('/auth/demo-login', params);
+  rememberCsrfToken(res.data.csrfToken, res.data.user.activeWorkspace);
   return res.data;
 }
 
 export async function logoutApi(): Promise<void> {
-  await apiPost('/auth/logout', {});
+  try {
+    await apiPost('/auth/logout', {});
+  } finally {
+    clearCsrfTokens();
+  }
 }
 
 export async function refreshSessionApi(): Promise<void> {
-  await apiPost('/auth/refresh', {});
+  const res = await apiPost<{ csrfToken?: string; user?: AuthUser }>('/auth/refresh', {});
+  if (res.data?.csrfToken) {
+    rememberCsrfToken(res.data.csrfToken, res.data.user?.activeWorkspace ?? null);
+  }
 }
 
 export async function fetchCurrentUserApi(signal?: AbortSignal): Promise<AuthUser> {

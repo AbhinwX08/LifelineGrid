@@ -38,9 +38,76 @@ function readCookieValue(name: string): string | null {
   return match && match[1] ? decodeURIComponent(match[1]) : null;
 }
 
+const memoryCsrfTokens = new Map<string, string>();
+const CSRF_STORAGE_PREFIX = 'lg_csrf_fallback:';
+
+function readStoredCsrfToken(key: string): string | null {
+  const mem = memoryCsrfTokens.get(key);
+  if (mem) return mem;
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.sessionStorage.getItem(`${CSRF_STORAGE_PREFIX}${key}`);
+    if (val) {
+      memoryCsrfTokens.set(key, val);
+      return val;
+    }
+  } catch {
+    // sessionStorage unavailable (e.g. private sandbox)
+  }
+  return null;
+}
+
+/**
+ * Stores the server-issued CSRF token in memory/sessionStorage strictly as a fallback
+ * for cross-origin deployments (e.g. separate static frontend & API domains) where
+ * `document.cookie` cannot read the API origin's `lg_csrf` cookie.
+ * Same-origin cookie always takes precedence when readable.
+ */
+export function rememberCsrfToken(token: string | null | undefined, workspace?: WorkspaceType | null): void {
+  if (!token) return;
+  const key = workspace ?? 'DEFAULT';
+  memoryCsrfTokens.set(key, token);
+  memoryCsrfTokens.set('DEFAULT', token);
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(`${CSRF_STORAGE_PREFIX}${key}`, token);
+      window.sessionStorage.setItem(`${CSRF_STORAGE_PREFIX}DEFAULT`, token);
+    } catch {
+      // Ignore storage quota / privacy errors
+    }
+  }
+}
+
+export function clearCsrfTokens(workspace?: WorkspaceType | null): void {
+  if (workspace) {
+    memoryCsrfTokens.delete(workspace);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(`${CSRF_STORAGE_PREFIX}${workspace}`);
+      } catch {
+        // Ignore
+      }
+    }
+    return;
+  }
+  memoryCsrfTokens.clear();
+  if (typeof window !== 'undefined') {
+    try {
+      const toDelete: string[] = [];
+      for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const k = window.sessionStorage.key(i);
+        if (k && k.startsWith(CSRF_STORAGE_PREFIX)) toDelete.push(k);
+      }
+      for (const k of toDelete) window.sessionStorage.removeItem(k);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
 /**
  * Reads the workspace-scoped double-submit CSRF cookie when present, falling back
- * to the standard `lg_csrf` cookie for single-session clients and unit tests.
+ * to the standard `lg_csrf` cookie and finally to the cross-origin session fallback.
  */
 export function readScopedCsrfToken(workspace?: WorkspaceType | null): string | null {
   const ws = workspace !== undefined ? workspace : detectRouteWorkspace();
@@ -48,7 +115,13 @@ export function readScopedCsrfToken(workspace?: WorkspaceType | null): string | 
     const scoped = readCookieValue(`lg_csrf_${ws}`);
     if (scoped) return scoped;
   }
-  return readCookieValue('lg_csrf');
+  const defaultCookie = readCookieValue('lg_csrf');
+  if (defaultCookie) return defaultCookie;
+  if (ws) {
+    const storedScoped = readStoredCsrfToken(ws);
+    if (storedScoped) return storedScoped;
+  }
+  return readStoredCsrfToken('DEFAULT');
 }
 
 /**

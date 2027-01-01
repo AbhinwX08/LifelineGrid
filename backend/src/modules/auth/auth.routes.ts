@@ -132,7 +132,8 @@ const demoLoginLimiter = createRateLimiter({
 
 // Server-authoritative demo-mode capability check (never exposes passwords or secrets).
 authRouter.get('/demo-mode', (_req, res) => {
-  const demoModeEnabled = env.NODE_ENV !== 'production';
+  const demoModeEnabled =
+    env.NODE_ENV !== 'production' || env.ALLOW_DEMO_LOGIN === true;
   sendSuccess(res, 200, {
     demoModeEnabled,
     accountsCatalogAvailable: demoModeEnabled,
